@@ -10311,7 +10311,7 @@ async function _nominaEditarEmpleado(id) {
         ${sec('<i class="ti ti-briefcase"></i> Datos laborales')}
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
           <div class="form-row"><label>Puesto</label><input id="nomemp_puesto" value="${escapeHtml(e.puesto || '')}"></div>
-          <div class="form-row"><label>Departamento / área</label><input id="nomemp_depto" value="${escapeHtml(e.departamento || '')}"></div>
+          <div class="form-row"><label>Tienda</label><select id="nomemp_depto" aria-label="Tienda del empleado">${(() => { const ops = ['', 'Santiago', 'Moca', 'Navarrete', 'Común (oficina)'], v = e.departamento || ''; if(v && !ops.includes(v)) ops.push(v); return ops.map(o => `<option value="${escapeHtml(o)}"${o === v ? ' selected' : ''}>${o ? escapeHtml(o) : 'Sin asignar'}</option>`).join(''); })()}</select></div>
           <div class="form-row"><label>Tipo de contrato</label><select id="nomemp_contrato">${sel(['', 'Fijo (indefinido)', 'Por día', 'Temporal', 'Por contrato'], e.tipo_contrato)}</select></div>
           <div class="form-row"><label>Salario mensual (RD$)</label><input id="nomemp_salario" type="number" step="0.01" value="${e.salario_mensual || 0}"></div>
           <div class="form-row"><label>Fecha de ingreso</label><input id="nomemp_ingreso" type="date" value="${e.fecha_ingreso || ''}"></div>
@@ -10487,7 +10487,7 @@ function _rrhhVerExpediente(id) {
           </div>
           <div>
             ${sec('Datos laborales')}
-            ${row('Puesto', e.puesto)}${row('Departamento', e.departamento)}${row('Contrato', e.tipo_contrato)}${row('Ingreso', fdate(e.fecha_ingreso))}${row('Antigüedad', _rrhhAntiguedadTxt(e))}${e.fecha_salida ? row('Salida', fdate(e.fecha_salida)) : ''}${row('Salario/mes', money(e.salario_mensual))}${row('Descuentos ley', e.deduce_ley === false ? 'No' : 'Sí (ARS/AFP)')}
+            ${row('Puesto', e.puesto)}${row('Tienda', e.departamento)}${row('Contrato', e.tipo_contrato)}${row('Ingreso', fdate(e.fecha_ingreso))}${row('Antigüedad', _rrhhAntiguedadTxt(e))}${e.fecha_salida ? row('Salida', fdate(e.fecha_salida)) : ''}${row('Salario/mes', money(e.salario_mensual))}${row('Descuentos ley', e.deduce_ley === false ? 'No' : 'Sí (ARS/AFP)')}
             ${sec('Cuentas bancarias')}
             ${row((e.banco_principal || 'Banco') + ' (pago)', e.cuenta_bhd)}
             ${cuentas.map(c => row(c.banco || 'Cuenta', (c.numero || '') + (c.tipo ? ' · ' + c.tipo : ''))).join('') || (e.cuenta_bhd ? '' : '<div style="color:#cbd5e1; font-size:12px;">—</div>')}
@@ -10550,7 +10550,7 @@ function _rrhhImprimirExpediente(id) {
       <div style="text-align:center; margin-bottom:8px;"><h1>${escapeHtml(cfg.nombre || 'BAYOL CELL')}</h1><div class="sub">${escapeHtml(cfg.direccion || '')} ${cfg.telefono ? '· ' + escapeHtml(cfg.telefono) : ''}</div><h2 style="border:0; color:#0f172a; font-size:15px; margin-top:8px;">Expediente del empleado</h2></div>
       <h2>Datos personales</h2><table>${r('Nombre', e.nombre)}${r('Cédula', e.cedula)}${r('Nacimiento', fdate(e.fecha_nacimiento))}${r('Sexo', e.sexo)}${r('Estado civil', e.estado_civil)}${r('Nacionalidad', e.nacionalidad)}${r('Lugar de nacimiento', e.lugar_nacimiento)}</table>
       <h2>Contacto</h2><table>${r('Teléfono', e.telefono)}${r('Teléfono 2', e.telefono2)}${r('Correo', e.email)}${r('Ciudad / sector', e.ciudad)}${r('Dirección', e.direccion)}</table>
-      <h2>Datos laborales</h2><table>${r('Puesto', e.puesto)}${r('Departamento', e.departamento)}${r('Tipo de contrato', e.tipo_contrato)}${r('Fecha de ingreso', fdate(e.fecha_ingreso))}${r('Antigüedad', _rrhhAntiguedadTxt(e))}${r('Salario mensual', money(e.salario_mensual))}${r('Descuentos de ley', e.deduce_ley === false ? 'No' : 'Sí (ARS/AFP)')}</table>
+      <h2>Datos laborales</h2><table>${r('Puesto', e.puesto)}${r('Tienda', e.departamento)}${r('Tipo de contrato', e.tipo_contrato)}${r('Fecha de ingreso', fdate(e.fecha_ingreso))}${r('Antigüedad', _rrhhAntiguedadTxt(e))}${r('Salario mensual', money(e.salario_mensual))}${r('Descuentos de ley', e.deduce_ley === false ? 'No' : 'Sí (ARS/AFP)')}</table>
       <h2>Cuentas bancarias</h2><table>${r((e.banco_principal || 'Banco') + ' (pago nómina)', e.cuenta_bhd)}${cuentas.map(c => r(c.banco || 'Cuenta', (c.numero || '') + (c.tipo ? ' · ' + c.tipo : ''))).join('')}</table>
       ${refs.length ? `<h2>Referencias personales</h2><table>${refs.map(x => r(x.relacion || 'Referencia', (x.nombre || '') + (x.telefono ? ' · ' + x.telefono : ''))).join('')}</table>` : ''}
       <h2>Acumulados ${new Date().getFullYear()}</h2><table>${r('Regalía navideña (acum.)', money(_rrhhRegaliaAcum(e)))}${esDueno() ? r('Vacaciones', _rrhhVacacionesDias(e) + ' días · ' + money(_rrhhVacacionesMonto(e))) : ''}</table>

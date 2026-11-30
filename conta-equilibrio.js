@@ -343,13 +343,65 @@
       rf[0].data.forEach(function (r) { facturas.mes[r.codlocalidad] = Number(r.facturas) || 0; });
       rf[1].data.forEach(function (r) { facturas.ant[r.codlocalidad] = Number(r.facturas) || 0; });
     } catch (e) { if (typeof logError === 'function') logError('equilibrio facturas', e); }
+    // Nómina del mes por tienda (dueño, 30-nov-2026): sueldo bruto = quincena − días descontados, sin incentivos.
+    // La tienda sale de la ficha del empleado (campo «Tienda», columna departamento). Si falla, solo se oculta.
+    var nomina = null;
+    try { nomina = await leerNomina(cli, p); } catch (e) { if (typeof logError === 'function') logError('equilibrio nómina', e); }
     await demoraEsperar();
     if (token !== st.token) return;
     demoraLimpiar();
+    st.nomina = nomina;
     st.facturas = facturas;
     st.diario = diario; st.errDiario = errDiario; st.errCN = errCN;
     st.ventas = ventas; st.ventasAnt = ventasAnt; st.cn = cn; st.cargando = false; st.sucio = false; st.animar = true;
     pintar();
+  }
+
+  function tiendaNom(depto) {
+    var d = String(depto || '').toLowerCase().trim(); if (!d) return null;
+    for (var i = 0; i < TIENDAS.length; i++) if (d.indexOf(TIENDAS[i].nombre.toLowerCase()) >= 0) return TIENDAS[i].cod;
+    return 0; // Común (oficina) u otra área: gastos comunes
+  }
+  async function leerNomina(cli, per) {
+    var rp = await cli.from('nomina_periodos').select('id,titulo,fecha_inicio').gte('fecha_inicio', per.ini).lt('fecha_inicio', per.fin);
+    if (rp.error) throw rp.error;
+    var periodos = rp.data || [], out = { quincenas: periodos.length, tiendas: {}, sinTienda: [] };
+    if (!periodos.length) return out;
+    var rl = await cli.from('nomina_lineas').select('periodo_id,empleado_id,nombre,salario_quincenal,dias_descontado').in('periodo_id', periodos.map(function (x) { return x.id; }));
+    if (rl.error) throw rl.error;
+    var re = await cli.from('nomina_empleados').select('id,departamento');
+    if (re.error) throw re.error;
+    var dep = {}; (re.data || []).forEach(function (e) { dep[e.id] = e.departamento; });
+    var vistos = {};
+    (rl.data || []).forEach(function (l) {
+      var cod = tiendaNom(dep[l.empleado_id]), bruto = (Number(l.salario_quincenal) || 0) - (Number(l.dias_descontado) || 0);
+      if (cod == null) { var k = l.empleado_id || l.nombre; if (!vistos[k]) { vistos[k] = 1; out.sinTienda.push(l.nombre || 'Empleado'); } return; }
+      var t = out.tiendas[cod] || (out.tiendas[cod] = { bruto: 0, personas: {} });
+      t.bruto += bruto; t.personas[l.empleado_id || l.nombre] = 1;
+    });
+    Object.keys(out.tiendas).forEach(function (k) { var t = out.tiendas[k]; t.bruto = Math.round(t.bruto * 100) / 100; t.n = Object.keys(t.personas).length; delete t.personas; });
+    return out;
+  }
+  // Nómina de la tienda según el módulo (null si no hay datos o si algún empleado del mes no tiene tienda).
+  function nominaDe(cod) { var N = st.nomina; return N && N.quincenas && !N.sinTienda.length && N.tiendas[cod] ? N.tiendas[cod] : null; }
+  // Un toque: pone el sueldo bruto de Nómina en «Nómina de la tienda» y, si están vacíos, calcula TSS y regalía.
+  function traerNomina(cod) {
+    var nm = nominaDe(cod); if (!nm) return;
+    var f = fila(cod), i = buscarGasto(cod, { k: 'nomina' });
+    if (i < 0) { f.gastos.push(ponerClaves(cod, [{ concepto: 'Nómina de la tienda (sueldos)', monto: '' }])[0]); i = f.gastos.length - 1; }
+    var g = f.gastos[i]; g.monto = nm.bruto;
+    if (window.BayolCaptura) window.BayolCaptura.tocar(g, true);
+    g.captura = g.captura || {}; g.captura.estado = st.nomina.quincenas >= 2 ? 'estimado' : 'revisar';
+    g.captura.nota = 'De Nómina: ' + st.nomina.quincenas + (st.nomina.quincenas === 1 ? ' quincena' : ' quincenas') + ', ' + nm.n + ' empleado' + (nm.n === 1 ? '' : 's') + ' (sueldo bruto, sin incentivos).';
+    if (buscarGasto(cod, { k: 'tss' }) < 0) f.gastos.push(ponerClaves(cod, [{ concepto: 'TSS patronal', monto: '' }])[0]);
+    f.gastos.forEach(function (x) {
+      var k = claveDe(x, cod);
+      if ((k === 'tss' || k === 'regalia') && String(x.monto == null ? '' : x.monto).trim() === '') {
+        x.monto = Math.round(nm.bruto * (k === 'tss' ? TSS_PCT : PROV_PCT)) / 100;
+        if (window.BayolCaptura) window.BayolCaptura.tocar(x, true);
+      }
+    });
+    st.sucio = true; aviso('Nómina traída: ' + plata(nm.bruto) + '. Revise y guarde.'); pintar();
   }
 
   async function guardar(cod) {
@@ -505,9 +557,17 @@
     return '<section class="pe-falta" aria-label="Gastos clave sin anotar"><b>Falta anotar</b>' + filas.map(function (r) {
       var t = TIENDAS.filter(function (x) { return x.cod === r.cod; })[0];
       return '<div class="pe-falta-f">' + (cods.length > 1 ? '<span>' + esc(t.nombre) + '</span>' : '') + r.f.map(function (g) {
+        var nm = g.t === 'Nómina' ? nominaDe(r.cod) : null;
+        if (nm) return '<button type="button" class="pe-falta-c pe-falta-nom" onclick="BayolEquilibrio._tn(' + r.cod + ')" title="Traer de Nómina">Nómina · traer ' + esc(corto(nm.bruto)) + '</button>';
         return '<button type="button" class="pe-falta-c" onclick="BayolEquilibrio._fa(' + r.cod + ',\'' + g.t + '\')">' + esc(g.t) + '</button>';
       }).join('') + '</div>';
-    }).join('') + '</section>';
+    }).join('') + avisoNomina() + '</section>';
+  }
+  function avisoNomina() {
+    var N = st.nomina; if (!N || !N.quincenas) return '';
+    if (N.sinTienda.length) return '<p class="pe-falta-n">' + N.sinTienda.length + ' empleado' + (N.sinTienda.length === 1 ? '' : 's') + ' de Nómina sin tienda (' + esc(N.sinTienda.slice(0, 3).join(', ') + (N.sinTienda.length > 3 ? '…' : '')) + '). Asígnela en la ficha del empleado → Tienda para traer la nómina.</p>';
+    if (N.quincenas < 2) return '<p class="pe-falta-n">Nómina tiene ' + N.quincenas + ' de 2 quincenas de este mes.</p>';
+    return '';
   }
   // Toque en un gasto que falta: va a la tienda y pone el cursor en su monto (si no existe, lo agrega).
   function irAFalta(cod, nombre) {
@@ -993,11 +1053,13 @@
       function envolver(html) { return window.BayolCaptura ? window.BayolCaptura.render(g, cod, i, html) : html; }
       // Con la lista de préstamos, los intereses se llenan solos: no se escriben a mano.
       if (i === gi) return envolver('<div class="pe-g"><input class="pe-g-c" value="' + esc(g.concepto) + '" readonly aria-label="Concepto"><input class="pe-g-m" data-i="' + i + '" value="' + (g.monto === '' || g.monto == null ? '' : num(g.monto)) + '" readonly title="Se llena solo con la lista de préstamos" aria-label="Intereses de préstamos, se llena solo"><span class="pe-auto" title="Se llena solo con la lista de préstamos"><i class="ti ti-lock"></i></span></div>');
+      var nmF = cod !== 0 && claveDe(g, cod) === 'nomina' && st.nomina && st.nomina.quincenas >= 2 ? nominaDe(cod) : null;
+      var trae = nmF && Math.abs(num(g.monto) - nmF.bruto) > 0.5 ? '<button type="button" class="pe-traer" onclick="BayolEquilibrio._tn(' + cod + ')">Nómina dice ' + esc(corto(nmF.bruto)) + ' · Usar</button>' : '';
       return envolver('<div class="pe-g">' +
         '<input class="pe-g-c" value="' + esc(g.concepto) + '" placeholder="Concepto" onchange="BayolEquilibrio._c(' + cod + ',' + i + ',this.value)" aria-label="Concepto">' +
         '<input class="pe-g-m" data-i="' + i + '" inputmode="decimal" value="' + (g.monto === '' || g.monto == null ? '' : num(g.monto)) + '" placeholder="0.00" oninput="BayolEquilibrio._m(' + cod + ',' + i + ',this.value)" aria-label="Monto de ' + esc(g.concepto) + '">' +
         '<button class="pe-x" title="Quitar" aria-label="Quitar" onclick="BayolEquilibrio._q(' + cod + ',' + i + ')"><span aria-hidden="true">×</span></button>' +
-      '</div>');
+      '</div>' + trae);
     }).join('');
     var vars = '';
     if (esTienda) {
@@ -1576,6 +1638,9 @@
       '#conta-equilibrio .pe-compacto-g .pc-gasto:has(.pc-e-pendiente):not(:focus-within) .pe-g{margin:0}',
       '#conta-equilibrio .pe-compacto-g .pc-autor{display:none}',
       '#conta-equilibrio .pe-res{container-type:inline-size}',
+      '#conta-equilibrio .pe-falta-nom{border-color:#93c5fd;color:#1d4ed8;background:#eff6ff}',
+      '#conta-equilibrio .pe-falta-n{font-size:13px;color:#92400e;margin:2px 0 0;line-height:1.45}',
+      '#conta-equilibrio .pe-traer{min-height:44px;margin:6px 0 0;padding:0 14px;border-radius:999px;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;font:inherit;font-size:14px;font-weight:600;cursor:pointer}',
       '@container (max-width:620px){#conta-equilibrio .pe-pt-g,#conta-equilibrio .pe-kpis4{grid-template-columns:repeat(2,minmax(0,1fr))}}'
     ].join('\n');
     document.head.appendChild(s);
@@ -1678,7 +1743,7 @@
     _estado: function () { return st; },
     _pintar: pintar,
     _refrescar: refrescarCalculo,
-    _m: editMonto, _c: editConcepto, _a: agregarConcepto, _q: quitarConcepto, _v: editVar, _d: editDias, _r: editComun, _rp: editRepartoPct, _n: sugerirNomina, _pb: editPrestamo, _pm: modoPrestamo, _pa: agregarPrestamo, _pq: quitarPrestamo, _mt: editMeta, _ms: usarMetaSugerida, _mp: mesPaso, _ma: abrirMeses, _vp: editVendPct, _vq: function (n) { st.vendQ = n; st.animar = true; pintar(); }, _hoy: function (d) { st.hoyIdx = (st.hoyIdx || 0) + d; pintar(); }, _vs: hojaVend, _vc: cerrarHoja, _anim: animarEntrada, _vm: editVendMonto, _vr: repartirVend, _vk: cuadrarTodos, _fa: irAFalta, _mas: recordarMas
+    _m: editMonto, _c: editConcepto, _a: agregarConcepto, _q: quitarConcepto, _v: editVar, _d: editDias, _r: editComun, _rp: editRepartoPct, _n: sugerirNomina, _pb: editPrestamo, _pm: modoPrestamo, _pa: agregarPrestamo, _pq: quitarPrestamo, _mt: editMeta, _ms: usarMetaSugerida, _mp: mesPaso, _ma: abrirMeses, _vp: editVendPct, _vq: function (n) { st.vendQ = n; st.animar = true; pintar(); }, _hoy: function (d) { st.hoyIdx = (st.hoyIdx || 0) + d; pintar(); }, _vs: hojaVend, _vc: cerrarHoja, _anim: animarEntrada, _vm: editVendMonto, _vr: repartirVend, _vk: cuadrarTodos, _fa: irAFalta, _tn: traerNomina, _mas: recordarMas
   };
 
   var avisoNeg = 0;
