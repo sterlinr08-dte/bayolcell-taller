@@ -31,7 +31,13 @@ const DIARIO = [11, 22, 33].map((e, i) => ({ fecha: mes + '-01', codlocalidad: 1
       sessionUser = { id: 'a1', nombre: 'Admin', usuario: 'admin', rol: 'admin', _tipo: 'usuario' }; isAdminUser = () => true;
       document.body.classList.add('logged-in'); document.getElementById('app').style.display = 'block'; document.getElementById('login').style.display = 'none'; document.getElementById('appLoader').style.display = 'none';
       const mk = fn => { const a = []; const q = new Proxy(function () {}, { get: (t, k) => k === 'then' ? res => setTimeout(() => res({ data: fn(a), error: null }), 10) : (...x) => { a.push([k, x]); return q; } }); return q; };
-      supabaseClient.from = tb => mk(a => { const e = a.find(x => x[0] === 'eq'); return tb === 'conta_equilibrio' && e && e[1][1] === mes + '-01' ? JSON.parse(JSON.stringify(FILAS)) : []; });
+      // Nómina inventada: 2 quincenas; Moca 2 personas (20,000 + 15,000 por quincena, 1,000 descontado), uno sin tienda según window.__sinTienda
+      const EMP = () => [{ id: 'e1', departamento: 'Moca' }, { id: 'e2', departamento: 'MOCA' }, { id: 'e3', departamento: window.__sinTienda ? null : 'Común (oficina)' }];
+      const PER = [{ id: 'p1', fecha_inicio: mes + '-01' }, { id: 'p2', fecha_inicio: mes + '-16' }];
+      const LIN = ['p1', 'p2'].flatMap(pp => [{ periodo_id: pp, empleado_id: 'e1', nombre: 'ANA', salario_quincenal: 20000, dias_descontado: pp === 'p2' ? 1000 : 0 }, { periodo_id: pp, empleado_id: 'e2', nombre: 'LUIS', salario_quincenal: 15000, dias_descontado: 0 }, { periodo_id: pp, empleado_id: 'e3', nombre: 'RR HH', salario_quincenal: 12000, dias_descontado: 0 }]);
+      supabaseClient.from = tb => mk(a => { const e = a.find(x => x[0] === 'eq');
+        if (tb === 'nomina_periodos') return PER; if (tb === 'nomina_lineas') return LIN; if (tb === 'nomina_empleados') return EMP();
+        return tb === 'conta_equilibrio' && e && e[1][1] === mes + '-01' ? JSON.parse(JSON.stringify(FILAS)) : []; });
       supabaseClient.rpc = (n, x) => mk(() => n === 'estado_mensual_cat' ? (x.p_ini.slice(0, 7) === mes ? (VENTAS[x.p_localidad] ? [{ venta: VENTAS[x.p_localidad][0], costo: VENTAS[x.p_localidad][1] }] : []) : [{ venta: 1, costo: 0 }]) : n === 'ventas_diarias_vendedor' ? DIARIO : []);
       nav('contabilidad'); await w(400); contaTab('equilibrio'); await w(1500);
     }, { FILAS, VENTAS, DIARIO, mes });
@@ -50,9 +56,18 @@ const DIARIO = [11, 22, 33].map((e, i) => ({ fecha: mes + '-01', codlocalidad: 1
       const prov = !!document.querySelector('#peResumen .pe-prov'); document.querySelector('#peResumen .pe-falta-c').click(); await w(300);
       const el = document.activeElement; const alto = Math.min(...[...document.querySelectorAll('.pe-falta-c')].map(b => b.getBoundingClientRect().height));
       return { chips, prov, foco: el && el.getAttribute('aria-label'), alto }; });
-    c('Moca: falta Luz, Nómina y TSS + «provisional»', r.chips.join() === 'Luz,Nómina,TSS' && r.prov, r);
+    c('Moca: falta Luz, Nómina (traer de Nómina) y TSS + «provisional»', r.chips.join() === 'Luz,Nómina · traer RD$ 69 mil,TSS' && r.prov, r);
     c('tocar «Luz» agrega el gasto y pone el cursor', /Luz/.test(r.foco || ''), r.foco);
     c('chips de 44 px o más', r.alto >= 44, r.alto);
+    // 3b. Nómina: un toque trae el bruto (20,000×2 − 1,000 + 15,000×2 = 69,000) y calcula TSS (16.29 %)
+    r = await ev(async () => { document.querySelectorAll('#pe_contenido .pe-tab')[2].click(); await w(300); document.querySelector('#peResumen .pe-falta-nom').click(); await w(200);
+      const g = BayolEquilibrio._estado().filas[4].gastos; const nom = g.find(x => x.clave === 'nomina'), tss = g.find(x => x.clave === 'tss');
+      return { nom: nom && nom.monto, est: nom && nom.captura && nom.captura.estado, tss: tss && tss.monto, quedan: [...document.querySelectorAll('#peResumen .pe-falta-c')].map(b => b.textContent) }; });
+    c('traer de Nómina: 69,000 estimado y TSS 11,240.10', r.nom === 69000 && r.est === 'estimado' && r.tss === 11240.1 && r.quedan.join() === 'Luz', r);
+    // 3c. Un empleado sin tienda: no se ofrece traer y se avisa
+    r = await ev(async () => { window.__sinTienda = 1; BayolEquilibrio._estado().sucio = false; await BayolEquilibrio.recargar(); await w(600); document.querySelectorAll('#pe_contenido .pe-tab')[2].click(); await w(300);
+      const t = (document.querySelector('#peResumen .pe-falta-n') || {}).textContent || ''; const nom = !!document.querySelector('#peResumen .pe-falta-nom'); window.__sinTienda = 0; await BayolEquilibrio.recargar(); await w(600); return { t, nom }; });
+    c('empleado sin tienda: aviso y sin botón de traer', /1 empleado de Nómina sin tienda \(RR HH\)/.test(r.t) && !r.nom, r);
     // Navarrete completo: sin recuadro ni «provisional»
     r = await ev(async () => { document.querySelectorAll('#pe_contenido .pe-tab')[3].click(); await w(300); return { falta: !!document.querySelector('#peResumen .pe-falta'), prov: !!document.querySelector('#peResumen .pe-prov') }; });
     c('Navarrete con todo anotado: sin «Falta anotar»', !r.falta && !r.prov, r);
