@@ -130,6 +130,10 @@ listas y sincronización.
   6. **Anular:** la API móvil **no tiene** ruta para anular ni borrar facturas. Sí tiene `POST Devolucion` (DSV) y el tipo «Nota Crédito». **No verificado** el procedimiento.
 
   Empleados en Info Plus: 6 Esterlin Espinal, 833 José Alejandro Espaillat, 697 Esther Reyes, 748 Michell Felipe Báez, 877 Yeilin Quezada, 1192 Yosmeiry Jiménez. Sondeo apagado (410).
+- **Decisiones del dueño para la pantalla de la cajera (30-nov-2026):**
+  - **Cómo llega la prefactura:** la cajera **escribe o escanea el número** y el sistema la lee de Info Plus (`PreFactura?buscaruno`). No sale de `recepcion_prefacturas`.
+  - **Equipos con IMEI:** la cajera **escanea el IMEI** de cada equipo y se valida contra el inventario.
+  - **Próximo paso:** vista previa con el envío apagado. La función del servidor no lleva ningún POST a `Factura`. La primera factura real, solo con el OK expreso del dueño.
 - **API de Info Plus, mapa completo (30-nov-2026, Excel de Dagoberto):** unas 55 rutas GET probadas en solo lectura (bitácora 30-nov, «infoplus-api-mapa»). Con datos: contabilidad, Factura, vendedor (45), cxp, cxc, banco, inventario y catálogos. Vacías: nómina, compras, pagos, activos. Error: RecepcionCompra, y la ruta GET `prefactura` de esta documentación (formato de fecha). **Ojo: la prefactura ya funciona en el taller** con las Edge `infoplus-prefactura-crear` (v16), `infoplus-prefactura-read` y `infoplus-prefactura-ver`; el error es solo de esa ruta de consulta nueva. **La contabilidad no tiene gastos operativos ni centro de costo:** los gastos del equilibrio se cargan a mano. **MontoComision = 0.** El Excel trae la clave en las direcciones: no reenviarlo. Función `infoplus-sondeo-temporal` desactivada (410), se puede borrar.
 - **eSIM para técnicos (PUBLICADO 26-nov-2026, PR #362, `taller-esim.js?v=20261126-esim2`):**
   - Fila «eSIM» en el **Panel de reparación**.
