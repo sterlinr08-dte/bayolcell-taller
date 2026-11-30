@@ -141,6 +141,12 @@ listas y sincronización.
   - **Formas de pago:** la pestaña muestra Efectivo, Cheque, Tarjeta de crédito, Nota de crédito, Transferencia e Intercambio de equipo. La API las trae siempre en el orden 1, 2, 3, 11, 6, 7. Por ese orden (**casi seguro, no confirmado por Dagoberto**): 1 efectivo, 2 cheque, 3 tarjeta, 11 nota de crédito, 6 transferencia, 7 intercambio de equipo. CO00100235 se pagó solo con la 6.
   - **Moca usa R02** (empleado 1020) igual que Navarrete. Santiago usa B02.
   - **Casillas por defecto:** «Impuesto incluido» y «Entregada» vienen marcadas.
+- **Respuestas del dueño (30-nov-2026)** a la lista para Dagoberto:
+  1. **Info Plus pone el NCF solo** según la tienda. El dueño contestó «sí»; se interpretó así, sin verificar.
+  2. Qué es la serie R02: sin respuesta.
+  3. **Anular:** la pantalla «Factura» de Info Plus tiene un botón **Anular**. La API móvil no tiene ruta para anular, así que una factura mal hecha desde el sistema **se anula en Info Plus**, a mano.
+
+  Siguen pendientes: R02 y confirmar las formas de pago 6 y 7.
 - **API de Info Plus, mapa completo (30-nov-2026, Excel de Dagoberto):** unas 55 rutas GET probadas en solo lectura (bitácora 30-nov, «infoplus-api-mapa»). Con datos: contabilidad, Factura, vendedor (45), cxp, cxc, banco, inventario y catálogos. Vacías: nómina, compras, pagos, activos. Error: RecepcionCompra, y la ruta GET `prefactura` de esta documentación (formato de fecha). **Ojo: la prefactura ya funciona en el taller** con las Edge `infoplus-prefactura-crear` (v16), `infoplus-prefactura-read` y `infoplus-prefactura-ver`; el error es solo de esa ruta de consulta nueva. **La contabilidad no tiene gastos operativos ni centro de costo:** los gastos del equilibrio se cargan a mano. **MontoComision = 0.** El Excel trae la clave en las direcciones: no reenviarlo. Función `infoplus-sondeo-temporal` desactivada (410), se puede borrar.
 - **eSIM para técnicos (PUBLICADO 26-nov-2026, PR #362, `taller-esim.js?v=20261126-esim2`):**
   - Fila «eSIM» en el **Panel de reparación**.
