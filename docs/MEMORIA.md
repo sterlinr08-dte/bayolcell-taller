@@ -79,6 +79,7 @@ apagar con `localStorage.bc_pf_off='1'` o `BC_PF=false`):
 **Taller general:** ⓘ de ayuda en todas las pantallas (`taller-info.js`), capa táctil, texto en usted, Navarrete (almacén 7) en
 listas y sincronización.
 
+- **Equilibrio de noviembre, revisado el 30-nov (solo lectura):** ventas 4.53M (Santiago 3.12M, Moca 314K, Navarrete 1.09M), contribución 26.1 %. Con los gastos cargados (337K) la pantalla da PE 1.29M y +843K, pero **faltan casi todos los gastos**: nómina de Santiago y Moca vacía, Navarrete sin fila de nómina, Santiago sin alquiler, contadora y seguros vacíos. Con los gastos estimados (~1.21M) el PE es ~4.64M: se vendió el 98 % (≈ −29K). Moca: margen 22.8 %, al 39 % de su meta. Metas: 3.8M / 800K / 1.5M. Siguiente paso propuesto: cargar los gastos reales.
 - **Punto de equilibrio (6-nov, PUBLICADO):** Contabilidad → «Punto de equilibrio» (`conta-equilibrio.js`, tabla `conta_equilibrio`). Gastos fijos a mano por tienda + comunes; ventas de Info Plus; General. Falta: gastos reales y confirmar ITBIS con la contadora.
 
 ## IA de WhatsApp (resumen; detalle en MEMORIA-TECNICA)
