@@ -121,6 +121,15 @@ listas y sincronización.
   - **R02 en Navarrete:** sin confirmar que sea una serie fiscal válida; preguntarle a Dagoberto.
 
   Decisiones pedidas al dueño: (1) de dónde sale la cola de la cajera; (2) qué hacer con los equipos que llevan IMEI. Se le pidió a Muse el conteo de noviembre de `codempleado` y `codempleado3` por tienda. Sondeo apagado (410).
+- **Las 6 preguntas de Esterlin sobre la API móvil (30-nov-2026)**, comprobadas solo con lecturas (GET), sin ningún POST:
+  1. **Vendedor y cajera:** al **leer**, la API móvil pone al vendedor en `codempleado2`; la de consulta, en 1 y 2, y a la cajera en el 3. **No verificado cómo se escribe:** se sabrá con la primera factura aprobada o preguntando a Dagoberto.
+  2. **Arqueo:** `Arqueo?listar=true` da **un arqueo por tienda y por día** (AN = Navarrete, AR = Santiago, MA = Moca), con solo código, fecha, tienda y total; no dice el usuario. **No verificado** si una factura de la API entra en el arqueo de su tienda.
+  3. **Prefactura facturada:** existe `PreFactura?codCliente&facturado=`, pero devolvió una fila vacía. La 120990 sale vacía en `buscaruno`. **No verificado** qué marca la prefactura como facturada.
+  4. **Formas de pago:** no hay ruta de catálogo. Solo está comprobado que la 1 es efectivo; la 6 y la 7 aparecen en ventas sin efectivo.
+  5. **NCF:** `TablaNCF` da los tipos (1 consumidor final, 2 crédito fiscal, 6 nota de crédito, 15 «Registro Único Ingresos»…), no las series por tienda. `FacturaModel` trae el campo `ncf`. **No verificado** si Info Plus lo pone solo.
+  6. **Anular:** la API móvil **no tiene** ruta para anular ni borrar facturas. Sí tiene `POST Devolucion` (DSV) y el tipo «Nota Crédito». **No verificado** el procedimiento.
+
+  Empleados en Info Plus: 6 Esterlin Espinal, 833 José Alejandro Espaillat, 697 Esther Reyes, 748 Michell Felipe Báez, 877 Yeilin Quezada, 1192 Yosmeiry Jiménez. Sondeo apagado (410).
 - **API de Info Plus, mapa completo (30-nov-2026, Excel de Dagoberto):** unas 55 rutas GET probadas en solo lectura (bitácora 30-nov, «infoplus-api-mapa»). Con datos: contabilidad, Factura, vendedor (45), cxp, cxc, banco, inventario y catálogos. Vacías: nómina, compras, pagos, activos. Error: RecepcionCompra, y la ruta GET `prefactura` de esta documentación (formato de fecha). **Ojo: la prefactura ya funciona en el taller** con las Edge `infoplus-prefactura-crear` (v16), `infoplus-prefactura-read` y `infoplus-prefactura-ver`; el error es solo de esa ruta de consulta nueva. **La contabilidad no tiene gastos operativos ni centro de costo:** los gastos del equilibrio se cargan a mano. **MontoComision = 0.** El Excel trae la clave en las direcciones: no reenviarlo. Función `infoplus-sondeo-temporal` desactivada (410), se puede borrar.
 - **eSIM para técnicos (PUBLICADO 26-nov-2026, PR #362, `taller-esim.js?v=20261126-esim2`):**
   - Fila «eSIM» en el **Panel de reparación**.
