@@ -1,0 +1,79 @@
+// 30-nov-2026 · Punto de equilibrio: comisiones anotadas (sin 1 %), claves que siguen al texto, «Falta anotar»,
+// metas que cuadran a 100 % y vista compacta. Datos inventados.
+// Correr: node scripts/pruebas/equilibrio-mejoras.cjs [carpeta-capturas]
+// (sirve los archivos del repo por ruta interna; no necesita servidor). CHROMIUM=/ruta para otro navegador.
+const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
+const B = __dirname, RAIZ = path.resolve(B, '..', '..'), SHOTS = process.argv[2] || '';
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
+const mes = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); })();
+const ant = (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); })();
+const G = (c, m, k) => ({ concepto: c, monto: m, ...(k ? { clave: k } : {}) });
+const V = { tarjeta_pct: 3, tarjeta_parte: 50, comision_pct: 1, garantias_pct: 1 };
+const FILAS = [
+  { mes: mes + '-01', codlocalidad: 0, gastos: [G('Contadora', 10000)], variables: { base: 'anterior', itbis_pct: 0 }, reparto: 'venta', reparto_pct: {} },
+  { mes: mes + '-01', codlocalidad: 1, gastos: [G('Alquiler', 50000), G('Luz (Edenorte)', 20000), G('Nómina de la tienda (sueldos)', 200000, 'nomina'), G('TSS patronal', 32580, 'tss'), G('COMISIONES 1RA QUINCENA', 8000)], variables: { ...V, meta: 1000000, vend_pct: { 11: 92, 22: 40, 33: 0 } }, dias_habiles: 26 },
+  // Moca: «Provisión de regalía» reescrito como comisiones (la clave vieja era regalía)
+  { mes: mes + '-01', codlocalidad: 4, gastos: [G('Alquiler', 20000), G('COMISIONES A LA PRIMERA QUINCENA', 600, 'regalia')], variables: { ...V, meta: 400000 }, dias_habiles: 26 },
+  { mes: mes + '-01', codlocalidad: 7, gastos: [G('Alquiler', 15000), G('Luz (Edenorte)', 9000), G('Nómina de la tienda (sueldos)', 60000, 'nomina'), G('TSS patronal', 9774, 'tss'), G('Comisiones de vendedores', 3000)], variables: { ...V, meta: 600000 }, dias_habiles: 30 }
+];
+const VENTAS = { 1: [900000, 600000], 4: [300000, 230000], 7: [500000, 380000] };
+const DIARIO = [11, 22, 33].map((e, i) => ({ fecha: mes + '-01', codlocalidad: 1, codempleado: String(e), nombre: ['ANA', 'LUISA', null][i], venta: [300000, 200000, 1000][i] }));
+(async () => {
+  const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}); let fallos = 0;
+  for (const [W, H] of [[390, 844], [1280, 900]]) {
+    const ctx = await b.newContext({ viewport: { width: W, height: H } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('bc_sin_off', '1'); } catch (e) {} });
+    await ctx.route(/^http:\/\/bc\.local\//, r => { const f = path.join(RAIZ, decodeURIComponent(new URL(r.request().url()).pathname)); if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: MIME[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });
+    await ctx.route(/^https?:\/\/(?!bc\.local)/, r => { const u = r.request().url(); if (/supabase-js/.test(u)) return r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(B + '/supabase-stub.js', 'utf8') }); if (/supabase\.co/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }); r.fulfill({ status: 200, contentType: /css/.test(u) ? 'text/css' : 'application/javascript', body: '' }); });
+    const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 160)));
+    await p.goto('http://bc.local/taller.html', { waitUntil: 'load', timeout: 120000 }); await p.waitForTimeout(3500);
+    await p.evaluate(async ({ FILAS, VENTAS, DIARIO, mes }) => { const w = ms => new Promise(r => setTimeout(r, ms)); window.w = w;
+      sessionUser = { id: 'a1', nombre: 'Admin', usuario: 'admin', rol: 'admin', _tipo: 'usuario' }; isAdminUser = () => true;
+      document.body.classList.add('logged-in'); document.getElementById('app').style.display = 'block'; document.getElementById('login').style.display = 'none'; document.getElementById('appLoader').style.display = 'none';
+      const mk = fn => { const a = []; const q = new Proxy(function () {}, { get: (t, k) => k === 'then' ? res => setTimeout(() => res({ data: fn(a), error: null }), 10) : (...x) => { a.push([k, x]); return q; } }); return q; };
+      supabaseClient.from = tb => mk(a => { const e = a.find(x => x[0] === 'eq'); return tb === 'conta_equilibrio' && e && e[1][1] === mes + '-01' ? JSON.parse(JSON.stringify(FILAS)) : []; });
+      supabaseClient.rpc = (n, x) => mk(() => n === 'estado_mensual_cat' ? (x.p_ini.slice(0, 7) === mes ? (VENTAS[x.p_localidad] ? [{ venta: VENTAS[x.p_localidad][0], costo: VENTAS[x.p_localidad][1] }] : []) : [{ venta: 1, costo: 0 }]) : n === 'ventas_diarias_vendedor' ? DIARIO : []);
+      nav('contabilidad'); await w(400); contaTab('equilibrio'); await w(1500);
+    }, { FILAS, VENTAS, DIARIO, mes });
+    const c = (n, ok, d) => { console.log((ok ? 'OK   ' : 'FALLO') + ` [${W}] ${n}` + (d !== undefined ? ' · ' + JSON.stringify(d) : '')); if (!ok) fallos++; };
+    const ev = fn => p.evaluate(fn);
+    // 1. Comisiones: el 1 % guardado ya no se resta (margen de contribución = margen bruto − garantías − tarjeta)
+    let r = await ev(() => { const t = document.querySelectorAll('#pe_contenido .pe-tab'); t[1].click(); return new Promise(res => setTimeout(() => res(document.querySelector('#peResumen .pe-res-h span').textContent), 400)); });
+    // Santiago: vn 900k, costo 600k → mb 33.33 %; variables 1 % garantías + 1.5 % tarjeta = 2.5 % → mc 30.83 %.
+    // Fijos 310,580 + comunes 10,000 / 3 (mes anterior igual en las 3) = 313,913 → pe 1,018,097 → 88.4 %. Con el 1 % viejo: mc 29.83 % → 85.5 %.
+    c('comisión 1 % ya no se resta (Santiago 88.4 %)', /88[.,]4/.test(r), r);
+    // 2. Moca: la fila de comisiones deja de ser «regalía»; «Calcular TSS y regalía» no la pisa
+    r = await ev(async () => { const t = document.querySelectorAll('#pe_contenido .pe-tab'); t[2].click(); await w(300); const st = BayolEquilibrio._estado(); const g = st.filas[4].gastos[1]; BayolEquilibrio._n(4); await w(100); return { clave: g.clave, monto: st.filas[4].gastos[1].monto }; });
+    c('Moca: comisiones ya no es regalía y no se pisa', r.clave === 'comisiones' && r.monto === 600, r);
+    // 3. Falta anotar: Moca sin Luz, Nómina, TSS → chips; tocar Luz agrega el concepto y lleva el cursor
+    r = await ev(async () => { const chips = [...document.querySelectorAll('#peResumen .pe-falta-c')].map(b => b.textContent);
+      const prov = !!document.querySelector('#peResumen .pe-prov'); document.querySelector('#peResumen .pe-falta-c').click(); await w(300);
+      const el = document.activeElement; const alto = Math.min(...[...document.querySelectorAll('.pe-falta-c')].map(b => b.getBoundingClientRect().height));
+      return { chips, prov, foco: el && el.getAttribute('aria-label'), alto }; });
+    c('Moca: falta Luz, Nómina y TSS + «provisional»', r.chips.join() === 'Luz,Nómina,TSS' && r.prov, r);
+    c('tocar «Luz» agrega el gasto y pone el cursor', /Luz/.test(r.foco || ''), r.foco);
+    c('chips de 44 px o más', r.alto >= 44, r.alto);
+    // Navarrete completo: sin recuadro ni «provisional»
+    r = await ev(async () => { document.querySelectorAll('#pe_contenido .pe-tab')[3].click(); await w(300); return { falta: !!document.querySelector('#peResumen .pe-falta'), prov: !!document.querySelector('#peResumen .pe-prov') }; });
+    c('Navarrete con todo anotado: sin «Falta anotar»', !r.falta && !r.prov, r);
+    // 4. Metas de vendedores: 92 + 40 + 0 = 132 % → «Cuadrar a 100 %»; cambiar una ajusta las demás
+    r = await ev(async () => { document.querySelectorAll('#pe_contenido .pe-tab')[1].click(); await w(300);
+      const btn = document.querySelector('#peResumen .pe-cuadrar'); const hay = !!btn; const alto = btn ? btn.getBoundingClientRect().height : 0; btn && btn.click(); await w(200);
+      const v1 = BayolEquilibrio._estado().filas[1].variables.vend_pct, s1 = Object.values(v1).reduce((a, b) => a + b, 0);
+      BayolEquilibrio._vp(1, '11', 50); await w(100); const v2 = BayolEquilibrio._estado().filas[1].variables.vend_pct, s2 = Object.values(v2).reduce((a, b) => a + b, 0);
+      return { hay, alto, s1: Math.round(s1 * 100) / 100, s2: Math.round(s2 * 100) / 100, v2, sigue: !!document.querySelector('#peResumen .pe-cuadrar') }; });
+    c('aviso con «Cuadrar a 100 %» (≥ 44 px)', r.hay && r.alto >= 44, r.alto);
+    c('cuadrar deja 100 %', Math.abs(r.s1 - 100) < 0.01, r.s1);
+    c('cambiar una meta: las demás se ajustan a 100 %', Math.abs(r.s2 - 100) < 0.01 && r.v2[11] === 50 && !r.sigue, r);
+    // 5. Vista compacta: 4 cifras arriba, resto plegado; sin scroll horizontal
+    r = await ev(() => { const k4 = document.querySelectorAll('#peResumen .pe-kpis4 .pe-kpi').length, mas = document.querySelector('#peResumen details.pe-mas');
+      const e = document.documentElement; return { k4, mas: !!mas, abierto: mas && mas.open, sw: e.scrollWidth - e.clientWidth }; });
+    c('4 cifras clave + «Más cifras y gráficas» cerrado', r.k4 === 4 && r.mas && !r.abierto, r);
+    c('sin desplazamiento horizontal', r.sw <= 1, r.sw);
+    r = await ev(async () => { localStorage.setItem('bc_pe_compacto_off', '1'); BayolEquilibrio._pintar(); await w(100); const n = document.querySelectorAll('#peResumen .pe-kpis4').length; localStorage.removeItem('bc_pe_compacto_off'); BayolEquilibrio._pintar(); return n; });
+    c('apagado con bc_pe_compacto_off vuelve la vista de antes', r === 0, r);
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/mejoras-${W}.png`, fullPage: true });
+    c('sin errores de JavaScript', !errs.length, errs);
+  }
+  await b.close(); console.log(fallos ? `\n${fallos} FALLO(S)` : '\nTodo bien'); process.exit(fallos ? 1 : 0);
+})();

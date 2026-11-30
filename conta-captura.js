@@ -21,7 +21,7 @@
   function ayuda(g) {
     var t = String(g.concepto || '').toLowerCase();
     if (/n[oó]mina/.test(t)) return 'Solo sueldos de esta tienda y de este mes. Comisiones e incentivos van aparte.';
-    if (/comisi/.test(t)) return 'Revise que no esté incluida también en la nómina o en el porcentaje de comisión.';
+    if (/comisi/.test(t)) return 'Lo pagado en el mes. Revise que no esté incluida también en la nómina.';
     if (/incentiv/.test(t)) return 'Anote solo lo correspondiente a este mes, sin repetirlo en nómina.';
     if (/pr[eé]stamo|inter[eé]s/.test(t)) return 'Use la lista de préstamos. Si no conoce el desglose, deje la cuota total por revisar.';
     if (/itbis|impuesto|tss|regal[ií]a|provisi|prestacion|depreci/.test(t)) return 'Adjunte el soporte y deje la clasificación a la contadora.';
@@ -53,7 +53,7 @@
     var archivos = (m.archivos || []).map(function (a, j) { return '<button type="button" class="pc-file" data-pc-ver="' + j + '" title="Ver comprobante">' + esc(a.nombre) + '</button>'; }).join('');
     var n = (m.archivos || []).length, notaAbierta = !!(m.nota || '').trim();
     return '<article class="pc-gasto' + (notaAbierta ? ' pc-nota-on' : '') + '" data-pc-cod="' + cod + '" data-pc-i="' + i + '">' + campos +
-      '<div class="pc-controles"><select id="' + id + '_estado" class="pc-e-' + e + '" data-pc-estado aria-label="Estado de ' + esc(g.concepto) + '">' +
+      '<div class="pc-controles"><select id="' + id + '_estado" class="pc-e-' + e + '" data-pc-estado aria-label="Estado de ' + esc(g.concepto) + '"' + (m.por ? ' title="' + esc(m.por) + (m.fecha ? ' · ' + esc(new Date(m.fecha).toLocaleDateString('es-DO')) : '') + '"' : '') + '>' +
       (!cantidad(g) ? '<option value="pendiente">Sin monto</option>' : '') + Object.keys(estados).map(function (k) { return '<option value="' + k + '"' + (e === k ? ' selected' : '') + '>' + estados[k] + '</option>'; }).join('') + '</select>' +
       '<label class="pc-upload' + (n ? ' tiene' : '') + '" title="Adjuntar comprobante"><i class="ti ti-paperclip" aria-hidden="true"></i>' + (n ? '<b>' + n + '</b>' : '') + '<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" data-pc-adjuntar aria-label="Adjuntar comprobante de ' + esc(g.concepto) + '"></label>' +
       '<button type="button" class="pc-nota-t' + (notaAbierta ? ' tiene' : '') + '" data-pc-nota-t aria-expanded="' + notaAbierta + '" aria-controls="' + id + '_np" title="Nota y ayuda"><i class="ti ti-' + (notaAbierta ? 'note' : 'message-plus') + '" aria-hidden="true"></i></button></div>' +
