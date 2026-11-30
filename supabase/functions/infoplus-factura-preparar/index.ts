@@ -10,7 +10,9 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // - Los artículos, precios, cantidades, vendedor y tienda salen de Info Plus, nunca del navegador.
 //   Del navegador solo llegan: número de prefactura, forma de pago e IMEI escaneados.
 // - Etapa 1: solo Navarrete (localidad 7), solo de contado, sin RNC (consumidor final; Info Plus pone el NCF).
-// - Los IMEI se validan con infoplus-imei-almacen: deben estar en el almacén de la tienda y ser del artículo de la línea.
+// - Los IMEI se validan con listaserie de Info Plus: deben estar HOY en el almacén de la tienda y ser del artículo de la línea
+//   (un equipo ya vendido no aparece). Un artículo lleva IMEI si Info Plus tiene series de él (compras o listaserie).
+// - Aviso fijo: todavía no se sabe distinguir una prefactura ya facturada; la cajera debe confirmarlo.
 // - Formas de pago (por el orden de la pantalla de Info Plus; falta que Dagoberto lo confirme):
 //   1 efectivo, 2 cheque, 3 tarjeta de crédito, 11 nota de crédito, 6 transferencia, 7 intercambio de equipo.
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
@@ -66,36 +68,55 @@ Deno.serve(async (req: Request) => {
   const j: any = await r.json().catch(() => null);
   const p = Array.isArray(j?.Data) ? j.Data[0] : j?.Data;
   const lineas: any[] = Array.isArray(p?.detallesPreFactura) ? p.detallesPreFactura : [];
-  if (!p || !lineas.length) return json({ ok: false, error: `No se encontró la prefactura ${codprefactura} en Info Plus (o ya fue facturada).` }, 404);
+  if (!p || !lineas.length) return json({ ok: false, error: `No se encontró la prefactura ${codprefactura} en Info Plus.` }, 404);
 
   const loc = String(p.codlocalidad ?? "");
   const errores: string[] = [];
   const avisos: string[] = [];
-  if (!TIENDAS[loc]) errores.push(`Esta prefactura es de la tienda ${loc || "sin tienda"}. Por ahora solo se factura Navarrete.`);
+  if (!TIENDAS[loc]) return json({ ok: false, error: `La prefactura ${codprefactura} es de otra tienda. Por ahora solo se factura Navarrete.` }, 422);
   if (p.credito) errores.push("Es una venta a crédito. En esta etapa solo se factura de contado.");
 
-  // Costo y nombre de cada artículo (catálogo sincronizado de Info Plus), y si lleva IMEI.
+  // Costo y nombre de cada artículo (catálogo sincronizado de Info Plus).
   const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const cods = [...new Set(lineas.map((l) => String(l.codarticulo)))];
   const { data: arts } = await sb.from("infoplus_articulos").select("codigo, descripcion, costo").in("codigo", cods);
   const artMap = new Map((arts || []).map((a: any) => [String(a.codigo), a]));
+
+  // ¿Lleva IMEI? Si Info Plus tiene series del artículo: en compras sincronizadas o en listaserie de cualquier almacén.
+  // Y las series que hay HOY en el almacén de la tienda (listaserie con codalmacen y codarticulo; Dagoberto, 22-oct-2026).
+  const BASE = (Deno.env.get("INFOPLUS_BASE") || "bayol").trim(), CLAVE = (Deno.env.get("INFOPLUS_CLAVE") || "").trim();
+  const listaserie = async (alm: string, c: string): Promise<any[] | null> => {
+    try {
+      const rr = await fetch(`https://apicliente.infoplusplatinum.com/api/ListaArticulos?basedatos=${encodeURIComponent(BASE)}&clave=${encodeURIComponent(CLAVE)}&tipo=listaserie&codalmacen=${alm}&codarticulo=${encodeURIComponent(c)}`);
+      const jj = JSON.parse(await rr.text()); return Array.isArray(jj?.data) ? jj.data : [];
+    } catch (_e) { return null; }
+  };
+  const nombreTienda = (TIENDAS[loc] || "").toUpperCase();
   const conSerie = new Set<string>();
+  const enTienda: Record<string, Set<string>> = {};
   for (const c of cods) {
     const { count } = await sb.from("infoplus_seriales").select("imei", { count: "exact", head: true }).eq("codproducto", c);
-    if ((count || 0) > 0) conSerie.add(c);
+    const aqui = await listaserie(loc, c);
+    if (aqui === null) { errores.push(`No se pudo comprobar en Info Plus si el artículo ${c} lleva IMEI. Intente de nuevo.`); continue; }
+    enTienda[c] = new Set(aqui.filter((x) => String(x?.localidad ?? "").toUpperCase().includes(nombreTienda)).map((x) => String(x?.serie ?? "").replace(/\D/g, "")).filter(Boolean));
+    let serial = (count || 0) > 0 || aqui.length > 0;
+    if (!serial) {
+      for (const alm of ["1", "3", "4", "5", "6", "7"]) {
+        if (alm === loc) continue;
+        const otra = await listaserie(alm, c);
+        if (otra && otra.some((x) => String(x?.serie ?? "").trim())) { serial = true; break; }
+      }
+    }
+    if (serial) conSerie.add(c);
   }
 
-  // IMEI: cada uno debe estar en el almacén de la tienda y ser de un artículo con serie de esta prefactura.
+  // IMEI: cada uno tiene que estar HOY en el almacén de la tienda, como serie de un artículo con IMEI de esta prefactura.
   const necesarios: Record<string, number> = {};
   for (const l of lineas) if (conSerie.has(String(l.codarticulo))) necesarios[String(l.codarticulo)] = (necesarios[String(l.codarticulo)] || 0) + Number(l.cantidad || 0);
   const asignados: Record<string, string[]> = {};
   for (const imei of imeis) {
-    const rr = await fetch(SB_URL + "/functions/v1/infoplus-imei-almacen", { method: "POST", headers: { "Content-Type": "application/json", Authorization: auth, apikey: SB_ANON }, body: JSON.stringify({ imei, codalmacen: loc }) });
-    const v: any = await rr.json().catch(() => null);
-    const cod = String(v?.codigo ?? "");
-    if (!v?.ok || !cod) { errores.push(`El IMEI ${imei} no aparece en Info Plus.`); continue; }
-    if (v.en_otro_almacen) { errores.push(`El IMEI ${imei} está en ${v.en_otro_almacen}, no en ${TIENDAS[loc] || "esta tienda"}.`); continue; }
-    if (!necesarios[cod]) { errores.push(`El IMEI ${imei} es de otro artículo (${cod}), no de esta prefactura.`); continue; }
+    const cod = Object.keys(necesarios).find((c) => enTienda[c]?.has(imei));
+    if (!cod) { errores.push(`El IMEI ${imei} no está en ${TIENDAS[loc] || "esta tienda"} como uno de los equipos de esta prefactura (puede estar vendido, en otra tienda o ser de otro modelo).`); continue; }
     (asignados[cod] = asignados[cod] || []).push(imei);
   }
   const faltan: { codarticulo: string; descripcion: string; faltan: number }[] = [];
@@ -114,7 +135,7 @@ Deno.serve(async (req: Request) => {
   });
   const suma = r2(detalles.reduce((s, d) => s + d.precio * d.cantidad, 0));
   const total = r2(Number(p.total ?? suma));
-  if (Math.abs(suma - total) > 0.5) avisos.push(`La suma de las líneas (${suma}) no es igual al total de la prefactura (${total}). Revisar descuento.`);
+  if (Math.abs(suma - total) > 0.5) errores.push(`La suma de las líneas (${suma}) no es igual al total de la prefactura (${total}). Revise la prefactura en Info Plus.`);
   const cod = FORMAS[forma];
   const { fecha, hora } = hoyRD();
   const factura = {
@@ -122,7 +143,7 @@ Deno.serve(async (req: Request) => {
     codempleado: null, codempleado2: String(p.codempleado ?? ""), codempleado3: null,
     codlocalidad: Number(loc), codnivelprecio: Number(p.codnivelprecio || 1), codprefactura: codprefactura,
     total, descuento: Number(p.descuento || 0), descuentototal: Number(p.descuentototal || 0), impuesto: 0, impuestoley: 0, impuestoIncluido: true, noitbi: false,
-    credito: false, contraentrega: false, cobrada: true, efectivo: cod === 1 ? total : 0, monto: 0, monto2: 0, abono: 0, montodevuelto: 0,
+    credito: false, contraentrega: false, cobrada: false, efectivo: cod === 1 ? total : 0, monto: 0, monto2: 0, abono: 0, montodevuelto: 0,
     comentario: "Facturado desde el taller", codmonedas: "1", tasacambio: "1", fecha, hora,
     detallesFactura: detalles,
     formasPago: ORDEN_FORMAS.map((c) => ({ codformadepago: c, monto: c === cod ? total : 0 })),
@@ -140,7 +161,10 @@ Deno.serve(async (req: Request) => {
     ok: true, modo: "vista_previa", enviado: false,
     listo: errores.length === 0 && faltan.length === 0,
     errores, avisos, faltan_imeis: faltan,
+    aviso_fijo: "Antes de facturar, confirme que esta prefactura no se facturó ya en Info Plus. El sistema todavía no lo puede comprobar.",
     resumen: { codprefactura, tienda: TIENDAS[loc] || loc, vendedor: String(p.codempleado ?? ""), vendedor_nombre: vendedorNombre, cliente_nombre: String(p.nombre ?? ""), tipo_venta: nivel === 2 ? "Por mayor" : "Cliente final", nivel, cliente: String(p.codcliente ?? "1"), lineas: detalles.length, total, forma, fecha_prefactura: p.fecha },
-    factura,
+    lineas: detalles.map((d) => ({ codarticulo: d.codarticulo, descripcion: d.descripcion, cantidad: d.cantidad, precio: d.precio, serial: d.serial })),
+    imeis: factura.seriales,
+    // La factura completa (con costos) se queda en el servidor; el navegador solo ve lo de arriba.
   });
 });

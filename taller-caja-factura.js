@@ -109,21 +109,21 @@
 
   function pintar(d) {
     var c = document.getElementById('bccfCuerpo'); if (!c) return;
-    var s = d.resumen || {}, fac = d.factura || {};
+    var s = d.resumen || {}, lineas = d.lineas || [];
     var tipo = s.nivel === 2 ? '<span class="bccf-tag bccf-may">Por mayor</span>' : '<span class="bccf-tag bccf-fin">Cliente final</span>';
     var h = '<div class="bccf-res">' +
       '<div class="bccf-dato"><span>Prefactura</span><b>#' + esc(s.codprefactura) + ' · ' + esc(s.tienda) + '</b></div>' +
       '<div class="bccf-dato"><span>Vendedor</span><b>' + esc(s.vendedor_nombre || '') + ' (' + esc(s.vendedor) + ')</b></div>' +
       '<div class="bccf-dato"><span>Cliente</span><b>' + esc(s.cliente_nombre || s.cliente) + '</b></div>' +
       '<div class="bccf-dato"><span>Tipo de venta</span><b>' + tipo + '</b></div>';
-    (fac.detallesFactura || []).forEach(function (l) {
+    lineas.forEach(function (l) {
       h += '<div class="bccf-lin"><span>' + esc(l.cantidad) + ' × ' + esc(l.descripcion || l.codarticulo) + (l.serial ? ' <i class="ti ti-barcode" title="Lleva IMEI"></i>' : '') + '</span><b>' + rd(l.precio * l.cantidad) + '</b></div>';
     });
     h += '<div class="bccf-total"><span>Total</span><span>' + rd(s.total) + '</span></div></div>';
 
     // IMEI
     var faltan = d.faltan_imeis || [];
-    var hayImei = (fac.detallesFactura || []).some(function (l) { return l.serial; });
+    var hayImei = lineas.some(function (l) { return l.serial; });
     if (hayImei) {
       h += '<label class="bccf-lbl" for="bccfImei">IMEI de los equipos</label>';
       faltan.forEach(function (x) { h += '<div class="bccf-av">Falta ' + x.faltan + ' IMEI de: ' + esc(x.descripcion || x.codarticulo) + '</div>'; });
@@ -138,6 +138,7 @@
     FORMAS.forEach(function (fp) { h += '<button type="button" class="bccf-btn bccf-forma" data-f="' + fp[0] + '" aria-pressed="' + (ESTADO.forma === fp[0]) + '"><i class="ti ' + fp[2] + '"></i> ' + fp[1] + '</button>'; });
     h += '</div>';
 
+    if (d.aviso_fijo) h += '<div class="bccf-av"><b>Importante:</b> ' + esc(d.aviso_fijo) + '</div>';
     (d.errores || []).forEach(function (e) { h += '<div class="bccf-err" role="alert">' + esc(e) + '</div>'; });
     (d.avisos || []).forEach(function (a) { h += '<div class="bccf-av">' + esc(a) + '</div>'; });
     if (d.listo) h += '<div class="bccf-ok"><b>Vista previa lista.</b> Así saldría la factura en Info Plus. Esta versión <b>no la envía</b>: el comprobante lo pone Info Plus al facturar de verdad. Si una factura sale mal, se anula con el botón «Anular» de Info Plus.</div>';
