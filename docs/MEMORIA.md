@@ -8,6 +8,8 @@ manda lo más nuevo. Ante la duda, volver a leer (nunca suponer).
 ## 1. Propósito
 - Se recarga sola al iniciar y al compactar el chat. Es un resumen: la fuente completa es `CLAUDE.md`, `.claude/rules/` y la bitácora. Actualizar en cada entrega; nunca borrar una regla del dueño sin su OK.
 
+- **Disk IO (30-nov-2026):** la limpieza de pg_net leía 565 GB por el espacio muerto de `net._http_response`. Se compactó (307 MB→1 MB) y se borraron las corridas de cron de más de 7 días (312→16 MB). Base de 1,622→1,020 MB. 2 trabajos semanales: `limpieza-cron-historial-semanal` y `limpieza-pgnet-vacuum-semanal`. `social_webhook_eventos` (635 MB) sin tocar por decisión del dueño. Bitácora del 30-nov y migración `20261130112500`.
+
 ## 2. Dueño y reglas de trabajo
 - Dueño: **Sterling** (Esterlin). No es programador: español sencillo, sin jerga; terminar con «Para probarlo:».
 - **Qué modelo conviene (dueño, 09-nov-2026):** al empezar cada pedido, decir en una línea si conviene el modelo normal (familia Opus, cuesta la mitad) o el más capaz (familia Fable). Regla corta: si un error cuesta dinero o es difícil de deshacer (auditar dinero, contabilidad, base de datos con riesgo, diseñar un módulo completo, errores difíciles, revisar a otra IA en algo delicado), el más capaz; si se ve en pantalla y se corrige en un minuto (textos, botones, compactar, reportes de anuncios, publicar, bitácoras, referencias), el normal. El cambio lo hace el dueño con `/model`.
