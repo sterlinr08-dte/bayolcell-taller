@@ -15,11 +15,11 @@
   // depreciación y prestaciones; incentivos y piezas de reparación como variables; tarjeta solo sobre lo cobrado con tarjeta.
   var FIJOS_TIENDA = ['Alquiler', 'Luz (Edenorte)', 'Agua', 'Internet y teléfono', 'Nómina de la tienda (sueldos)',
     'TSS patronal', 'Provisión de regalía', 'Prestaciones (cesantía y preaviso)', 'Depreciación (equipos y mobiliario)',
-    'Seguridad y alarma', 'Mantenimiento y limpieza', 'Otros gastos de la tienda'];
+    'Comisiones de vendedores', 'Seguridad y alarma', 'Mantenimiento y limpieza', 'Otros gastos de la tienda'];
   var FIJOS_COMUNES = ['Contadora', 'Info Plus', 'Hexnode / MDM', 'WhatsApp / Zernio', 'Supabase y hosting', 'Publicidad fija',
     'Intereses de préstamos', 'Seguros', 'Sueldo del dueño y administración', 'Otros gastos comunes'];
   var VARIABLES = [
-    { k: 'comision_pct', t: 'Comisión de vendedores', def: 1 },
+    // Comisión de vendedores: ya no es % (dueño, 30-nov-2026: «se usa el monto anotado»). comision_pct guardado se ignora.
     { k: 'incentivos_pct', t: 'Incentivos de técnicos', def: 0 },
     { k: 'piezas_pct', t: 'Piezas usadas en reparaciones', def: 0 },
     { k: 'garantias_pct', t: 'Garantías y mermas', def: 1 },
@@ -34,14 +34,21 @@
     { k: 'nomina', re: /^n[óo]mina/i },
     { k: 'tss', re: /^tss/i },
     { k: 'regalia', re: /^provisi[óo]n/i },
-    { k: 'intereses', re: /pr[ée]stamo/i, solo: 0 }
+    { k: 'intereses', re: /pr[ée]stamo/i, solo: 0 },
+    { k: 'comisiones', re: /comisi[óo]n(?!.*banc)/i }
   ];
-  function claveDe(g, cod) {
-    if (g.clave) return g.clave;
-    for (var i = 0; i < CLAVES.length; i++) if ((CLAVES[i].solo == null || CLAVES[i].solo === cod) && CLAVES[i].re.test(g.concepto || '')) return CLAVES[i].k;
+  function claveTexto(texto, cod) {
+    for (var i = 0; i < CLAVES.length; i++) if ((CLAVES[i].solo == null || CLAVES[i].solo === cod) && CLAVES[i].re.test(texto || '')) return CLAVES[i].k;
     return '';
   }
-  function ponerClaves(cod, gastos) { (gastos || []).forEach(function (g) { var k = claveDe(g, cod); if (k) g.clave = k; }); return gastos; }
+  // La clave guardada se respeta aunque se cambie el texto, salvo que el texto nuevo sea claramente de OTRO gasto
+  // (30-nov-2026: en Moca «Provisión de regalía» se reescribió «COMISIONES…» y «Calcular TSS y regalía» la pisaba).
+  function claveDe(g, cod) {
+    var t = claveTexto(g.concepto, cod);
+    if (g.clave) return t && t !== g.clave ? t : g.clave;
+    return t;
+  }
+  function ponerClaves(cod, gastos) { (gastos || []).forEach(function (g) { var k = claveDe(g, cod); if (k) g.clave = k; else delete g.clave; }); return gastos; }
 
   var st = { mes: null, tab: 'general', filas: {}, ventas: {}, ventasAnt: {}, cn: {}, cargando: false, sucio: false };
 
@@ -401,7 +408,7 @@
 
   // ---------- edición ----------
   function editMonto(cod, i, v) { if (window.BayolCaptura) window.BayolCaptura.tocar(fila(cod).gastos[i], true); fila(cod).gastos[i].monto = v === '' ? '' : num(v); st.sucio = true; refrescarCalculo(); }
-  function editConcepto(cod, i, v) { fila(cod).gastos[i].concepto = v; if (window.BayolCaptura) window.BayolCaptura.tocar(fila(cod).gastos[i], true); st.sucio = true; if (window.BayolCaptura) pintar(); }
+  function editConcepto(cod, i, v) { fila(cod).gastos[i].concepto = v; ponerClaves(cod, [fila(cod).gastos[i]]); if (window.BayolCaptura) window.BayolCaptura.tocar(fila(cod).gastos[i], true); st.sucio = true; if (window.BayolCaptura) pintar(); }
   function agregarConcepto(cod) { fila(cod).gastos.push({ concepto: '', monto: '' }); st.sucio = true; pintar(); var el = document.querySelector('#peGastos input[data-i="' + (fila(cod).gastos.length - 1) + '"]'); if (el) el.focus(); }
   function quitarConcepto(cod, i) { if (window.BayolCaptura && window.BayolCaptura.ocupado()) { aviso('Espere al comprobante.', 'error'); return; } fila(cod).gastos.splice(i, 1); st.sucio = true; pintar(); }
   function editVar(cod, k, v) { fila(cod).variables = fila(cod).variables || {}; fila(cod).variables[k] = num(v); st.sucio = true; refrescarCalculo(); }
@@ -468,6 +475,51 @@
       if (k === 'regalia') g.monto = Math.round(nom * PROV_PCT) / 100;
     });
     st.sucio = true; pintar();
+  }
+
+  // Vista compacta (dueño, 30-nov-2026). Apagar en un equipo: localStorage.bc_pe_compacto_off='1'.
+  function vistaCompacta() { try { return localStorage.getItem('bc_pe_compacto_off') !== '1'; } catch (e) { return true; } }
+  function masAbierto() { try { return localStorage.getItem('bc_pe_mas') === '1'; } catch (e) { return false; } }
+  function recordarMas(on) { try { localStorage.setItem('bc_pe_mas', on ? '1' : '0'); } catch (e) {} }
+
+  // ---------- lo que falta anotar (dueño, 30-nov-2026) ----------
+  // Gastos clave de cada tienda: si falta alguno, el equilibrio no es confiable y se marca provisional.
+  var CLAVE_TIENDA = [
+    { t: 'Alquiler', re: /alquiler|renta/i }, { t: 'Luz', re: /luz|edenorte|energ/i },
+    { t: 'Nómina', k: 'nomina' }, { t: 'TSS', k: 'tss' }, { t: 'Comisiones', k: 'comisiones' }
+  ];
+  function buscarGasto(cod, c) {
+    var gs = fila(cod).gastos || [];
+    for (var i = 0; i < gs.length; i++) if (c.k ? claveDe(gs[i], cod) === c.k : c.re.test(gs[i].concepto || '')) return i;
+    return -1;
+  }
+  // [{ t, i }] (i = -1 si el concepto no existe en la lista)
+  function faltaClave(cod) {
+    return CLAVE_TIENDA.map(function (c) { var i = buscarGasto(cod, c); return { t: c.t, i: i }; })
+      .filter(function (r) { return r.i < 0 || String(fila(cod).gastos[r.i].monto == null ? '' : fila(cod).gastos[r.i].monto).trim() === ''; });
+  }
+  function htmlFalta(cods) {
+    if (estadoMes(st.mes) === 'futuro') return '';
+    var filas = cods.map(function (cod) { return { cod: cod, f: faltaClave(cod) }; }).filter(function (r) { return r.f.length; });
+    if (!filas.length) return '';
+    return '<section class="pe-falta" aria-label="Gastos clave sin anotar"><b>Falta anotar</b>' + filas.map(function (r) {
+      var t = TIENDAS.filter(function (x) { return x.cod === r.cod; })[0];
+      return '<div class="pe-falta-f">' + (cods.length > 1 ? '<span>' + esc(t.nombre) + '</span>' : '') + r.f.map(function (g) {
+        return '<button type="button" class="pe-falta-c" onclick="BayolEquilibrio._fa(' + r.cod + ',\'' + g.t + '\')">' + esc(g.t) + '</button>';
+      }).join('') + '</div>';
+    }).join('') + '</section>';
+  }
+  // Toque en un gasto que falta: va a la tienda y pone el cursor en su monto (si no existe, lo agrega).
+  function irAFalta(cod, nombre) {
+    var c = CLAVE_TIENDA.filter(function (x) { return x.t === nombre; })[0]; if (!c) return;
+    var i = buscarGasto(cod, c);
+    if (i < 0) {
+      var concepto = { Alquiler: 'Alquiler', Luz: 'Luz (Edenorte)', 'Nómina': 'Nómina de la tienda (sueldos)', TSS: 'TSS patronal', Comisiones: 'Comisiones de vendedores' }[nombre];
+      fila(cod).gastos.push(ponerClaves(cod, [{ concepto: concepto, monto: '' }])[0]); i = fila(cod).gastos.length - 1; st.sucio = true;
+    }
+    st.tab = cod; pintar();
+    var el = document.querySelector('#peGastos input[data-i="' + i + '"]');
+    if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus({ preventScroll: true }); }
   }
 
   // ---------- pintar ----------
@@ -641,30 +693,42 @@
     var cnx = esGeneral ? Object.keys(c.cn).reduce(function (a, k) { a.n += c.cn[k].n; a.v += c.cn[k].venta; return a; }, { n: 0, v: 0 }) : (c.cn[x.t && x.t.cod] ? { n: c.cn[x.t.cod].n, v: c.cn[x.t.cod].venta } : null);
     if (cnx && cnx.n) avisos.push(cnx.n + (cnx.n === 1 ? ' devolución restada' : ' devoluciones restadas') + ' · ' + plata(cnx.v));
     var fv = ventasQueFaltan(esGeneral ? c.tiendas : [x], x.falta);
-    return '<div class="pe-res">' +
-      '<div class="pe-res-h"><b>' + esc(nombre) + '</b><span>' + (x.alcanzado != null ? pct(x.alcanzado) + ' del punto de equilibrio' : 'Sin punto de equilibrio') + '</span></div>' +
-      barra(x.alcanzado) +
+    var cods = esGeneral ? TIENDAS.map(function (t) { return t.cod; }) : [x.t.cod];
+    var prov = cods.some(function (k) { return faltaClave(k).length; });
+    var compacto = vistaCompacta();
+    return '<div class="pe-res' + (compacto ? ' pe-compacto' : '') + '">' +
+      '<div class="pe-res-h"><b>' + esc(nombre) + '</b><span>' + (x.alcanzado != null ? pct(x.alcanzado) + ' del punto de equilibrio' : 'Sin punto de equilibrio') +
+        (prov && x.alcanzado != null ? ' <em class="pe-prov">provisional</em>' : '') + '</span></div>' +
+      barra(x.alcanzado) + htmlFalta(cods) +
       htmlPildoras(esGeneral ? c.tiendas : [x], x, c) + htmlHoy(esGeneral ? c.tiendas : [x], c) +
       htmlErrores(c) +
       htmlMeta(x, esGeneral) +
       htmlPeriodos(esGeneral ? c.tiendas : [x], esGeneral) + (esGeneral ? '' : htmlVendedores(x)) +
-      '<div class="pe-kpis">' +
-        kpi('Debe vender', x.pe != null ? plata(x.pe) : '—', '#0f172a', x.peDia != null ? plata(x.peDia) + ' por día' : '') +
-        kpi('Vendido', plata(x.vn), null, 'Margen ' + pct(x.mb)) +
-        // En ganancia: lo que debe dejar la venta después del costo y los gastos variables, y lo que lleva.
-        kpi('Ganancia necesaria', plata(x.ft), null, 'Lleva ' + '<b style="color:' + colorRes(x.vn * x.mc - x.ft) + '">' + plata(Math.max(0, x.vn * x.mc)) + '</b>') +
-        kpi('Falta', x.falta != null ? plata(x.falta) : '—', x.falta ? '#b45309' : '#15803d', (x.diaNecesario != null ? plata(x.diaNecesario) + ' por día' : '') + (fv ? (x.diaNecesario != null ? '<br>' : '') + '≈ <b>' + fv.n.toLocaleString('es-DO') + ' ventas</b>' : '')) +
-        kpi('Gastos fijos', plata(x.ft), null, 'Propios ' + plata(x.gf) + ' · comunes ' + plata(x.gc)) +
-        kpi(window.BayolCaptura && window.BayolCaptura.tienePendientes() ? 'Resultado provisional' : (c.em === 'pasado' ? 'Resultado del mes' : 'Resultado a la fecha'), x.resultado == null ? '—' : plata(x.resultado), x.resultado == null ? null : colorRes(x.resultado),
-          x.resultado == null ? '' : (window.BayolCaptura && window.BayolCaptura.tienePendientes() ? 'Con los gastos anotados' : (x.resultado >= 0 ? 'Ganancia' : 'Pérdida'))) +
-        (!esGeneral ? kpi('Aporte de la tienda', x.aporte == null ? '—' : plata(x.aporte), x.aporte == null ? null : colorRes(x.aporte), 'Sin gastos comunes') : '') +
-        kpi('Margen de seguridad', x.seguridad == null ? '—' : pct(x.seguridad), x.seguridad == null ? null : colorRes(x.seguridad), x.seguridad == null ? '' : (x.seguridad >= 0 ? 'Puede bajar sin perder' : 'Bajo el equilibrio')) +
-        (x.capital > 0 && x.peCaja != null ? kpi('Con cuota del préstamo', plata(x.peCaja),
-          x.faltaCaja ? '#b45309' : '#15803d',
-          (x.faltaCaja ? 'Falta <b>' + plata(x.faltaCaja) + '</b>' + (x.diaCaja != null ? ' · ' + plata(x.diaCaja) + ' por día' : '') : 'Cuota cubierta') +
-          '<br>Capital ' + plata(x.capital)) : '') +
-        (c.em === 'actual' ? kpi('Proyección', plata(x.proy), null, 'Resultado ' + '<b style="color:' + colorRes(x.resultadoProy) + '">' + plata(x.resultadoProy) + '</b>') : '') +
-      '</div>' + htmlSemana(esGeneral ? c.tiendas : [x], x, c) + htmlRangos(esGeneral ? c.tiendas : [x], x, c) + htmlCruce(esGeneral ? c.tiendas : [x], x, c) +
+      (function () {
+        var pend = window.BayolCaptura && window.BayolCaptura.tienePendientes();
+        var kDebe = kpi('Debe vender', x.pe != null ? plata(x.pe) : '—', '#0f172a', x.peDia != null ? plata(x.peDia) + ' por día' : '');
+        var kVend = kpi('Vendido', plata(x.vn), null, 'Margen ' + pct(x.mb));
+        var kFalta = kpi('Falta', x.falta != null ? plata(x.falta) : '—', x.falta ? '#b45309' : '#15803d', (x.diaNecesario != null ? plata(x.diaNecesario) + ' por día' : '') + (fv ? (x.diaNecesario != null ? '<br>' : '') + '≈ <b>' + fv.n.toLocaleString('es-DO') + ' ventas</b>' : ''));
+        var kRes = kpi(pend || prov ? 'Resultado provisional' : (c.em === 'pasado' ? 'Resultado del mes' : 'Resultado a la fecha'), x.resultado == null ? '—' : plata(x.resultado), x.resultado == null ? null : colorRes(x.resultado),
+          x.resultado == null ? '' : (pend || prov ? 'Con los gastos anotados' : (x.resultado >= 0 ? 'Ganancia' : 'Pérdida')));
+        var resto =
+          // En ganancia: lo que debe dejar la venta después del costo y los gastos variables, y lo que lleva.
+          kpi('Ganancia necesaria', plata(x.ft), null, 'Lleva ' + '<b style="color:' + colorRes(x.vn * x.mc - x.ft) + '">' + plata(Math.max(0, x.vn * x.mc)) + '</b>') +
+          kpi('Gastos fijos', plata(x.ft), null, 'Propios ' + plata(x.gf) + ' · comunes ' + plata(x.gc)) +
+          (!esGeneral ? kpi('Aporte de la tienda', x.aporte == null ? '—' : plata(x.aporte), x.aporte == null ? null : colorRes(x.aporte), 'Sin gastos comunes') : '') +
+          kpi('Margen de seguridad', x.seguridad == null ? '—' : pct(x.seguridad), x.seguridad == null ? null : colorRes(x.seguridad), x.seguridad == null ? '' : (x.seguridad >= 0 ? 'Puede bajar sin perder' : 'Bajo el equilibrio')) +
+          (x.capital > 0 && x.peCaja != null ? kpi('Con cuota del préstamo', plata(x.peCaja),
+            x.faltaCaja ? '#b45309' : '#15803d',
+            (x.faltaCaja ? 'Falta <b>' + plata(x.faltaCaja) + '</b>' + (x.diaCaja != null ? ' · ' + plata(x.diaCaja) + ' por día' : '') : 'Cuota cubierta') +
+            '<br>Capital ' + plata(x.capital)) : '') +
+          (c.em === 'actual' ? kpi('Proyección', plata(x.proy), null, 'Resultado ' + '<b style="color:' + colorRes(x.resultadoProy) + '">' + plata(x.resultadoProy) + '</b>') : '');
+        var graficas = htmlSemana(esGeneral ? c.tiendas : [x], x, c) + htmlRangos(esGeneral ? c.tiendas : [x], x, c) + htmlCruce(esGeneral ? c.tiendas : [x], x, c);
+        if (!compacto) return '<div class="pe-kpis">' + kDebe + kVend + kFalta + kRes + resto + '</div>' + graficas;
+        // Compacta (dueño, 30-nov-2026): 4 cifras clave a la vista; el resto, plegado y recordado en el equipo.
+        return '<div class="pe-kpis pe-kpis4">' + kDebe + kVend + kFalta + kRes + '</div>' +
+          '<details class="pe-mas"' + (masAbierto() ? ' open' : '') + ' ontoggle="BayolEquilibrio._mas(this.open)"><summary>Más cifras y gráficas</summary>' +
+          '<div class="pe-kpis">' + resto + '</div>' + graficas + '</details>';
+      })() +
       (avisos.length ? '<ul class="pe-avisos">' + avisos.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>' : '') +
       '<p class="pe-nota">Estimado antes del ISR · No sustituye a la contadora</p>' +
     '</div>';
@@ -853,7 +917,7 @@
         var on = r === q; return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" onclick="BayolEquilibrio._vq(' + (i + 1) + ')">' + (i ? '2ª quincena · 16 al ' + r.d2 : '1ª quincena · 1 al 15') + '</button>';
       }).join('') + '</div>' +
       (V.futura || !V.quedan ? '' : '<p class="pe-leyenda"><s></s> dónde debería ir hoy para cumplir</p>') +
-      (ok ? '' : '<p class="pe-alerta">Las metas suman ' + (Math.round(suma * 10) / 10) + ' % de la tienda. Deben sumar 100 %.</p>') +
+      (ok ? '' : '<p class="pe-alerta">Las metas suman ' + (Math.round(suma * 10) / 10) + ' %. <button type="button" class="btn btn-light pe-cuadrar" onclick="BayolEquilibrio._vk(' + x.t.cod + ')">Cuadrar a 100 %</button></p>') +
       '<ol class="pe-rkl">' + html + '</ol>' +
       '<div class="pe-acc"><button class="btn btn-light" onclick="BayolEquilibrio._vs(' + x.t.cod + ')"><i class="ti ti-adjustments"></i> Editar metas</button></div>' +
       '<p class="pe-nota">Raya negra: donde debería ir hoy' + (x.t.domingo ? ' (con domingos)' : '') + '</p></section>';
@@ -863,7 +927,7 @@
     var x = calcular().tiendas.filter(function (y) { return y.t.cod === cod; })[0]; if (!x) return '';
     var lista = vendedoresTienda(cod), suma = lista.reduce(function (s, e) { return s + e.pct; }, 0), ok = Math.abs(suma - 100) <= 0.5;
     return '<div class="pe-sh-h"><b>Metas de ' + esc(x.t.nombre) + '</b><button type="button" aria-label="Cerrar" onclick="BayolEquilibrio._vc()"><i class="ti ti-x"></i></button></div>' +
-      '<p class="pe-sh-s">Meta del mes de la tienda: <b>' + plata(x.meta) + '</b> · <span class="pe-suma' + (ok ? '' : ' mal') + '">' + (ok ? 'Suma 100 %' : 'Suma ' + (Math.round(suma * 10) / 10) + ' %') + '</span></p>' +
+      '<p class="pe-sh-s">Meta del mes de la tienda: <b>' + plata(x.meta) + '</b> · <span class="pe-suma' + (ok ? '' : ' mal') + '">' + (ok ? 'Suma 100 %' : 'Suma ' + (Math.round(suma * 10) / 10) + ' %') + '</span>' + (ok ? '' : ' <button type="button" class="btn btn-light pe-cuadrar" onclick="BayolEquilibrio._vk(' + cod + ')">Cuadrar a 100 %</button>') + '</p>' +
       '<ul class="pe-vl">' + lista.map(function (e) {
         var nom = e.nombre ? String(e.nombre).toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); }) : 'Código ' + e.cod;
         return '<li class="pe-v"><div class="pe-v-h"><span class="pe-av' + (e.nombre ? '' : ' sin') + '" aria-hidden="true">' + esc(e.nombre ? nom.charAt(0) : String(e.cod).slice(0, 3)) + '</span>' +
@@ -896,13 +960,30 @@
   function editVendPct(cod, emp, v) {
     var f = fila(cod); f.variables = f.variables || {};
     if (!f.variables.vend_pct) { var o = {}; vendedoresTienda(cod).forEach(function (e) { o[e.cod] = e.pct; }); f.variables.vend_pct = o; }
-    f.variables.vend_pct[emp] = Math.min(100, num(v)); st.sucio = true; pintar();
+    // Cuadran solas (dueño, 30-nov-2026): el que se cambia queda fijo y los demás se ajustan en proporción para sumar 100 %.
+    f.variables.vend_pct = cuadrarVend(f.variables.vend_pct, String(emp), Math.min(100, num(v)));
+    st.sucio = true; pintar();
+  }
+  function cuadrarVend(pcts, emp, nuevo) {
+    var o = {}, otros = Object.keys(pcts).filter(function (k) { return String(k) !== emp; });
+    var resto = Math.max(0, 100 - nuevo), sumaOtros = otros.reduce(function (s, k) { return s + num(pcts[k]); }, 0);
+    otros.forEach(function (k) { o[k] = sumaOtros > 0 ? num(pcts[k]) * resto / sumaOtros : (otros.length ? resto / otros.length : 0); });
+    o[emp] = nuevo;
+    Object.keys(o).forEach(function (k) { o[k] = Math.round(o[k] * 10000) / 10000; });
+    return o;
   }
   // Meta en pesos del vendedor (al mes): se guarda como % de la meta de la tienda.
   function editVendMonto(cod, emp, v) {
     var meta = num((fila(cod).variables || {}).meta);
     if (!meta) { aviso('Fije primero la meta del mes de la tienda.', 'error'); return; }
     editVendPct(cod, emp, Math.round(num(v) / meta * 1e6) / 1e4);
+  }
+  // Metas guardadas que no suman 100 %: se ajustan todas en proporción (un toque; se deshace con «Repartir según el mes anterior»).
+  function cuadrarTodos(cod) {
+    var f = fila(cod), lista = vendedoresTienda(cod), suma = lista.reduce(function (s, e) { return s + e.pct; }, 0), o = {};
+    if (!(suma > 0)) { repartirVend(cod); return; }
+    lista.forEach(function (e) { o[e.cod] = Math.round(e.pct * 100 / suma * 10000) / 10000; });
+    f.variables = f.variables || {}; f.variables.vend_pct = o; st.sucio = true; pintar();
   }
   function repartirVend(cod) { var f = fila(cod); if (f.variables) delete f.variables.vend_pct; st.sucio = true; pintar(); }
 
@@ -928,7 +1009,7 @@
         '<label><span>Comisión del banco por tarjeta</span><input inputmode="decimal" value="' + tp + '" oninput="BayolEquilibrio._v(' + cod + ',\'tarjeta_pct\',this.value)"><i>%</i></label>' +
         '<label><span>Parte de la venta cobrada con tarjeta</span><input inputmode="decimal" value="' + tq + '" oninput="BayolEquilibrio._v(' + cod + ',\'tarjeta_parte\',this.value)"><i>%</i></label>' +
       '</div>' +
-      '<p class="pe-nota">Si las comisiones de los vendedores ya van en la nómina, ponga 0 % en «Comisión de vendedores» para no contarlas dos veces.</p>' +
+      '<p class="pe-nota">Las comisiones de los vendedores se anotan como gasto, con lo que se paga cada quincena.</p>' +
       '<label class="pe-dias"><span>Días hábiles del mes</span><input inputmode="numeric" maxlength="2" value="' + (f.dias_habiles == null ? '' : f.dias_habiles) + '" oninput="BayolEquilibrio._d(' + cod + ',this.value)"></label>';
     } else {
       var rp = f.reparto_pct || {};
@@ -947,7 +1028,7 @@
         '<label class="pe-dias"><span>Parte de las ventas que lleva ITBIS</span><input inputmode="decimal" value="' + num(cvv.itbis_pct) + '" oninput="BayolEquilibrio._r(\'itbis_pct\',this.value)"></label>' +
         '<p class="pe-nota">Hoy las ventas no llevan ITBIS (0 %). Si empiezan a cobrarlo, escriba qué parte de las ventas lo lleva.</p>';
     }
-    return '<div class="pe-card">' +
+    return '<div class="pe-card' + (vistaCompacta() ? ' pe-compacto-g' : '') + '">' +
       '<div class="pe-card-h"><h4>' + (esTienda ? 'Gastos fijos de la tienda' : 'Gastos comunes de la empresa') + '</h4><b id="peTotFijos">' + plata(totalFijos(cod)) + '</b></div>' +
       '<div id="peGastos">' + filas + '</div>' +
       '<div class="pe-acc">' +
@@ -1467,7 +1548,35 @@
       '#conta-equilibrio .pe-tabla tbody tr:hover{background:#fff7ed}',
       '#conta-equilibrio .pe-pie{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}',
       '#conta-equilibrio .pe-pie span{font-size:13px;color:#b45309;margin-right:auto}',
-      '@media (prefers-reduced-motion:reduce){#conta-equilibrio .pe-barra i{transition:none}}'
+      '@media (prefers-reduced-motion:reduce){#conta-equilibrio .pe-barra i{transition:none}}',
+      '/* 30-nov-2026 · vista compacta, «Falta anotar» y metas que cuadran (dueño) */',
+      '#conta-equilibrio .pe-prov{font-style:normal;font-size:12px;font-weight:700;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:999px;padding:1px 8px;margin-left:4px;white-space:nowrap}',
+      '#conta-equilibrio .pe-falta{background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:10px 12px;margin:10px 0;display:flex;flex-direction:column;gap:6px}',
+      '#conta-equilibrio .pe-falta>b{font-size:13px;color:#92400e}',
+      '#conta-equilibrio .pe-falta-f{display:flex;flex-wrap:wrap;align-items:center;gap:6px}',
+      '#conta-equilibrio .pe-falta-f>span{font-size:13px;font-weight:700;color:#0f172a;min-width:84px}',
+      '#conta-equilibrio .pe-falta-c{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #fcd34d;background:#fff;color:#92400e;font:inherit;font-size:14px;font-weight:600;cursor:pointer}',
+      '#conta-equilibrio .pe-falta-c:hover{background:#fef3c7}',
+      '#conta-equilibrio .pe-falta-c:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}',
+      '#conta-equilibrio .pe-kpis4{grid-template-columns:repeat(4,minmax(0,1fr))}',
+      '#conta-equilibrio .pe-kpis4 .pe-kpi b{font-size:18px}',
+      '@media (max-width:560px){#conta-equilibrio .pe-kpis4{grid-template-columns:repeat(2,minmax(0,1fr))}#conta-equilibrio .pe-kpis4 .pe-kpi b{font-size:16px}}',
+      '#conta-equilibrio .pe-mas{margin:10px 0;border:1px solid #e2e8f0;border-radius:14px;padding:0 12px;background:#fff}',
+      '#conta-equilibrio .pe-mas>summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;font-weight:600;color:#334155;list-style:none}',
+      '#conta-equilibrio .pe-mas>summary::-webkit-details-marker{display:none}',
+      '#conta-equilibrio .pe-mas>summary::before{content:\'+\';font-size:20px;color:#b04a29;width:14px}',
+      '#conta-equilibrio .pe-mas[open]>summary::before{content:\'−\'}',
+      '#conta-equilibrio .pe-mas[open]{padding-bottom:12px}',
+      '#conta-equilibrio .pe-cuadrar{min-height:44px;margin-left:6px;font-size:14px}',
+      '#conta-equilibrio .pe-sh .pe-cuadrar,#peVendSheet .pe-cuadrar{min-height:44px;font-size:14px}',
+      '/* Gastos sin monto: solo concepto y monto; estado, comprobante y nota aparecen al escribir el monto */',
+      '#conta-equilibrio .pe-compacto-g .pc-gasto:has(.pc-e-pendiente):not(:focus-within) .pc-controles{display:none}',
+      '#conta-equilibrio .pe-compacto-g .pc-gasto{padding:8px 0}',
+      '#conta-equilibrio .pe-compacto-g .pc-gasto .pe-g{margin:0 0 6px}',
+      '#conta-equilibrio .pe-compacto-g .pc-gasto:has(.pc-e-pendiente):not(:focus-within) .pe-g{margin:0}',
+      '#conta-equilibrio .pe-compacto-g .pc-autor{display:none}',
+      '#conta-equilibrio .pe-res{container-type:inline-size}',
+      '@container (max-width:620px){#conta-equilibrio .pe-pt-g,#conta-equilibrio .pe-kpis4{grid-template-columns:repeat(2,minmax(0,1fr))}}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -1569,7 +1678,7 @@
     _estado: function () { return st; },
     _pintar: pintar,
     _refrescar: refrescarCalculo,
-    _m: editMonto, _c: editConcepto, _a: agregarConcepto, _q: quitarConcepto, _v: editVar, _d: editDias, _r: editComun, _rp: editRepartoPct, _n: sugerirNomina, _pb: editPrestamo, _pm: modoPrestamo, _pa: agregarPrestamo, _pq: quitarPrestamo, _mt: editMeta, _ms: usarMetaSugerida, _mp: mesPaso, _ma: abrirMeses, _vp: editVendPct, _vq: function (n) { st.vendQ = n; st.animar = true; pintar(); }, _hoy: function (d) { st.hoyIdx = (st.hoyIdx || 0) + d; pintar(); }, _vs: hojaVend, _vc: cerrarHoja, _anim: animarEntrada, _vm: editVendMonto, _vr: repartirVend
+    _m: editMonto, _c: editConcepto, _a: agregarConcepto, _q: quitarConcepto, _v: editVar, _d: editDias, _r: editComun, _rp: editRepartoPct, _n: sugerirNomina, _pb: editPrestamo, _pm: modoPrestamo, _pa: agregarPrestamo, _pq: quitarPrestamo, _mt: editMeta, _ms: usarMetaSugerida, _mp: mesPaso, _ma: abrirMeses, _vp: editVendPct, _vq: function (n) { st.vendQ = n; st.animar = true; pintar(); }, _hoy: function (d) { st.hoyIdx = (st.hoyIdx || 0) + d; pintar(); }, _vs: hojaVend, _vc: cerrarHoja, _anim: animarEntrada, _vm: editVendMonto, _vr: repartirVend, _vk: cuadrarTodos, _fa: irAFalta, _mas: recordarMas
   };
 
   var avisoNeg = 0;
