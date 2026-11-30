@@ -248,6 +248,15 @@
       if (getComputedStyle(h).display !== 'flex') { h.style.display = 'flex'; h.style.alignItems = 'center'; h.style.gap = '8px'; h.style.flexWrap = 'wrap'; }
       h.appendChild(b);
     });
+    // Mi Trabajo (dueño, 30-nov-2026: «que los técnicos y vendedores lo puedan ver»): al lado de «Actualizar».
+    var mt = document.querySelector('#v-miTrabajo > div > h2');
+    if (mt && !document.querySelector('#v-miTrabajo .bces-libre')) {
+      var bar = mt.parentNode, b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'bces-btn bces-libre';
+      b2.style.cssText = 'margin-left:auto;font-size:13px;text-transform:none;letter-spacing:normal;white-space:nowrap';
+      b2.innerHTML = '<i class="ti ti-device-sim"></i> Probar eSIM'; b2.title = 'Prueba de eSIM'; b2.setAttribute('aria-label', 'Prueba de eSIM');
+      b2.onclick = function () { window.abrirPruebaEsimLibre(); };
+      bar.insertBefore(b2, mt.nextSibling);
+    }
   }
 
   // Fila «eSIM» dentro de la ventana de Evaluación y del Panel de reparación.
