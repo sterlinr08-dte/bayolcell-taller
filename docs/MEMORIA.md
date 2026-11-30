@@ -81,6 +81,7 @@ apagar con `localStorage.bc_pf_off='1'` o `BC_PF=false`):
 listas y sincronización.
 
 - **Equilibrio de noviembre, revisado el 30-nov (solo lectura):** ventas 4.53M (Santiago 3.12M, Moca 314K, Navarrete 1.09M), contribución 26.1 %. Con los gastos cargados (337K) la pantalla da PE 1.29M y +843K, pero **faltan casi todos los gastos**: nómina de Santiago y Moca vacía, Navarrete sin fila de nómina, Santiago sin alquiler, contadora y seguros vacíos. Con los gastos estimados (~1.21M) el PE es ~4.64M: se vendió el 98 % (≈ −29K). Moca: margen 22.8 %, al 39 % de su meta. Metas: 3.8M / 800K / 1.5M. Siguiente paso propuesto: cargar los gastos reales.
+- **Nómina de noviembre cargada (30-nov, con OK del dueño):** Santiago 234,151 · Moca 46,000 · Navarrete 46,295 · admin 37,000, con TSS y regalía estimadas; personal por días 22,207 «Por revisar». Respaldo en `_respaldo_conta_equilibrio_20261130`. Con eso: fijos 812K, PE 3.12M, resultado +368K; **Moca −55K**. Faltan los demás gastos (Muse) y decidir las comisiones dobles (filas fijas + 1 % variable). Los 14K de incentivos del gerente no se cargaron.
 - **Punto de equilibrio (6-nov, PUBLICADO):** Contabilidad → «Punto de equilibrio» (`conta-equilibrio.js`, tabla `conta_equilibrio`). Gastos fijos a mano por tienda + comunes; ventas de Info Plus; General. Falta: gastos reales y confirmar ITBIS con la contadora.
 
 ## IA de WhatsApp (resumen; detalle en MEMORIA-TECNICA)
