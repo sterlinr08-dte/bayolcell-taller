@@ -7447,7 +7447,7 @@ async function traerDelTaller() {
         const sinArt = !it.art;
         const buscar = [it.art ? it.art.descripcion : '', it.descripcion, it.imei, it.art ? it.art.codigo : '', it.art ? it.art.marca : ''].filter(Boolean).join(' ').toLowerCase();
         return `<label class="trtFila" data-buscar="${escapeHtml(buscar)}" style="display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #eef2f7;min-height:44px;cursor:${sinArt ? 'not-allowed' : 'pointer'};opacity:${sinArt ? .6 : 1};">
-            <input type="checkbox" class="trtSel" data-i="${i}" ${sinArt ? 'disabled' : 'checked'} onchange="_trtContar()" style="width:20px;height:20px;flex:none;">
+            <input type="checkbox" class="trtSel" data-i="${i}" ${sinArt ? 'disabled' : ''} onchange="_trtContar()" style="width:20px;height:20px;flex:none;">
             <div style="flex:1;min-width:0;">
                 <div style="font-weight:700;color:#0f172a;font-size:14px;">${escapeHtml(it.art ? (it.art.descripcion || it.descripcion) : it.descripcion)}</div>
                 <div style="font-size:13px;color:#475569;font-variant-numeric:tabular-nums;">IMEI ${escapeHtml(it.imei)}${it.art ? ' · Código ' + escapeHtml(String(it.art.codigo)) : ''}${it.costo ? ' · Costo ' + escapeHtml(money(it.costo)) : ''}</div>
