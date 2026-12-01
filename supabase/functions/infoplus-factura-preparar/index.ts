@@ -19,7 +19,8 @@ const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: cors });
 const API = "https://api.infoplusplatinum.com/api/";
 const TIENDAS: Record<string, string> = { "7": "Navarrete" };
-const FORMAS: Record<string, number> = { efectivo: 1, tarjeta: 3, transferencia: 6 };
+const FORMAS: Record<string, number> = { efectivo: 1, tarjeta: 3, transferencia: 6, equipo: 7 };
+const NOMBRE_FORMA: Record<string, string> = { efectivo: "Efectivo", tarjeta: "Tarjeta", transferencia: "Transferencia", equipo: "Equipo recibido" };
 const ORDEN_FORMAS = [1, 2, 3, 11, 6, 7];
 const SB_URL = Deno.env.get("SUPABASE_URL") || "";
 const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") || "";
@@ -58,9 +59,12 @@ Deno.serve(async (req: Request) => {
   const body = await req.json().catch(() => ({}));
   const codprefactura = String(body.codprefactura ?? "").replace(/\D/g, "");
   const forma = String(body.forma ?? "efectivo");
+  // Pagos (30-nov-2026, dueño: «distribución por banco en el cuadre»): una o varias formas que suman el total.
+  // Cada transferencia lleva la cuenta de banco (de las de Info Plus) y la referencia; el equipo recibido, su descripción.
+  const pagosIn: any[] | null = Array.isArray(body.pagos) && body.pagos.length ? body.pagos.slice(0, 6) : null;
   const imeis: string[] = [...new Set((Array.isArray(body.imeis) ? body.imeis : []).map((x: unknown) => String(x ?? "").replace(/\D/g, "")).filter((x: string) => x.length >= 14))] as string[];
   if (!codprefactura) return json({ ok: false, error: "Escriba el número de la prefactura." }, 400);
-  if (!FORMAS[forma]) return json({ ok: false, error: "Forma de pago no permitida en esta etapa." }, 400);
+  if (!FORMAS[forma] && !pagosIn) return json({ ok: false, error: "Forma de pago no permitida en esta etapa." }, 400);
 
   const tk = await loginInfoPlus();
   if (!tk) return json({ ok: false, error: "No se pudo entrar a Info Plus. Revise el usuario del sistema." }, 502);
@@ -136,17 +140,59 @@ Deno.serve(async (req: Request) => {
   const suma = r2(detalles.reduce((s, d) => s + d.precio * d.cantidad, 0));
   const total = r2(Number(p.total ?? suma));
   if (Math.abs(suma - total) > 0.5) errores.push(`La suma de las líneas (${suma}) no es igual al total de la prefactura (${total}). Revise la prefactura en Info Plus.`);
-  const cod = FORMAS[forma];
+  // Cuentas de banco de Info Plus (para elegir a cuál entró la transferencia). El número completo se queda aquí.
+  let cuentas: { id: string; banco: string; cuenta: string; etiqueta: string }[] = [];
+  try {
+    const rc = await fetch(`https://apicliente.infoplusplatinum.com/api/cuentabanco?basedatos=${encodeURIComponent(BASE)}&clave=${encodeURIComponent(CLAVE)}`);
+    const jc = JSON.parse(await rc.text()); const dc: any[] = Array.isArray(jc) ? jc : (jc?.data || jc?.Data || []);
+    cuentas = dc.filter((x) => String(x?.Moneda || "DOP") === "DOP" && x?.Cuenta).map((x) => {
+      const num = String(x.Cuenta).replace(/\s/g, ""), fin = num.slice(-4), b = String(x.Banco || "").trim();
+      const corto = /POPULAR/i.test(b) ? "Popular" : /RESERVAS/i.test(b) ? "Banreservas" : /BHD/i.test(b) ? "BHD" : /AHORRO/i.test(b) ? "Ahorros" : b;
+      return { id: fin, banco: b, cuenta: num, etiqueta: `${corto} ···${fin}` };
+    });
+    // Si dos cuentas terminan igual, se les agrega un número para que nunca se confundan.
+    cuentas.forEach((c, k) => { if (cuentas.filter((o) => o.id.slice(0, 4) === c.id.slice(0, 4)).length > 1) c.id = `${c.id.slice(0, 4)}-${k + 1}`; });
+  } catch (_e) { /* sin lista: no se podrá validar la transferencia */ }
+
+  // Pagos: si no llegan, todo en la forma elegida (efectivo por defecto).
+  const pagos = (pagosIn || [{ forma, monto: total }]).map((x: any) => ({
+    forma: String(x?.forma ?? ""), monto: r2(Number(x?.monto || 0)),
+    cuenta: String(x?.cuenta ?? "").replace(/[^\d-]/g, "").slice(0, 8), referencia: String(x?.referencia ?? "").trim().slice(0, 40), detalle: String(x?.detalle ?? "").trim().slice(0, 80),
+  }));
+  const pagosVista: any[] = [];
+  for (const [i, x] of pagos.entries()) {
+    const n = i + 1;
+    if (!FORMAS[x.forma]) { errores.push(`Pago ${n}: forma de pago no permitida.`); continue; }
+    if (!(x.monto > 0)) { errores.push(`Pago ${n} (${NOMBRE_FORMA[x.forma]}): falta el monto.`); continue; }
+    let cta: any = null;
+    if (x.forma === "transferencia") {
+      cta = cuentas.find((c) => c.id === x.cuenta) || null;
+      if (!cuentas.length) errores.push("No se pudo leer la lista de cuentas de banco de Info Plus. Intente de nuevo.");
+      else if (!cta) errores.push(`Pago ${n}: elija a qué banco entró la transferencia.`);
+      if (x.referencia.replace(/\W/g, "").length < 4) errores.push(`Pago ${n}: escriba el número de referencia de la transferencia.`);
+    }
+    if (x.forma === "equipo" && x.detalle.length < 3) errores.push(`Pago ${n}: describa el equipo recibido (modelo o IMEI).`);
+    pagosVista.push({ forma: x.forma, nombre: NOMBRE_FORMA[x.forma], monto: x.monto, cuenta: cta ? cta.id : "", banco: cta ? cta.etiqueta : "", referencia: x.referencia, detalle: x.detalle, _cta: cta });
+  }
+  const pagado = r2(pagosVista.reduce((s2, x) => s2 + x.monto, 0));
+  const diferencia = r2(total - pagado);
+  if (Math.abs(diferencia) > 0.009) errores.push(diferencia > 0 ? `Faltan ${diferencia.toFixed(2)} por cobrar.` : `Los pagos pasan del total por ${(-diferencia).toFixed(2)}.`);
+  const transf = pagosVista.filter((x) => x.forma === "transferencia" && x._cta);
+  if (transf.length > 2) errores.push("Info Plus acepta hasta 2 transferencias por factura.");
+  const sumaCod = (c: number) => r2(pagosVista.filter((x) => FORMAS[x.forma] === c).reduce((s2, x) => s2 + x.monto, 0));
+  const notas = pagosVista.map((x) => x.forma === "transferencia" ? `Transf. ${x.banco} ref ${x.referencia}` : x.forma === "equipo" ? `Equipo: ${x.detalle}` : "").filter(Boolean).join(" · ");
   const { fecha, hora } = hoyRD();
   const factura = {
     codcliente: String(p.codcliente ?? "1"), nombre: String(p.nombre ?? "CONTADO"),
     codempleado: null, codempleado2: String(p.codempleado ?? ""), codempleado3: null,
     codlocalidad: Number(loc), codnivelprecio: Number(p.codnivelprecio || 1), codprefactura: codprefactura,
     total, descuento: Number(p.descuento || 0), descuentototal: Number(p.descuentototal || 0), impuesto: 0, impuestoley: 0, impuestoIncluido: true, noitbi: false,
-    credito: false, contraentrega: false, cobrada: false, efectivo: cod === 1 ? total : 0, monto: 0, monto2: 0, abono: 0, montodevuelto: 0,
-    comentario: "Facturado desde el taller", codmonedas: "1", tasacambio: "1", fecha, hora,
+    credito: false, contraentrega: false, cobrada: false, efectivo: sumaCod(1), abono: 0, montodevuelto: 0,
+    banco: transf[0] ? transf[0]._cta.banco : null, cuenta: transf[0] ? transf[0]._cta.cuenta : null, autorizacion: transf[0] ? transf[0].referencia : null,
+    monto: transf[0] ? transf[0].monto : 0, banco2: transf[1] ? transf[1]._cta.banco : null, monto2: transf[1] ? transf[1].monto : 0,
+    comentario: ("Facturado desde el taller" + (notas ? " · " + notas : "")).slice(0, 250), codmonedas: "1", tasacambio: "1", fecha, hora,
     detallesFactura: detalles,
-    formasPago: ORDEN_FORMAS.map((c) => ({ codformadepago: c, monto: c === cod ? total : 0 })),
+    formasPago: ORDEN_FORMAS.map((c) => ({ codformadepago: c, monto: sumaCod(c) })),
     seriales: Object.values(asignados).flat(),
   };
   const nivel = Number(p.codnivelprecio || 1);
@@ -162,7 +208,9 @@ Deno.serve(async (req: Request) => {
     listo: errores.length === 0 && faltan.length === 0,
     errores, avisos, faltan_imeis: faltan,
     aviso_fijo: "Antes de facturar, confirme que esta prefactura no se facturó ya en Info Plus. El sistema todavía no lo puede comprobar.",
-    resumen: { codprefactura, tienda: TIENDAS[loc] || loc, vendedor: String(p.codempleado ?? ""), vendedor_nombre: vendedorNombre, cliente_nombre: String(p.nombre ?? ""), tipo_venta: nivel === 2 ? "Por mayor" : "Cliente final", nivel, cliente: String(p.codcliente ?? "1"), lineas: detalles.length, total, forma, fecha_prefactura: p.fecha },
+    resumen: { codprefactura, tienda: TIENDAS[loc] || loc, vendedor: String(p.codempleado ?? ""), vendedor_nombre: vendedorNombre, cliente_nombre: String(p.nombre ?? ""), tipo_venta: nivel === 2 ? "Por mayor" : "Cliente final", nivel, cliente: String(p.codcliente ?? "1"), lineas: detalles.length, total, fecha_prefactura: p.fecha, pagado, diferencia },
+    pagos: pagosVista.map(({ _cta, ...x }) => x),
+    cuentas: cuentas.map((c) => ({ id: c.id, etiqueta: c.etiqueta })),
     lineas: detalles.map((d) => ({ codarticulo: d.codarticulo, descripcion: d.descripcion, cantidad: d.cantidad, precio: d.precio, serial: d.serial })),
     imeis: factura.seriales,
     // La factura completa (con costos) se queda en el servidor; el navegador solo ve lo de arriba.

@@ -1,0 +1,271 @@
+/* taller-arqueo.js · 30-nov-2026
+   Arqueo ordenado (dueño: mandó la foto del arqueo AR1981 de Info Plus, «organízala mejor»; eligió A pantalla + B ticket).
+   Lee los arqueos de Info Plus con la función del servidor infoplus-arqueo (solo lectura) y los muestra ordenados:
+   cifras grandes, cómo se cobró, para depositar, transferencias por banco (se llenará con las facturas hechas desde
+   el taller), ventas, cuadre y conteo de billetes. «Imprimir» saca el ticket ordenado de 80 mm (QZ Tray si está, o ventana).
+   Botón «Arqueo» en Mi Trabajo: administrador, «Cierre de caja» o «Facturar prefacturas (cajera)».
+   Apagar: localStorage.bc_arqueo_off = '1'. */
+(function () {
+  'use strict';
+  try { if (localStorage.getItem('bc_arqueo_off') === '1') return; } catch (_e) { /* sin almacenamiento */ }
+
+  var BANCOS = ['Popular ···0755', 'Banreservas ···9868', 'BHD ···0011', 'Ahorros ···0029'];
+  var EST = { lista: [], tienda: '', sel: null, det: null };
+
+  function puede() { try { return typeof tienePermiso === 'function' && (tienePermiso('ventas_cierre_caja') || tienePermiso('ventas_facturar')); } catch (_e) { return false; } }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function num(n, dec) { return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: dec === 0 ? 0 : 2, maximumFractionDigits: dec === 0 ? 0 : 2 }); }
+  function rd(n, dec) { return 'RD$ ' + num(n, dec); }
+  function titulo(s) { return String(s || '').toLowerCase().replace(/(^|\s)(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }); }
+  var COLOR_TIENDA = { '1': '#2563eb', '7': '#16a34a', '4': '#d97706' };
+  function hoyRD() { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santo_Domingo' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+  function sumarDias(f, n) { var d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function diaLargo(f) { var p = String(f || '').split('-'); if (p.length !== 3) return f; var d = new Date(f + 'T12:00:00Z'); var ds = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d.getUTCDay()]; var m = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']; return ds + ' ' + Number(p[2]) + ' ' + m[Number(p[1]) - 1]; }
+  function fechaLarga(f) { var p = String(f || '').split('-'); var m = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']; return p.length === 3 ? Number(p[2]) + '-' + m[Number(p[1]) - 1] + '-' + p[0] : f; }
+  function hora12(h) { var p = String(h || '').split(':'); if (p.length < 2) return h; var H = Number(p[0]); return ((H % 12) || 12) + ':' + p[1] + (H < 12 ? ' a. m.' : ' p. m.'); }
+  function cli() { return window.supabaseClient || (typeof supabaseClient !== 'undefined' ? supabaseClient : null); }
+  function llamar(body) {
+    var c = cli(); if (!c) return Promise.reject(new Error('Sin conexión'));
+    return c.functions.invoke('infoplus-arqueo', { body: body }).then(function (r) {
+      if (r && r.data && r.data.ok) return r.data;
+      if (r && r.error && r.error.context && typeof r.error.context.json === 'function') return r.error.context.json().then(function (j) { throw new Error((j && j.error) || 'No se pudo leer Info Plus.'); });
+      throw new Error((r && r.data && r.data.error) || 'No se pudo leer Info Plus.');
+    });
+  }
+
+  function css() {
+    if (document.getElementById('bcArqCss')) return;
+    var st = document.createElement('style'); st.id = 'bcArqCss';
+    st.textContent = [
+      '.bcaq-fondo{position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center}',
+      '.bcaq-hoja,.bcaq-hoja *{box-sizing:border-box}',
+      '.bcaq-hoja{width:100%;max-width:1180px;height:calc(100dvh - 24px);display:flex;flex-direction:column;overflow:hidden;background:#f8fafc;border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgba(15,23,42,.18);color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}',
+      '@media (min-width:1024px){.bcaq-fondo{align-items:center}.bcaq-hoja{border-radius:24px;height:min(860px,calc(100dvh - 48px))}}',
+      '.bcaq-tb{display:flex;align-items:center;gap:12px;padding:14px 18px;background:#fff;border-bottom:1px solid rgba(15,23,42,.08);flex:none}',
+      '.bcaq-ico{width:40px;height:40px;border-radius:12px;background:rgba(59,130,246,.12);color:#1d4ed8;display:grid;place-items:center;font-size:22px;flex:none}',
+      '.bcaq-tb .t{flex:1;min-width:0}.bcaq-tb h3{margin:0;font-size:17px}.bcaq-tb span{font-size:13px;color:#64748b}',
+      '.bcaq-btn{min-height:44px;min-width:44px;border-radius:999px;border:1px solid rgba(15,23,42,.12);background:#fff;color:#0f172a;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;cursor:pointer}',
+      '.bcaq-btn:active{transform:scale(.96)}.bcaq-btn.pri{background:#e4572e;border-color:#e4572e;color:#fff}.bcaq-x{width:44px;padding:0;background:#f1f5f9;border:0}',
+      '.bcaq-main{flex:1;min-height:0;display:grid;grid-template-columns:1fr}',
+      '@media (min-width:1024px){.bcaq-main{grid-template-columns:300px minmax(0,1fr)}}',
+      '.bcaq-lado{overflow:auto;border-right:1px solid rgba(15,23,42,.08);background:#fff;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}',
+      '.bcaq-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}',
+      '.bcaq-dia{margin-bottom:10px}.bcaq-dia-cab{position:sticky;top:-12px;z-index:1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:10px 10px 6px;background:#fff;border-bottom:1px solid rgba(15,23,42,.08);margin-bottom:4px}',
+      '.bcaq-dia-cab b{font-size:13px;font-weight:700;color:#0f172a}.bcaq-dia-cab b::first-letter{text-transform:uppercase}.bcaq-dia-cab span{font-size:13px;font-weight:600;color:#64748b;font-variant-numeric:tabular-nums}',
+      '.bcaq-pt{width:10px;height:10px;border-radius:50%;flex:none}',
+      '.bcaq-chip{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid rgba(15,23,42,.12);background:#fff;font-size:14px;font-weight:600;color:#475569;cursor:pointer}',
+      '.bcaq-chip[aria-pressed="true"]{background:#0f172a;color:#fff;border-color:#0f172a}',
+      '.bcaq-it{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 10px;border:0;border-radius:14px;background:transparent;text-align:left;cursor:pointer;color:inherit;font:inherit}',
+      '.bcaq-it:hover{background:rgba(59,130,246,.06)}.bcaq-it[aria-current="true"]{background:rgba(59,130,246,.1)}',
+      '.bcaq-it .t{flex:1;min-width:0}.bcaq-it b{display:block;font-size:14px}.bcaq-it span{font-size:12px;color:#64748b}.bcaq-it .m{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}',
+      '.bcaq-det{overflow:auto;padding:16px 18px calc(24px + env(safe-area-inset-bottom,0px))}',
+      '@media (max-width:1023px){.bcaq-main.ver .bcaq-lado{display:none}.bcaq-main:not(.ver) .bcaq-det{display:none}}',
+      '.bcaq-cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.bcaq-cab h2{margin:0;font-size:20px;flex:1;min-width:200px}.bcaq-cab small{display:block;font-size:13px;color:#64748b;font-weight:400;margin-top:2px}',
+      '.bcaq-pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}.bcaq-pill:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}',
+      '.bcaq-ok{background:#f0fdf4;color:#15803d}.bcaq-mal{background:#fef2f2;color:#b91c1c}.bcaq-am{background:#fef3c7;color:#b45309}',
+      '.bcaq-kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}@media (min-width:720px){.bcaq-kpis{grid-template-columns:repeat(4,1fr)}}',
+      '.bcaq-kpi{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:18px;padding:12px 14px}.bcaq-kpi small{color:#64748b;font-size:13px}.bcaq-kpi b{display:block;font-size:22px;margin-top:2px;font-variant-numeric:tabular-nums}',
+      '.bcaq-kpi.dep{background:#0f172a;color:#fff;border:0}.bcaq-kpi.dep small{color:#cbd5e1}',
+      '.bcaq-grid{display:grid;grid-template-columns:1fr;gap:12px}@media (min-width:720px){.bcaq-grid{grid-template-columns:1fr 1fr}}',
+      '.bcaq-card{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:18px;padding:14px 16px}.bcaq-card.ancha{grid-column:1/-1}',
+      '.bcaq-card h4{margin:0 0 8px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#94a3b8;display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+      '.bcaq-f{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(15,23,42,.06);font-size:15px}.bcaq-card h4+.bcaq-f,.bcaq-barra+.bcaq-f{border-top:0}',
+      '.bcaq-f i{width:32px;height:32px;border-radius:10px;background:#f1f5f9;display:grid;place-items:center;color:#475569;font-size:17px;flex:none}',
+      '.bcaq-f .l{flex:1}.bcaq-f .v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.bcaq-f.cero{color:#94a3b8}.bcaq-f.cero .v{font-weight:500}',
+      '.bcaq-f.tot{border-top:2px solid #0f172a;margin-top:2px;font-weight:800}',
+      '.bcaq-barra{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:4px 0 10px;background:#f1f5f9}.bcaq-barra div{height:100%}',
+      '.bcaq-bil{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.bcaq-bil div{background:#f8fafc;border-radius:12px;padding:8px 10px;font-size:13px;color:#475569;font-variant-numeric:tabular-nums}.bcaq-bil b{display:block;color:#0f172a;font-size:15px}',
+      '.bcaq-tabs{display:flex;gap:4px;padding:4px;background:rgba(15,23,42,.05);border-radius:14px;margin-bottom:12px;overflow-x:auto}',
+      '.bcaq-tabs button{flex:1;min-height:44px;border:0;border-radius:11px;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:14px;font-weight:600;color:#475569;cursor:pointer;white-space:nowrap;padding:0 12px}',
+      '.bcaq-tabs button[aria-selected="true"]{background:#fff;color:#0f172a;box-shadow:0 2px 8px rgba(15,23,42,.12)}',
+      '.bcaq-sep{margin-top:18px!important}',
+      '.bcaq-res{margin-top:12px;border-radius:14px;padding:12px 14px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}.bcaq-res.ok{background:#dcfce7;color:#166534}.bcaq-res.am{background:#fef3c7;color:#92400e}.bcaq-res.mal{background:#fee2e2;color:#991b1b}',
+      '.bcaq-res.dep{background:#0f172a;color:#fff;justify-content:space-between}.bcaq-res.dep b{font-size:20px;font-variant-numeric:tabular-nums}',
+      '.bcaq-nota{font-size:12px;color:#64748b;margin-top:6px;display:flex;gap:6px;align-items:center}',
+      '.bcaq-banco{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px dashed rgba(15,23,42,.12);font-size:14px;color:#94a3b8}',
+      '.bcaq-vacio{text-align:center;color:#64748b;font-size:14px;padding:40px 12px}.bcaq-vacio i{display:block;font-size:42px;color:#cbd5e1;margin-bottom:6px}',
+      '.bcaq-spin{width:18px;height:18px;border-radius:50%;border:2px solid #cbd5e1;border-top-color:#1d4ed8;animation:bcaqR .8s linear infinite;display:inline-block;vertical-align:middle;margin-right:8px}@keyframes bcaqR{to{transform:rotate(360deg)}}',
+      '.bcaq-volver{display:none}@media (max-width:1023px){.bcaq-volver{display:inline-flex}}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function cerrar() { var f = document.getElementById('bcArqFondo'); if (f) f.remove(); document.removeEventListener('keydown', tecla); }
+  function tecla(e) { if (e.key === 'Escape') cerrar(); }
+
+  function abrir() {
+    if (!puede()) { if (typeof toast === 'function') toast('No tiene permiso para ver los arqueos.', 'error'); return; }
+    css(); cerrar();
+    var f = document.createElement('div'); f.className = 'bcaq-fondo'; f.id = 'bcArqFondo';
+    f.addEventListener('click', function (e) { if (e.target === f) cerrar(); });
+    f.innerHTML = '<div class="bcaq-hoja" role="dialog" aria-modal="true" aria-labelledby="bcaqTit">' +
+      '<div class="bcaq-tb"><div class="bcaq-ico"><i class="ti ti-cash-register"></i></div><div class="t"><h3 id="bcaqTit">Arqueos</h3><span>Leídos de Info Plus</span></div>' +
+      '<button type="button" class="bcaq-btn bcaq-x" aria-label="Cerrar" id="bcaqCerrar"><i class="ti ti-x"></i></button></div>' +
+      '<div class="bcaq-main" id="bcaqMain"><div class="bcaq-lado" id="bcaqLado"><div class="bcaq-vacio"><span class="bcaq-spin"></span>Cargando arqueos…</div></div>' +
+      '<div class="bcaq-det" id="bcaqDet"><div class="bcaq-vacio"><i class="ti ti-cash-register"></i>Elija un arqueo de la lista.</div></div></div></div>';
+    document.body.appendChild(f);
+    document.getElementById('bcaqCerrar').onclick = cerrar;
+    document.addEventListener('keydown', tecla);
+    llamar({ accion: 'lista', dias: 14 }).then(function (d) {
+      EST.lista = d.lista || [];
+      pintarLista();
+      var prim = EST.lista.filter(function (x) { return !EST.tienda || x.codtienda === EST.tienda; })[0];
+      if (prim && window.matchMedia('(min-width:1024px)').matches) ver(prim.codarqueo);
+    }, function (e) { var l = document.getElementById('bcaqLado'); if (l) l.innerHTML = '<div class="bcaq-vacio" role="alert">' + esc(e.message) + '</div>'; });
+  }
+
+  function pintarLista() {
+    var l = document.getElementById('bcaqLado'); if (!l) return;
+    var tiendas = [['', 'Todas'], ['1', 'Santiago'], ['7', 'Navarrete'], ['4', 'Moca']];
+    var h = '<div class="bcaq-chips" role="group" aria-label="Tienda">';
+    tiendas.forEach(function (t) { h += '<button type="button" class="bcaq-chip" data-t="' + t[0] + '" aria-pressed="' + (EST.tienda === t[0]) + '">' + t[1] + '</button>'; });
+    h += '</div>';
+    var items = EST.lista.filter(function (x) { return !EST.tienda || x.codtienda === EST.tienda; });
+    if (!items.length) h += '<div class="bcaq-vacio">No hay arqueos en los últimos 14 días.</div>';
+    // 30-nov-2026 (dueño: «organiza mejor la pantalla lateral izquierda por fecha»): un grupo por día, con el total del día.
+    var dias = [], porDia = {};
+    items.forEach(function (x) { if (!porDia[x.fecha]) { porDia[x.fecha] = []; dias.push(x.fecha); } porDia[x.fecha].push(x); });
+    dias.sort().reverse();
+    var hoy = hoyRD(), ayer = sumarDias(hoy, -1), ORDEN = { '1': 1, '7': 2, '4': 3 };
+    dias.forEach(function (f) {
+      var g = porDia[f].sort(function (a, b) { return (ORDEN[a.codtienda] || 9) - (ORDEN[b.codtienda] || 9); });
+      var tot = g.reduce(function (s2, x) { return s2 + (Number(x.total) || 0); }, 0);
+      h += '<section class="bcaq-dia" aria-label="' + esc(diaLargo(f)) + '"><div class="bcaq-dia-cab"><b>' + (f === hoy ? 'Hoy · ' : f === ayer ? 'Ayer · ' : '') + esc(diaLargo(f)) + '</b><span>' + rd(tot, 0) + '</span></div>';
+      g.forEach(function (x) {
+        h += '<button type="button" class="bcaq-it" data-c="' + esc(x.codarqueo) + '" aria-current="' + (EST.sel === x.codarqueo) + '"><i class="bcaq-pt" style="background:' + (COLOR_TIENDA[x.codtienda] || '#94a3b8') + '"></i><div class="t"><b>' + esc(x.tienda) + '</b><span>' + esc(x.codarqueo) + '</span></div><span class="m">' + rd(x.total, 0) + '</span></button>';
+      });
+      h += '</section>';
+    });
+    l.innerHTML = h;
+    Array.prototype.forEach.call(l.querySelectorAll('.bcaq-chip'), function (b) { b.onclick = function () { EST.tienda = b.getAttribute('data-t'); pintarLista(); }; });
+    Array.prototype.forEach.call(l.querySelectorAll('.bcaq-it'), function (b) { b.onclick = function () { ver(b.getAttribute('data-c')); }; });
+  }
+
+  function ver(cod) {
+    EST.sel = cod; pintarLista();
+    var m = document.getElementById('bcaqMain'); if (m) m.classList.add('ver');
+    var d = document.getElementById('bcaqDet'); if (!d) return;
+    d.innerHTML = '<div class="bcaq-vacio"><span class="bcaq-spin"></span>Leyendo el arqueo ' + esc(cod) + '…</div>';
+    llamar({ accion: 'ver', codarqueo: cod }).then(function (r) { if (EST.sel !== cod) return; EST.det = r.arqueo; pintarDetalle(r.arqueo); }, function (e) { if (EST.sel !== cod) return; d.innerHTML = '<div class="bcaq-vacio" role="alert">' + esc(e.message) + '</div>'; });
+  }
+
+  function fila(icono, color, etiqueta, valor, extra) {
+    var cero = !(Number(valor) > 0) && !(extra && extra.siempre);
+    return '<div class="bcaq-f' + (cero ? ' cero' : '') + (extra && extra.tot ? ' tot' : '') + '">' + (icono ? '<i class="ti ' + icono + '"' + (color ? ' style="color:' + color + '"' : '') + '></i>' : '') + '<span class="l">' + etiqueta + '</span><span class="v">' + num(valor) + '</span></div>';
+  }
+
+  // Como Info Plus: si entró más dinero del que dicen las ventas es «Sobrante»; si entró menos, «Faltante».
+  function sobFal(dif) { return (dif > 0 ? 'Sobrante ' : 'Faltante ') + rd(Math.abs(dif)); }
+  function pintarDetalle(a) {
+    var d = document.getElementById('bcaqDet'); if (!d) return;
+    var tot = a.total || 0, pc = function (v) { return tot > 0 ? Math.max(0, v / tot * 100) : 0; };
+    var dif = Number(a.cuadre_diferencia || 0);
+    var cuad = Math.abs(dif) < 0.01 ? '<span class="bcaq-pill bcaq-ok">Cuadra</span>' : '<span class="bcaq-pill ' + (dif > 0 ? 'bcaq-am' : 'bcaq-mal') + '">' + sobFal(dif) + '</span>';
+    var h = '<div class="bcaq-cab"><button type="button" class="bcaq-btn bcaq-volver" id="bcaqVolver" aria-label="Volver a la lista"><i class="ti ti-arrow-left"></i></button>' +
+      '<h2>Arqueo ' + esc(a.codarqueo) + ' · ' + esc(a.tienda) + '<small>' + esc(fechaLarga(a.fecha)) + (a.hora ? ' · cerrado a las ' + esc(hora12(a.hora)) : '') + (a.cajera ? ' · Cajera: ' + esc(titulo(a.cajera)) : '') + '</small></h2>' +
+      cuad + '<button type="button" class="bcaq-btn pri" id="bcaqImp"><i class="ti ti-printer"></i>Imprimir</button></div>';
+    h += '<div class="bcaq-kpis"><div class="bcaq-kpi"><small>Total recibido</small><b>' + rd(a.total, 0) + '</b></div>' +
+      '<div class="bcaq-kpi"><small>Efectivo</small><b>' + rd(a.efectivo, 0) + '</b></div>' +
+      '<div class="bcaq-kpi"><small>Transferencias</small><b>' + rd(a.transferencia, 0) + '</b></div>' +
+      '<div class="bcaq-kpi dep"><small>Efectivo a depositar</small><b>' + rd(a.deposito, 0) + '</b></div></div>';
+    // 30-nov-2026 (dueño eligió «B · Pestañas como Info Plus»): Dinero · Ventas · Billetes, sin repetir datos.
+    var tabs = [['dinero', 'ti-cash', 'Dinero'], ['ventas', 'ti-receipt', 'Ventas y cuadre'], ['billetes', 'ti-coins', 'Billetes']];
+    if (!EST.tab) EST.tab = 'dinero';
+    h += '<div class="bcaq-tabs" role="tablist" aria-label="Partes del arqueo">';
+    tabs.forEach(function (t) { h += '<button type="button" role="tab" id="bcaqTab-' + t[0] + '" aria-controls="bcaqPan" aria-selected="' + (EST.tab === t[0]) + '" data-tab="' + t[0] + '"><i class="ti ' + t[1] + '"></i>' + t[2] + '</button>'; });
+    h += '</div><div class="bcaq-card bcaq-pan" id="bcaqPan" role="tabpanel" aria-labelledby="bcaqTab-' + EST.tab + '">';
+    if (EST.tab === 'dinero') {
+      h += '<h4>Cómo se cobró</h4><div class="bcaq-barra"><div style="width:' + pc(a.efectivo) + '%;background:#16a34a"></div><div style="width:' + pc(a.transferencia) + '%;background:#0891b2"></div><div style="width:' + pc(a.tarjeta + a.cheques) + '%;background:#7c3aed"></div><div style="width:' + pc(a.promocion) + '%;background:#f59e0b"></div></div>' +
+        fila('ti-cash', '#16a34a', 'Efectivo <small style="color:#94a3b8">(contado en billetes)</small>', a.efectivo) +
+        fila('ti-building-bank', '#0891b2', 'Transferencias <small style="color:#94a3b8">(ya en el banco)</small>', a.transferencia) +
+        fila('ti-credit-card', '#7c3aed', 'Tarjeta', a.tarjeta) + fila('ti-file-dollar', '', 'Cheques', a.cheques) +
+        fila('ti-device-mobile-down', '#b45309', 'Equipo recibido / promoción <small style="color:#94a3b8">(no se deposita)</small>', a.promocion) +
+        (a.fondo ? fila('ti-coins', '', 'Fondo de caja', a.fondo) : '') +
+        fila('', '', 'Total recibido', a.total, { tot: true, siempre: true });
+      if (a.transferencia > 0) h += '<div class="bcaq-nota"><i class="ti ti-info-circle"></i>Info Plus solo da el total de transferencias. El detalle por banco saldrá de las facturas hechas desde el taller.</div>';
+    } else if (EST.tab === 'ventas') {
+      var debia = (Number(a.contado_fac) || 0) + (Number(a.cobros) || 0) - (Number(a.devoluciones) || 0);
+      h += '<h4>Ventas del día</h4>' + fila('ti-receipt', '', 'Facturas de contado', a.contado_fac, { siempre: true }) +
+        fila('ti-receipt-2', '', 'Facturas a crédito <small style="color:#94a3b8">(no entra a caja)</small>', a.credito_fac, { siempre: true }) +
+        fila('', '', 'Total vendido', a.total_venta, { tot: true, siempre: true }) +
+        '<h4 class="bcaq-sep">Cuadre de caja</h4>' +
+        fila('ti-coin', '', '+ Cobros de cuentas', a.cobros, { siempre: true }) + fila('ti-arrow-back-up', '', '− Devoluciones', a.devoluciones, { siempre: true }) +
+        fila('', '', '= Debía entrar <small style="color:#94a3b8;font-weight:500">(contado + cobros − devoluciones)</small>', debia, { tot: true, siempre: true }) + fila('ti-cash-register', '', 'Entró (total recibido)', a.total, { siempre: true }) +
+        '<div class="bcaq-res ' + (Math.abs(dif) < 0.01 ? 'ok' : dif > 0 ? 'am' : 'mal') + '">' + (Math.abs(dif) < 0.01 ? '<i class="ti ti-circle-check"></i>Cuadra' : '<i class="ti ti-alert-triangle"></i>' + sobFal(dif)) + '</div>';
+    } else {
+      h += '<h4>Billetes contados</h4>';
+      if ((a.billetes || []).length) { h += '<div class="bcaq-bil">'; a.billetes.forEach(function (b) { h += '<div>' + num(b.den, 0) + ' × ' + b.cant + '<b>' + num(b.den * b.cant, 0) + '</b></div>'; }); h += '</div>'; }
+      else h += '<div class="bcaq-nota">No se registró conteo de billetes.</div>';
+      h += fila('', '', 'Total contado', a.billetes_total, { tot: true, siempre: true }) +
+        fila('ti-device-desktop', '', 'El sistema esperaba', a.efectivo_sistema, { siempre: true }) +
+        (a.fondo ? fila('ti-coins', '', '− Fondo de caja (se queda)', a.fondo) : '') +
+        '<div class="bcaq-res dep"><span>Efectivo a depositar</span><b>' + rd(a.deposito, 0) + '</b></div>';
+    }
+    if (a.observacion) h += '<div class="bcaq-nota"><i class="ti ti-note"></i>' + esc(a.observacion) + '</div>';
+    h += '</div>';
+    d.innerHTML = h; d.scrollTop = 0;
+    var v = document.getElementById('bcaqVolver'); if (v) v.onclick = function () { var m = document.getElementById('bcaqMain'); if (m) m.classList.remove('ver'); };
+    document.getElementById('bcaqImp').onclick = function () { imprimir(a); };
+    Array.prototype.forEach.call(d.querySelectorAll('.bcaq-tabs button'), function (b) { b.onclick = function () { EST.tab = b.getAttribute('data-tab'); var y = d.scrollTop; pintarDetalle(a); d.scrollTop = y; }; });
+  }
+
+  // ---- Ticket ordenado de 80 mm ----
+  function ticket(a) {
+    var r = function (l, v, cls) { return '<div class="r' + (cls ? ' ' + cls : '') + '"><span>' + l + '</span><span>' + v + '</span></div>'; };
+    var h = '<!doctype html><html><head><meta charset="utf-8"><title>Arqueo ' + esc(a.codarqueo) + '</title><style>' +
+      '@page{size:80mm auto;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      'body{width:72mm;margin:0 auto;padding:3mm 0 8mm;font:12px/1.4 Arial,Helvetica,sans-serif;color:#000;font-variant-numeric:tabular-nums}' +
+      '.c{text-align:center}.t{font-size:16px;font-weight:800;letter-spacing:.5px;margin:2mm 0 1mm}.hr{border-top:1px dashed #000;margin:2.5mm 0}' +
+      '.s{font-weight:800;letter-spacing:.5px;margin:1mm 0}.r{display:flex;justify-content:space-between;gap:3mm}.b{font-weight:800;font-size:13px}' +
+      '.dep{background:#000;color:#fff;padding:1.5mm 2mm;font-weight:800;font-size:14px}.m{font-size:10.5px}</style></head><body>' +
+      '<div class="c"><b>BAYOL CELL</b><div class="m">RNC 132095685</div><div class="t">ARQUEO ' + esc(a.codarqueo) + '</div>' +
+      esc(a.tienda.toUpperCase()) + ' · ' + esc(fechaLarga(a.fecha)) + (a.hora ? ' · ' + esc(hora12(a.hora)) : '') + (a.cajera ? '<br>Cajera: ' + esc(a.cajera) : '') + '</div><div class="hr"></div>' +
+      '<div class="s">1. DINERO RECIBIDO</div>' + r('Efectivo', num(a.efectivo)) + r('Transferencias', num(a.transferencia)) + r('Tarjeta', num(a.tarjeta)) + r('Cheques', num(a.cheques)) + r('Equipo recibido / promo', num(a.promocion)) +
+      (a.fondo ? r('Fondo de caja', num(a.fondo)) : '') + r('TOTAL RECIBIDO', num(a.total), 'b') + '<div class="hr"></div>' +
+      r('EFECTIVO A DEPOSITAR', num(a.deposito), 'dep') + '<div class="hr"></div>' +
+      '<div class="s">2. TRANSFERENCIAS POR BANCO</div>' + BANCOS.map(function (b) { return r(esc(b), '—'); }).join('') + '<div class="m">Total en Info Plus: ' + num(a.transferencia) + '</div><div class="hr"></div>' +
+      '<div class="s">3. VENTAS DEL DÍA</div>' + r('Contado', num(a.contado_fac)) + r('Crédito', num(a.credito_fac)) + r('TOTAL VENDIDO', num(a.total_venta), 'b') + '<div class="hr"></div>' +
+      '<div class="s">4. CUADRE</div>' + r('Contado', num(a.contado_fac)) + r('+ Cobros de cuentas', num(a.cobros)) + r('- Devoluciones', num(a.devoluciones)) + r('= RECIBIDO', num(a.total), 'b') +
+      (Math.abs(Number(a.cuadre_diferencia || 0)) >= 0.01 ? r(Number(a.cuadre_diferencia) > 0 ? 'SOBRANTE' : 'FALTANTE', num(Math.abs(a.cuadre_diferencia)), 'b') : '') + '<div class="hr"></div>' +
+      '<div class="s">5. BILLETES CONTADOS</div>' +
+      (a.billetes || []).map(function (b) { return r(num(b.den, 0) + ' x ' + b.cant, num(b.den * b.cant, 0)); }).join('') + r('Total contado', num(a.billetes_total), 'b') + (a.billetes_cuadran ? '' : r('Sistema esperaba', num(a.efectivo_sistema))) +
+      '<div class="hr"></div><div class="c" style="margin-top:6mm">Firma cajera ______________________</div>' +
+      '<script>window.onload=function(){setTimeout(function(){window.print()},250)}<\/script></body></html>';
+    return h;
+  }
+  function imprimir(a) {
+    var html = ticket(a);
+    var qzOk = false;
+    try { qzOk = typeof _qzConectado !== 'undefined' && _qzConectado && typeof qzImpresoraTickets === 'function' && !!qzImpresoraTickets() && typeof qzImprimirHtml === 'function'; } catch (_e) { qzOk = false; }
+    if (qzOk) {
+      var sinAuto = html.replace(/<script>window\.onload=[\s\S]*?<\/script>/, '');
+      qzImprimirHtml(sinAuto, 76, null, 1, 'tickets').then(function (ok) {
+        if (ok) { if (typeof toast === 'function') toast('Arqueo ' + a.codarqueo + ' impreso.'); } else abrirVentana(html);
+      }, function () { abrirVentana(html); });
+      return;
+    }
+    abrirVentana(html);
+  }
+  function abrirVentana(html) {
+    var w = window.open('', '_blank');
+    if (!w) { if (typeof toast === 'function') toast('Permita las ventanas emergentes para imprimir.', 'error'); return; }
+    w.document.write(html); w.document.close(); w.focus();
+  }
+
+  // Botón en Mi Trabajo
+  function boton() {
+    if (!puede()) return;
+    var mt = document.querySelector('#v-miTrabajo > div > h2');
+    if (!mt || document.getElementById('bcaqAbrir')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'bcaqAbrir'; b.className = 'bces-btn';
+    b.style.cssText = 'margin-left:8px;font-size:13px;text-transform:none;letter-spacing:normal;white-space:nowrap;min-height:44px';
+    b.innerHTML = '<i class="ti ti-cash-register"></i> Arqueo'; b.setAttribute('aria-label', 'Ver arqueos');
+    b.onclick = abrir;
+    var ref = document.getElementById('bccfAbrir') || mt;
+    ref.parentNode.insertBefore(b, ref.nextSibling);
+  }
+  window.abrirArqueo = abrir;
+  window._bcArqueoTicket = ticket;
+  setInterval(boton, 1500);
+  document.addEventListener('DOMContentLoaded', boton);
+})();
