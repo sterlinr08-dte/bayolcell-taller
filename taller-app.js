@@ -25086,6 +25086,7 @@ const PERMISOS_DEF = [
             { id: 'ventas_descuentos', label: 'Aplicar descuentos' },
             { id: 'ventas_anular', label: 'Anular ventas' },
             { id: 'ventas_cobrar', label: 'Cobrar pagos' },
+            { id: 'ventas_facturar', label: 'Facturar prefacturas en Info Plus (cajera)' },
             { id: 'ventas_cierre_caja', label: 'Cierre de caja' }
         ]
     },
