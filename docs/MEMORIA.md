@@ -166,6 +166,15 @@ listas y sincronización.
   - Cuadra con lo que dijo el dueño (Esther y Michell venden, Yeilin es cajera): el 1/2 es el **vendedor** y el 3 es **quien guardó** la factura.
   - El **750 «Ventura Administrativo»** es un usuario compartido de administración que también guarda facturas (379 en Santiago y 42 en Navarrete). Si el sistema factura con un usuario propio, saldrá como cajero ese usuario.
   - En Navarrete, Yosmeiry vende y cobra casi todo. En Moca todo lo hace Kenifer (1020).
+- **Arqueo de Info Plus (30-nov-2026, el dueño mandó la foto del AR1981 de Santiago: «organízala mejor»).** La API móvil `Arqueo?codarqueo=` (solo lectura) trae todo lo del ticket:
+  - **Cobrado:** `venta` = efectivo (73,650), `transferencia` (28,950), `tarjeta`, `totalcheques`, `caja` = fondo, `promocion` (7,500) y `total` (110,100).
+  - **Ventas:** `fcon` contado (105,200), `fcre` crédito (6,950), `ingreso` cobros (24,900) y `dsv` devoluciones (20,000). También `permuta` = 20,000, sin saber qué es.
+  - **Cajera:** `codempleado` (877 Yeilin, 1192 Yosmeiry).
+  - **Billetes contados:** `detallearqueo2`, denominación × cantidad. Suma 73,650, igual al efectivo.
+  - **Para depositar** (102,600) = total − promoción.
+  - **Probable, no confirmado:** «Promoción/Fid» = forma 7, equipo recibido (CO00100254 lleva 7:7,500 y sale en «Facturas de Fide»).
+  - Las transferencias vienen **sin banco**.
+  - Se le mostraron 2 maquetas: A, pantalla de arqueo en el taller; B, ticket ordenado de 80 mm (`img/2026-11-30-arqueo-maqueta.png`).
 - **API de Info Plus, mapa completo (30-nov-2026, Excel de Dagoberto):** unas 55 rutas GET probadas en solo lectura (bitácora 30-nov, «infoplus-api-mapa»). Con datos: contabilidad, Factura, vendedor (45), cxp, cxc, banco, inventario y catálogos. Vacías: nómina, compras, pagos, activos. Error: RecepcionCompra, y la ruta GET `prefactura` de esta documentación (formato de fecha). **Ojo: la prefactura ya funciona en el taller** con las Edge `infoplus-prefactura-crear` (v16), `infoplus-prefactura-read` y `infoplus-prefactura-ver`; el error es solo de esa ruta de consulta nueva. **La contabilidad no tiene gastos operativos ni centro de costo:** los gastos del equilibrio se cargan a mano. **MontoComision = 0.** El Excel trae la clave en las direcciones: no reenviarlo. Función `infoplus-sondeo-temporal` desactivada (410), se puede borrar.
 - **eSIM para técnicos (PUBLICADO 26-nov-2026, PR #362, `taller-esim.js?v=20261126-esim2`):**
   - Fila «eSIM» en el **Panel de reparación**.
