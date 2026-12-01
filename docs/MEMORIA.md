@@ -154,7 +154,7 @@ listas y sincronización.
   - **4 cuentas en Info Plus (`cuentabanco`):** Popular …0755, Banreservas …9868, BHD corriente 0011 y ahorros 0029.
   - `MetodoPago` (para Cxp) incluye 132 «Transferencia Bancaria».
 
-  Se le dieron opciones al dueño.
+  El dueño eligió la **distribución por banco en el cuadre**, en 3 pasos: (1) ahora, banco + referencia + pago dividido en «Facturar»; (2) y (3), al activar la factura real, registro en el taller y **cuadre del día por banco**. El paso 1 ya está hecho (Edge v4 + `caja4`, rama `claude/facturar-pc`, sin publicar). Bitácora 2026-11-30-2111.
 - **Conteo de noviembre por empleado (Muse, API de consulta, 30-nov-2026, facturas distintas):**
 
   | Tienda | Campo 1/2 (vendedor) | Campo 3 (quien guarda la factura) |
