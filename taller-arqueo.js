@@ -79,6 +79,9 @@
       '.bcaq-tabs button{flex:1;min-height:44px;border:0;border-radius:11px;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:14px;font-weight:600;color:#475569;cursor:pointer;white-space:nowrap;padding:0 12px}',
       '.bcaq-tabs button[aria-selected="true"]{background:#fff;color:#0f172a;box-shadow:0 2px 8px rgba(15,23,42,.12)}',
       '.bcaq-sep{margin-top:18px!important}',
+      '.bcaq-ip{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.bcaq-ip div{background:#f8fafc;border:1px solid rgba(15,23,42,.08);border-radius:14px;padding:10px 12px;min-width:0}',
+      '.bcaq-ip small{display:block;font-size:12px;font-weight:700;color:#1d4ed8}.bcaq-ip b{display:block;font-size:18px;font-variant-numeric:tabular-nums;margin:2px 0}.bcaq-ip span{display:block;font-size:11.5px;color:#94a3b8}',
+      '.bcaq-ip .am{background:#fef3c7;border-color:#fde68a}.bcaq-ip .am small{color:#92400e}.bcaq-ip .mal{background:#fee2e2;border-color:#fecaca}.bcaq-ip .mal small{color:#991b1b}.bcaq-ip .ok small{color:#166534}',
       '.bcaq-res{margin-top:12px;border-radius:14px;padding:12px 14px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}.bcaq-res.ok{background:#dcfce7;color:#166534}.bcaq-res.am{background:#fef3c7;color:#92400e}.bcaq-res.mal{background:#fee2e2;color:#991b1b}',
       '.bcaq-res.dep{background:#0f172a;color:#fff;justify-content:space-between}.bcaq-res.dep b{font-size:20px;font-variant-numeric:tabular-nums}',
       '.bcaq-nota{font-size:12px;color:#64748b;margin-top:6px;display:flex;gap:6px;align-items:center}',
@@ -169,7 +172,7 @@
       '<div class="bcaq-kpi"><small>Transferencias</small><b>' + rd(a.transferencia, 0) + '</b></div>' +
       '<div class="bcaq-kpi dep"><small>Efectivo a depositar</small><b>' + rd(a.deposito, 0) + '</b></div></div>';
     // 30-nov-2026 (dueño eligió «B · Pestañas como Info Plus»): Dinero · Ventas · Billetes, sin repetir datos.
-    var tabs = [['dinero', 'ti-cash', 'Dinero'], ['ventas', 'ti-receipt', 'Ventas y cuadre'], ['billetes', 'ti-coins', 'Billetes']];
+    var tabs = [['dinero', 'ti-cash', 'Dinero'], ['ventas', 'ti-receipt', 'Detalle (cuadre)'], ['billetes', 'ti-coins', 'Billetes']];
     if (!EST.tab) EST.tab = 'dinero';
     h += '<div class="bcaq-tabs" role="tablist" aria-label="Partes del arqueo">';
     tabs.forEach(function (t) { h += '<button type="button" role="tab" id="bcaqTab-' + t[0] + '" aria-controls="bcaqPan" aria-selected="' + (EST.tab === t[0]) + '" data-tab="' + t[0] + '"><i class="ti ' + t[1] + '"></i>' + t[2] + '</button>'; });
@@ -184,14 +187,23 @@
         fila('', '', 'Total recibido', a.total, { tot: true, siempre: true });
       if (a.transferencia > 0) h += '<div class="bcaq-nota"><i class="ti ti-info-circle"></i>Info Plus solo da el total de transferencias. El detalle por banco saldrá de las facturas hechas desde el taller.</div>';
     } else if (EST.tab === 'ventas') {
-      var debia = (Number(a.contado_fac) || 0) + (Number(a.cobros) || 0) - (Number(a.devoluciones) || 0);
-      h += '<h4>Ventas del día</h4>' + fila('ti-receipt', '', 'Facturas de contado', a.contado_fac, { siempre: true }) +
-        fila('ti-receipt-2', '', 'Facturas a crédito <small style="color:#94a3b8">(no entra a caja)</small>', a.credito_fac, { siempre: true }) +
-        fila('', '', 'Total vendido', a.total_venta, { tot: true, siempre: true }) +
-        '<h4 class="bcaq-sep">Cuadre de caja</h4>' +
-        fila('ti-coin', '', '+ Cobros de cuentas', a.cobros, { siempre: true }) + fila('ti-arrow-back-up', '', '− Devoluciones', a.devoluciones, { siempre: true }) +
-        fila('', '', '= Debía entrar <small style="color:#94a3b8;font-weight:500">(contado + cobros − devoluciones)</small>', debia, { tot: true, siempre: true }) + fila('ti-cash-register', '', 'Entró (total recibido)', a.total, { siempre: true }) +
-        '<div class="bcaq-res ' + (Math.abs(dif) < 0.01 ? 'ok' : dif > 0 ? 'am' : 'mal') + '">' + (Math.abs(dif) < 0.01 ? '<i class="ti ti-circle-check"></i>Cuadra' : '<i class="ti ti-alert-triangle"></i>' + sobFal(dif)) + '</div>';
+      // 01-dic-2026 (dueño: «ese cuadre tiene que cerrar con el formato de Info Plus»): mismos nombres y cuentas que la
+      // pestaña «Detalle» del Arqueo de Caja de Info Plus (Total Ing. General, Total Venta General, Sobrante, Desembolsos).
+      var ing = (Number(a.contado_fac) || 0) + (Number(a.cobros) || 0) - (Number(a.devoluciones) || 0);
+      var cl = Math.abs(dif) < 0.01 ? 'ok' : dif > 0 ? 'am' : 'mal';
+      h += '<h4>Detalle · como Info Plus</h4>' +
+        fila('ti-receipt', '', 'Factura Contado', a.contado_fac, { siempre: true }) +
+        fila('ti-receipt-2', '', 'Factura Crédito <small style="color:#94a3b8">(no entra a caja)</small>', a.credito_fac, { siempre: true }) +
+        fila('ti-coin', '', 'Cobros (ingresos)', a.cobros, { siempre: true }) +
+        fila('ti-arrow-back-up', '', 'Total DSV (devoluciones)', a.devoluciones, { siempre: true }) +
+        fila('ti-cash-banknote-off', '', 'Desembolsos', a.desembolso, { siempre: true }) +
+        '<div class="bcaq-ip">' +
+        '<div><small>Total Ing. General</small><b>' + num(ing) + '</b><span>contado + cobros − DSV</span></div>' +
+        '<div><small>Total Venta General</small><b>' + num(a.total_venta) + '</b><span>contado + crédito</span></div>' +
+        '<div class="' + cl + '"><small>' + (Math.abs(dif) < 0.01 ? 'Sobrante' : dif > 0 ? 'Sobrante' : 'Faltante') + '</small><b>' + num(Math.abs(dif)) + '</b><span>recibido ' + num(a.total) + ' − ingreso ' + num(ing) + '</span></div>' +
+        '<div><small>Desembolsos</small><b>' + num(a.desembolso) + '</b><span>&nbsp;</span></div></div>' +
+        '<div class="bcaq-res ' + cl + '">' + (Math.abs(dif) < 0.01 ? '<i class="ti ti-circle-check"></i>Cuadra con Info Plus' : '<i class="ti ti-alert-triangle"></i>' + sobFal(dif)) + '</div>' +
+        '<div class="bcaq-nota"><i class="ti ti-info-circle"></i>La lista de facturas y de facturas anuladas no viene en la API de Info Plus; se ve en la pestaña «Detalle» de Info Plus.</div>';
     } else {
       h += '<h4>Billetes contados</h4>';
       if ((a.billetes || []).length) { h += '<div class="bcaq-bil">'; a.billetes.forEach(function (b) { h += '<div>' + num(b.den, 0) + ' × ' + b.cant + '<b>' + num(b.den * b.cant, 0) + '</b></div>'; }); h += '</div>'; }
@@ -224,10 +236,10 @@
       (a.fondo ? r('Fondo de caja', num(a.fondo)) : '') + r('TOTAL RECIBIDO', num(a.total), 'b') + '<div class="hr"></div>' +
       r('EFECTIVO A DEPOSITAR', num(a.deposito), 'dep') + '<div class="hr"></div>' +
       '<div class="s">2. TRANSFERENCIAS POR BANCO</div>' + BANCOS.map(function (b) { return r(esc(b), '—'); }).join('') + '<div class="m">Total en Info Plus: ' + num(a.transferencia) + '</div><div class="hr"></div>' +
-      '<div class="s">3. VENTAS DEL DÍA</div>' + r('Contado', num(a.contado_fac)) + r('Crédito', num(a.credito_fac)) + r('TOTAL VENDIDO', num(a.total_venta), 'b') + '<div class="hr"></div>' +
-      '<div class="s">4. CUADRE</div>' + r('Contado', num(a.contado_fac)) + r('+ Cobros de cuentas', num(a.cobros)) + r('- Devoluciones', num(a.devoluciones)) + r('= RECIBIDO', num(a.total), 'b') +
-      (Math.abs(Number(a.cuadre_diferencia || 0)) >= 0.01 ? r(Number(a.cuadre_diferencia) > 0 ? 'SOBRANTE' : 'FALTANTE', num(Math.abs(a.cuadre_diferencia)), 'b') : '') + '<div class="hr"></div>' +
-      '<div class="s">5. BILLETES CONTADOS</div>' +
+      '<div class="s">3. DETALLE (COMO INFO PLUS)</div>' + r('Factura Contado', num(a.contado_fac)) + r('Factura Credito', num(a.credito_fac)) + r('Cobros', num(a.cobros)) + r('Total DSV', num(a.devoluciones)) + r('Desembolsos', num(a.desembolso)) +
+      r('TOTAL ING. GENERAL', num((Number(a.contado_fac) || 0) + (Number(a.cobros) || 0) - (Number(a.devoluciones) || 0)), 'b') + r('TOTAL VENTA GENERAL', num(a.total_venta), 'b') +
+      r(Number(a.cuadre_diferencia) < -0.009 ? 'FALTANTE' : 'SOBRANTE', num(Math.abs(Number(a.cuadre_diferencia) || 0)), 'b') + '<div class="hr"></div>' +
+      '<div class="s">4. BILLETES CONTADOS</div>' +
       (a.billetes || []).map(function (b) { return r(num(b.den, 0) + ' x ' + b.cant, num(b.den * b.cant, 0)); }).join('') + r('Total contado', num(a.billetes_total), 'b') + (a.billetes_cuadran ? '' : r('Sistema esperaba', num(a.efectivo_sistema))) +
       '<div class="hr"></div><div class="c" style="margin-top:6mm">Firma cajera ______________________</div>' +
       '<script>window.onload=function(){setTimeout(function(){window.print()},250)}<\/script></body></html>';
