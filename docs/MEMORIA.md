@@ -155,6 +155,17 @@ listas y sincronización.
   - `MetodoPago` (para Cxp) incluye 132 «Transferencia Bancaria».
 
   Se le dieron opciones al dueño.
+- **Conteo de noviembre por empleado (Muse, API de consulta, 30-nov-2026, facturas distintas):**
+
+  | Tienda | Campo 1/2 (vendedor) | Campo 3 (quien guarda la factura) |
+  |---|---|---|
+  | Santiago (1) | Esther 697: 804 facturas, RD$1.76M · Michell 748: 292, RD$1.43M · Loribel 249: 20 · 750: 8 · Yeilin 877: 7 | **Yeilin 877: 730**, RD$1.71M · **750 «Ventura Administrativo»: 379**, RD$1.48M · Esterlin 6: 22 |
+  | Moca (4) | Kenifer 1020: 112, RD$301K · Loribel: 4 · Esterlin: 1 | Kenifer 1020: 116 · 750: 1 |
+  | Navarrete (7) | **Yosmeiry 1192: 225**, RD$980K · Alejandro 833: 40, RD$40K · Esterlin 6: 9 · 750: 5 · Loribel: 1 | **Yosmeiry 1192: 228** · 750: 42, RD$319K · Esterlin 6: 10 |
+
+  - Cuadra con lo que dijo el dueño (Esther y Michell venden, Yeilin es cajera): el 1/2 es el **vendedor** y el 3 es **quien guardó** la factura.
+  - El **750 «Ventura Administrativo»** es un usuario compartido de administración que también guarda facturas (379 en Santiago y 42 en Navarrete). Si el sistema factura con un usuario propio, saldrá como cajero ese usuario.
+  - En Navarrete, Yosmeiry vende y cobra casi todo. En Moca todo lo hace Kenifer (1020).
 - **API de Info Plus, mapa completo (30-nov-2026, Excel de Dagoberto):** unas 55 rutas GET probadas en solo lectura (bitácora 30-nov, «infoplus-api-mapa»). Con datos: contabilidad, Factura, vendedor (45), cxp, cxc, banco, inventario y catálogos. Vacías: nómina, compras, pagos, activos. Error: RecepcionCompra, y la ruta GET `prefactura` de esta documentación (formato de fecha). **Ojo: la prefactura ya funciona en el taller** con las Edge `infoplus-prefactura-crear` (v16), `infoplus-prefactura-read` y `infoplus-prefactura-ver`; el error es solo de esa ruta de consulta nueva. **La contabilidad no tiene gastos operativos ni centro de costo:** los gastos del equilibrio se cargan a mano. **MontoComision = 0.** El Excel trae la clave en las direcciones: no reenviarlo. Función `infoplus-sondeo-temporal` desactivada (410), se puede borrar.
 - **eSIM para técnicos (PUBLICADO 26-nov-2026, PR #362, `taller-esim.js?v=20261126-esim2`):**
   - Fila «eSIM» en el **Panel de reparación**.
