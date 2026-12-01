@@ -1,81 +1,132 @@
-/* taller-caja-factura.js · 30-nov-2026
+/* taller-caja-factura.js · 30-nov / 1-dic-2026
    Botón «Facturar» de la cajera (opción A del dueño: «la cajera cobra lo que ya está»), Navarrete primero.
+   Estilo elegido por el dueño (1-dic-2026): «A · Hoja de vidrio» (DESIGN.md: vidrio, píldoras de estado, naranja Bayol).
    VERSIÓN DE PRUEBA: arma la factura con la función del servidor infoplus-factura-preparar y la muestra,
    pero NO la envía a Info Plus ni gasta NCF. La factura real se activará con el OK del dueño.
    Pasos: 1) número de prefactura  2) se lee de Info Plus  3) IMEI de cada equipo  4) forma de pago  5) vista previa.
-   Solo con el permiso «Cobrar pagos» (ventas_cobrar) o administrador; el servidor lo vuelve a revisar.
+   Solo con el permiso «Facturar prefacturas (cajera)» (ventas_facturar) o administrador; el servidor lo vuelve a revisar.
    Apagar: localStorage.bc_caja_off = '1'. */
 (function () {
   'use strict';
   try { if (localStorage.getItem('bc_caja_off') === '1') return; } catch (_e) { /* sin almacenamiento */ }
 
+  var PERMISO = 'ventas_facturar';
   var ESTADO = { pref: '', forma: 'efectivo', imeis: [], ultimo: null, ocupado: false };
-  var FORMAS = [['efectivo', 'Efectivo', 'ti-cash'], ['tarjeta', 'Tarjeta', 'ti-credit-card'], ['transferencia', 'Transferencia', 'ti-building-bank']];
+  var FORMAS = [['efectivo', 'Efectivo', 'ti-cash'], ['tarjeta', 'Tarjeta', 'ti-credit-card'], ['transferencia', 'Transf.', 'ti-building-bank']];
 
   function puede() {
-    try { return typeof tienePermiso === 'function' && tienePermiso('ventas_cobrar'); } catch (_e) { return false; }
+    try { return typeof tienePermiso === 'function' && tienePermiso(PERMISO); } catch (_e) { return false; }
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function rd(n) { return 'RD$ ' + Number(n || 0).toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function rd(n, dec) { return 'RD$ ' + Number(n || 0).toLocaleString('es-DO', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: 2 }); }
+  function titulo(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/(^|\s)(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/\bIphone\b/g, 'iPhone').replace(/\bIpad\b/g, 'iPad').replace(/\bE-sim\b/gi, 'eSIM').replace(/\bSim\b/g, 'SIM'); }
+  function iniciales(s) { var p = String(s || '').trim().split(/\s+/); return ((p[0] || '?')[0] + ((p[1] || '')[0] || '')).toUpperCase(); }
+  function nombreCorto(s) { var p = titulo(s).split(' '); return p.slice(0, 2).join(' '); }
+  function icono(l) {
+    var d = String(l.descripcion || '').toUpperCase();
+    if (l.serial || /CELULAR|IPHONE \d|SAMSUNG GALAXY|TABLET|IPAD/.test(d) && l.serial) return 'ti-device-mobile';
+    if (Number(l.precio) === 0) return 'ti-gift';
+    if (/SIM/.test(d)) return 'ti-device-sim';
+    if (/COVER|FUNDA|CASE/.test(d)) return 'ti-shield';
+    if (/PANTALLA|LCD|DISPLAY/.test(d)) return 'ti-device-mobile-cog';
+    if (/BATER/.test(d)) return 'ti-battery-3';
+    if (/CARGADOR|CABLE|ADAPTADOR/.test(d)) return 'ti-plug';
+    if (/LAMINA|CRISTAL|TEMPLADO|PROTECTOR/.test(d)) return 'ti-square-rounded';
+    if (/ENVIO|MENSAJER/.test(d)) return 'ti-truck-delivery';
+    return 'ti-package';
+  }
 
   function css() {
     if (document.getElementById('bcCajaCss')) return;
     var st = document.createElement('style'); st.id = 'bcCajaCss';
     st.textContent = [
-      '.bccf-fondo{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9998;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:env(safe-area-inset-top,0) 0 24px}',
-      '.bccf-caja{background:var(--bg-card,#fff);color:var(--text-primary,#0f172a);width:min(560px,100%);margin:16px;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:18px 16px 20px;font-size:15px}',
-      '.bccf-cab{display:flex;align-items:center;gap:10px;margin-bottom:6px}.bccf-cab h3{margin:0;font-size:19px;flex:1}',
-      '.bccf-x{min-width:44px;min-height:44px;border:0;border-radius:12px;background:transparent;font-size:22px;cursor:pointer;color:inherit}',
-      '.bccf-prueba{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0 12px}',
-      '.bccf-lbl{display:block;font-size:13px;font-weight:600;margin:12px 0 6px;color:var(--text-secondary,#475569)}',
-      '.bccf-fila{display:flex;gap:8px}',
-      '.bccf-in{flex:1;min-height:48px;font-size:16px;padding:0 12px;border:1px solid var(--border-color,#cbd5e1);border-radius:12px;background:var(--bg-input,#fff);color:inherit;box-sizing:border-box;width:100%}',
-      '.bccf-btn{min-height:48px;min-width:44px;padding:0 16px;border-radius:12px;border:1px solid var(--border-color,#cbd5e1);background:var(--bg-card,#fff);color:inherit;font-size:15px;font-weight:600;cursor:pointer}',
-      '.bccf-btn[disabled]{opacity:.5;cursor:not-allowed}',
-      '.bccf-pri{width:100%;min-height:54px;margin-top:16px;background:#1d4ed8;border-color:#1d4ed8;color:#fff;font-size:16px}',
-      '.bccf-formas{display:flex;gap:8px;flex-wrap:wrap}.bccf-forma{flex:1 1 30%;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;font-size:14px;min-width:0}',
-      '.bccf-forma[aria-pressed="true"]{background:#1d4ed8;border-color:#1d4ed8;color:#fff}',
-      '.bccf-res{margin-top:12px;border:1px solid var(--border-color,#e2e8f0);border-radius:12px;padding:12px}',
-      '.bccf-dato{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:14px}.bccf-dato b{text-align:right}',
-      '.bccf-lin{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--border-color,#eef2f7);font-size:14px;font-variant-numeric:tabular-nums}',
-      '.bccf-lin b,.bccf-total span:last-child{white-space:nowrap}',
-      '.bccf-total{display:flex;justify-content:space-between;font-size:18px;font-weight:700;padding-top:8px;font-variant-numeric:tabular-nums}',
-      '.bccf-err{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;border-radius:10px;padding:8px 10px;font-size:14px;margin-top:8px}',
-      '.bccf-av{background:#fffbeb;color:#92400e;border:1px solid #fde68a;border-radius:10px;padding:8px 10px;font-size:13px;margin-top:8px}',
-      '.bccf-ok{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;border-radius:10px;padding:10px;font-size:14px;margin-top:12px}',
-      '.bccf-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px 0 12px;border-radius:22px;background:var(--bg-hover,#f1f5f9);margin:4px 6px 0 0;font-size:14px;font-variant-numeric:tabular-nums}',
-      '.bccf-chip button{min-width:44px;min-height:44px;border:0;background:transparent;font-size:18px;cursor:pointer;color:inherit}',
-      '.bccf-tag{display:inline-block;padding:2px 8px;border-radius:8px;font-size:13px;font-weight:600}',
-      '.bccf-may{background:#ede9fe;color:#5b21b6}.bccf-fin{background:#e0f2fe;color:#075985}'
+      '.bccf-fondo{position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;animation:bccfF .18s ease-out}',
+      '@keyframes bccfF{from{opacity:0}}@keyframes bccfS{from{transform:translateY(24px);opacity:.6}}',
+      '.bccf-hoja{position:relative;width:100%;max-width:520px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgba(15,23,42,.18),0 1px 0 rgba(255,255,255,.7) inset;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;animation:bccfS .26s cubic-bezier(.2,.9,.3,1)}',
+      '@media (min-width:720px){.bccf-fondo{align-items:center}.bccf-hoja{border-radius:24px;max-height:calc(100dvh - 48px)}}',
+      '@media (prefers-reduced-motion:reduce){.bccf-fondo,.bccf-hoja{animation:none}}',
+      '.bccf-cuerpo{overflow:auto;padding:8px 18px 14px;-webkit-overflow-scrolling:touch}',
+      '.bccf-asa{width:40px;height:5px;border-radius:3px;background:#cbd5e1;margin:8px auto 4px}@media (min-width:720px){.bccf-asa{display:none}}',
+      '.bccf-tb{display:flex;align-items:center;gap:10px;padding:8px 18px 4px}',
+      '.bccf-ico{width:36px;height:36px;border-radius:12px;background:rgba(59,130,246,.12);color:#1d4ed8;display:grid;place-items:center;font-size:20px;flex:none}',
+      '.bccf-tb h3{margin:0;font-size:17px;font-weight:700;flex:1}',
+      '.bccf-x{width:44px;height:44px;border-radius:50%;border:0;background:#f1f5f9;color:#475569;display:grid;place-items:center;font-size:18px;cursor:pointer;flex:none}',
+      '.bccf-x:active,.bccf-pri:active,.bccf-seg button:active,.bccf-scan:active{transform:scale(.96)}',
+      '.bccf-pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}',
+      '.bccf-pill:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}',
+      '.bccf-am{background:#fef3c7;color:#b45309}.bccf-ok{background:#f0fdf4;color:#15803d}.bccf-az{background:rgba(59,130,246,.1);color:#1d4ed8}.bccf-mo{background:#ede9fe;color:#6d28d9}.bccf-er{background:#fef2f2;color:#b91c1c}',
+      '.bccf-campo{display:flex;align-items:center;gap:8px;min-height:52px;border-radius:14px;border:1px solid rgba(15,23,42,.12);background:#fff;padding:0 6px 0 14px;margin:10px 0 12px;transition:border-color .15s,box-shadow .15s}',
+      '.bccf-campo:focus-within{border-color:rgba(59,130,246,.6);box-shadow:0 0 0 4px rgba(59,130,246,.16)}',
+      '.bccf-campo>i{color:#94a3b8;font-size:20px}',
+      '.bccf-campo input{flex:1;min-width:0;height:48px;border:0;outline:0;background:transparent;font-size:17px;font-weight:600;color:#0f172a;font-variant-numeric:tabular-nums}',
+      '.bccf-campo input::placeholder{font-weight:400;color:#94a3b8}',
+      '.bccf-scan{min-width:44px;height:44px;border-radius:12px;border:0;background:#0f172a;color:#fff;display:grid;place-items:center;font-size:20px;cursor:pointer;padding:0 12px;font-size:14px;font-weight:600}',
+      '.bccf-card{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:16px}',
+      '.bccf-vend{display:flex;align-items:center;gap:12px;padding:12px}',
+      '.bccf-av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#60a5fa,#1d4ed8);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}',
+      '.bccf-vend .t{flex:1;min-width:0}.bccf-vend .t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bccf-vend .t span{font-size:13px;color:#64748b}',
+      '.bccf-lst{margin-top:10px}',
+      '.bccf-it{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:56px;border-top:1px solid rgba(15,23,42,.06)}.bccf-it:first-child{border-top:0}',
+      '.bccf-it .ic{width:36px;height:36px;border-radius:10px;background:#f1f5f9;display:grid;place-items:center;color:#475569;font-size:18px;flex:none}',
+      '.bccf-it .d{flex:1;min-width:0;font-size:14px;line-height:1.25}.bccf-it .d small{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;color:#64748b;font-size:12px}',
+      '.bccf-it .m{font-size:14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}',
+      '.bccf-imei{margin-top:12px;padding:12px;border-radius:16px;border:2px dashed rgba(228,87,46,.45);background:#fff7ed}',
+      '.bccf-imei .lb{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#9a3412}',
+      '.bccf-imei .bccf-campo{margin:10px 0 0}',
+      '.bccf-imei.listo{border:1px solid #bbf7d0;background:#f0fdf4}',
+      '.bccf-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}',
+      '.bccf-chip{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px 0 12px;border-radius:22px;background:#f0fdf4;color:#15803d;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}',
+      '.bccf-chip button{width:44px;height:44px;border:0;background:transparent;color:#15803d;font-size:16px;cursor:pointer}',
+      '.bccf-seg{display:flex;background:#f1f5f9;border-radius:14px;padding:4px;margin-top:12px}',
+      '.bccf-seg button{flex:1;min-height:44px;border:0;border-radius:11px;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;color:#475569;cursor:pointer;transition:background .15s,box-shadow .15s}',
+      '.bccf-seg button[aria-pressed="true"]{background:#fff;color:#0f172a;box-shadow:0 2px 8px rgba(15,23,42,.12)}',
+      '.bccf-msg{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.35}',
+      '.bccf-msg i{font-size:18px;flex:none}.bccf-msg.er{background:#fef2f2;color:#b91c1c}.bccf-msg.av{background:#fef3c7;color:#92400e}',
+      '.bccf-cargando{display:flex;align-items:center;gap:10px;padding:18px 4px;color:#64748b;font-size:14px}',
+      '.bccf-spin{width:18px;height:18px;border-radius:50%;border:2px solid #cbd5e1;border-top-color:#1d4ed8;animation:bccfR .8s linear infinite}@keyframes bccfR{to{transform:rotate(360deg)}}',
+      '.bccf-vacio{text-align:center;color:#64748b;font-size:14px;padding:22px 8px 8px}.bccf-vacio i{display:block;font-size:40px;color:#cbd5e1;margin-bottom:6px}',
+      '.bccf-pie{padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(15,23,42,.08);background:rgba(255,255,255,.96);border-radius:0 0 24px 24px}',
+      '.bccf-tot{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}.bccf-tot span{color:#475569;font-size:13px}.bccf-tot b{font-size:26px;font-variant-numeric:tabular-nums}',
+      '.bccf-pri{width:100%;min-height:54px;border:0;border-radius:999px;background:#e4572e;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(228,87,46,.3);transition:opacity .15s}',
+      '.bccf-pri[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}',
+      '.bccf-nota{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:8px;color:#64748b;font-size:12px;text-align:center}',
+      '.bccf-info{border:0;background:transparent;color:#64748b;min-width:44px;min-height:44px;margin:-12px -10px;cursor:pointer;font-size:16px}'
     ].join('\n');
     document.head.appendChild(st);
   }
 
-  function cerrar() { var f = document.getElementById('bcCajaFondo'); if (f) f.remove(); }
+  function cerrar() {
+    var f = document.getElementById('bcCajaFondo'); if (f) f.remove();
+    document.removeEventListener('keydown', escTecla);
+  }
+  function escTecla(e) { if (e.key === 'Escape') cerrar(); }
 
   function abrir() {
-    if (!puede()) { if (typeof toast === 'function') toast('Necesita el permiso «Cobrar pagos» para facturar.', 'error'); return; }
+    if (!puede()) { if (typeof toast === 'function') toast('Necesita el permiso «Facturar prefacturas (cajera)».', 'error'); return; }
     css(); cerrar();
     ESTADO = { pref: '', forma: 'efectivo', imeis: [], ultimo: null, ocupado: false };
     var f = document.createElement('div'); f.className = 'bccf-fondo'; f.id = 'bcCajaFondo';
-    f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true'); f.setAttribute('aria-labelledby', 'bccfTitulo');
     f.addEventListener('click', function (e) { if (e.target === f) cerrar(); });
-    f.innerHTML = '<div class="bccf-caja"><div class="bccf-cab"><h3 id="bccfTitulo"><i class="ti ti-receipt"></i> Facturar prefactura</h3>' +
-      '<button type="button" class="bccf-x" aria-label="Cerrar" id="bccfCerrar">×</button></div>' +
-      '<div class="bccf-prueba"><b>Versión de prueba.</b> Muestra la factura tal como saldría, pero no la envía a Info Plus ni gasta comprobante. Por ahora: solo Navarrete y de contado.</div>' +
-      '<label class="bccf-lbl" for="bccfPref">Número de la prefactura</label>' +
-      '<div class="bccf-fila"><input id="bccfPref" class="bccf-in" inputmode="numeric" autocomplete="off" placeholder="Ej. 120993">' +
-      '<button type="button" class="bccf-btn" id="bccfBuscar">Buscar</button></div>' +
-      '<div id="bccfCuerpo"></div></div>';
+    f.innerHTML = '<div class="bccf-hoja" role="dialog" aria-modal="true" aria-labelledby="bccfTitulo">' +
+      '<div class="bccf-asa"></div>' +
+      '<div class="bccf-tb"><div class="bccf-ico"><i class="ti ti-receipt"></i></div><h3 id="bccfTitulo">Facturar</h3>' +
+      '<span class="bccf-pill bccf-am" title="Versión de prueba: no envía nada a Info Plus ni gasta comprobante">Prueba</span>' +
+      '<button type="button" class="bccf-x" aria-label="Cerrar" id="bccfCerrar"><i class="ti ti-x"></i></button></div>' +
+      '<div class="bccf-cuerpo">' +
+      '<label class="bccf-campo" for="bccfPref"><i class="ti ti-file-invoice"></i>' +
+      '<input id="bccfPref" inputmode="numeric" autocomplete="off" placeholder="Número de prefactura" aria-label="Número de prefactura">' +
+      '<button type="button" class="bccf-scan" id="bccfBuscar" aria-label="Buscar prefactura"><i class="ti ti-search"></i></button></label>' +
+      '<div id="bccfCuerpo"><div class="bccf-vacio"><i class="ti ti-receipt-2"></i>Escriba o escanee el número de la prefactura.</div></div>' +
+      '</div><div id="bccfPie"></div></div>';
     document.body.appendChild(f);
     document.getElementById('bccfCerrar').onclick = cerrar;
     var inp = document.getElementById('bccfPref');
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); buscar(); } });
     document.getElementById('bccfBuscar').onclick = buscar;
     document.addEventListener('keydown', escTecla);
-    setTimeout(function () { inp.focus(); }, 30);
+    pintarPie(null);
+    setTimeout(function () { inp.focus(); }, 60);
   }
-  function escTecla(e) { if (e.key === 'Escape' && document.getElementById('bcCajaFondo')) { cerrar(); document.removeEventListener('keydown', escTecla); } }
 
   function buscar() {
     var v = String((document.getElementById('bccfPref') || {}).value || '').replace(/\D/g, '');
@@ -88,7 +139,8 @@
     if (ESTADO.ocupado) return;
     ESTADO.ocupado = true;
     var cuerpo = document.getElementById('bccfCuerpo');
-    if (cuerpo) cuerpo.innerHTML = '<p style="margin:14px 0;color:var(--text-secondary,#475569)">Leyendo la prefactura en Info Plus…</p>';
+    if (cuerpo && !ESTADO.ultimo) cuerpo.innerHTML = '<div class="bccf-cargando" role="status"><span class="bccf-spin"></span>Leyendo la prefactura en Info Plus…</div>';
+    var bp = document.getElementById('bccfFacturar'); if (bp) bp.disabled = true;
     var cli = window.supabaseClient || (typeof supabaseClient !== 'undefined' ? supabaseClient : null);
     if (!cli) { ESTADO.ocupado = false; pintarError('No hay conexión con el sistema.'); return; }
     cli.functions.invoke('infoplus-factura-preparar', { body: { codprefactura: ESTADO.pref, forma: ESTADO.forma, imeis: ESTADO.imeis } })
@@ -104,63 +156,89 @@
   }
 
   function pintarError(msg) {
-    var c = document.getElementById('bccfCuerpo'); if (c) c.innerHTML = '<div class="bccf-err" role="alert">' + esc(msg) + '</div>';
+    ESTADO.ultimo = null;
+    var c = document.getElementById('bccfCuerpo');
+    if (c) c.innerHTML = '<div class="bccf-msg er" role="alert"><i class="ti ti-alert-circle"></i><span>' + esc(msg) + '</span></div>';
+    pintarPie(null);
+  }
+
+  function pintarPie(d) {
+    var p = document.getElementById('bccfPie'); if (!p) return;
+    var total = d ? d.resumen.total : 0, listo = !!(d && d.listo);
+    p.className = 'bccf-pie';
+    p.innerHTML = '<div class="bccf-tot"><span>Total a cobrar</span><b>' + (d ? rd(total, true) : '—') + '</b></div>' +
+      '<button type="button" class="bccf-pri" id="bccfFacturar" ' + (listo ? '' : 'disabled') + '><i class="ti ti-check"></i>Facturar</button>' +
+      '<div class="bccf-nota"><i class="ti ti-info-circle"></i>Prueba: no se envía a Info Plus. El comprobante lo pone Info Plus.</div>';
+    document.getElementById('bccfFacturar').onclick = function () {
+      if (typeof toast === 'function') toast('Prueba: la factura no se envió a Info Plus. Se activará cuando el dueño lo apruebe.', 'info');
+    };
   }
 
   function pintar(d) {
     var c = document.getElementById('bccfCuerpo'); if (!c) return;
-    var s = d.resumen || {}, lineas = d.lineas || [];
-    var tipo = s.nivel === 2 ? '<span class="bccf-tag bccf-may">Por mayor</span>' : '<span class="bccf-tag bccf-fin">Cliente final</span>';
-    var h = '<div class="bccf-res">' +
-      '<div class="bccf-dato"><span>Prefactura</span><b>#' + esc(s.codprefactura) + ' · ' + esc(s.tienda) + '</b></div>' +
-      '<div class="bccf-dato"><span>Vendedor</span><b>' + esc(s.vendedor_nombre || '') + ' (' + esc(s.vendedor) + ')</b></div>' +
-      '<div class="bccf-dato"><span>Cliente</span><b>' + esc(s.cliente_nombre || s.cliente) + '</b></div>' +
-      '<div class="bccf-dato"><span>Tipo de venta</span><b>' + tipo + '</b></div>';
-    lineas.forEach(function (l) {
-      h += '<div class="bccf-lin"><span>' + esc(l.cantidad) + ' × ' + esc(l.descripcion || l.codarticulo) + (l.serial ? ' <i class="ti ti-barcode" title="Lleva IMEI"></i>' : '') + '</span><b>' + rd(l.precio * l.cantidad) + '</b></div>';
-    });
-    h += '<div class="bccf-total"><span>Total</span><span>' + rd(s.total) + '</span></div></div>';
+    var s = d.resumen || {}, lineas = d.lineas || [], faltan = d.faltan_imeis || [];
+    var tipo = s.nivel === 2 ? '<span class="bccf-pill bccf-mo">Por mayor</span>' : '<span class="bccf-pill bccf-az">Cliente final</span>';
+    var vend = s.vendedor_nombre ? nombreCorto(s.vendedor_nombre) : ('Empleado ' + s.vendedor);
+    var h = '<div class="bccf-card bccf-vend"><div class="bccf-av" aria-hidden="true">' + esc(iniciales(s.vendedor_nombre || s.vendedor)) + '</div>' +
+      '<div class="t"><b>' + esc(vend) + '</b><span>Vendedor · ' + esc(s.tienda) + ' · #' + esc(s.codprefactura) + '</span></div>' + tipo + '</div>';
+    if (s.cliente && String(s.cliente) !== '1') h += '<div class="bccf-nota" style="justify-content:flex-start;margin:8px 2px 0"><i class="ti ti-user"></i>Cliente: ' + esc(titulo(s.cliente_nombre || s.cliente)) + '</div>';
 
-    // IMEI
-    var faltan = d.faltan_imeis || [];
-    var hayImei = lineas.some(function (l) { return l.serial; });
-    if (hayImei) {
-      h += '<label class="bccf-lbl" for="bccfImei">IMEI de los equipos</label>';
-      faltan.forEach(function (x) { h += '<div class="bccf-av">Falta ' + x.faltan + ' IMEI de: ' + esc(x.descripcion || x.codarticulo) + '</div>'; });
-      h += '<div class="bccf-fila"><input id="bccfImei" class="bccf-in" inputmode="numeric" autocomplete="off" placeholder="Escanee o escriba el IMEI">' +
-        '<button type="button" class="bccf-btn" id="bccfImeiAdd">Agregar</button></div><div>';
-      ESTADO.imeis.forEach(function (im, i) { h += '<span class="bccf-chip">' + esc(im) + '<button type="button" aria-label="Quitar IMEI ' + esc(im) + '" data-i="' + i + '">×</button></span>'; });
+    // Artículos
+    var imeisUsados = (d.imeis || []).slice();
+    h += '<div class="bccf-card bccf-lst">';
+    lineas.forEach(function (l) {
+      var extra = '';
+      if (l.serial) {
+        var n = Number(l.cantidad || 1), puestos = [];
+        for (var k = 0; k < n && imeisUsados.length; k++) puestos.push(imeisUsados.shift());
+        extra = puestos.map(function (im) { return '<span class="bccf-pill bccf-ok" style="height:22px">IMEI ···' + esc(String(im).slice(-4)) + '</span>'; }).join('');
+        if (puestos.length < n) extra += '<span class="bccf-pill bccf-am" style="height:22px">Falta IMEI</span>';
+      } else if (Number(l.precio) === 0) extra = 'Regalo';
+      h += '<div class="bccf-it"><div class="ic"><i class="ti ' + icono(l) + '"></i></div>' +
+        '<div class="d">' + (Number(l.cantidad) > 1 ? '<b>' + esc(l.cantidad) + ' × </b>' : '') + esc(titulo(l.descripcion || l.codarticulo)) + (extra ? '<small>' + extra + '</small>' : '') + '</div>' +
+        '<div class="m">' + rd(Number(l.precio) * Number(l.cantidad)) + '</div></div>';
+    });
+    h += '</div>';
+
+    // IMEI: solo cuando hace falta o ya hay alguno puesto
+    if (faltan.length || ESTADO.imeis.length) {
+      h += '<div class="bccf-imei' + (faltan.length ? '' : ' listo') + '">';
+      if (faltan.length) h += '<div class="lb"><i class="ti ti-barcode"></i>Escanee el IMEI de: ' + esc(faltan.map(function (x) { return titulo(x.descripcion || x.codarticulo) + (x.faltan > 1 ? ' (' + x.faltan + ')' : ''); }).join(', ')) + '</div>';
+      else h += '<div class="lb" style="color:#15803d"><i class="ti ti-circle-check"></i>Equipos listos</div>';
+      if (faltan.length) h += '<label class="bccf-campo" for="bccfImei"><i class="ti ti-scan"></i><input id="bccfImei" inputmode="numeric" autocomplete="off" placeholder="IMEI con la pistola o a mano" aria-label="IMEI">' +
+        '<button type="button" class="bccf-scan" id="bccfImeiAdd" aria-label="Agregar IMEI">Agregar</button></label>';
+      if (ESTADO.imeis.length) {
+        h += '<div class="bccf-chips">';
+        ESTADO.imeis.forEach(function (im, i) { h += '<span class="bccf-chip">' + esc(im) + '<button type="button" aria-label="Quitar IMEI ' + esc(im) + '" data-i="' + i + '"><i class="ti ti-x"></i></button></span>'; });
+        h += '</div>';
+      }
       h += '</div>';
     }
 
     // Forma de pago
-    h += '<span class="bccf-lbl">Forma de pago</span><div class="bccf-formas" role="group" aria-label="Forma de pago">';
-    FORMAS.forEach(function (fp) { h += '<button type="button" class="bccf-btn bccf-forma" data-f="' + fp[0] + '" aria-pressed="' + (ESTADO.forma === fp[0]) + '"><i class="ti ' + fp[2] + '"></i> ' + fp[1] + '</button>'; });
+    h += '<div class="bccf-seg" role="group" aria-label="Forma de pago">';
+    FORMAS.forEach(function (fp) { h += '<button type="button" data-f="' + fp[0] + '" aria-pressed="' + (ESTADO.forma === fp[0]) + '"><i class="ti ' + fp[2] + '"></i>' + fp[1] + '</button>'; });
     h += '</div>';
 
-    if (d.aviso_fijo) h += '<div class="bccf-av"><b>Importante:</b> ' + esc(d.aviso_fijo) + '</div>';
-    (d.errores || []).forEach(function (e) { h += '<div class="bccf-err" role="alert">' + esc(e) + '</div>'; });
-    (d.avisos || []).forEach(function (a) { h += '<div class="bccf-av">' + esc(a) + '</div>'; });
-    if (d.listo) h += '<div class="bccf-ok"><b>Vista previa lista.</b> Así saldría la factura en Info Plus. Esta versión <b>no la envía</b>: el comprobante lo pone Info Plus al facturar de verdad. Si una factura sale mal, se anula con el botón «Anular» de Info Plus.</div>';
-    h += '<button type="button" class="bccf-btn bccf-pri" id="bccfFacturar" ' + (d.listo ? '' : 'disabled') + '>Facturar ' + rd(s.total) + ' (prueba)</button>';
+    (d.errores || []).forEach(function (e) { h += '<div class="bccf-msg er" role="alert"><i class="ti ti-alert-circle"></i><span>' + esc(e) + '</span></div>'; });
+    (d.avisos || []).forEach(function (a) { h += '<div class="bccf-msg av"><i class="ti ti-alert-triangle"></i><span>' + esc(a) + '</span></div>'; });
+    if (d.aviso_fijo) h += '<div class="bccf-msg av"><i class="ti ti-alert-triangle"></i><span>Confirme en Info Plus que esta prefactura no está facturada.</span>' +
+      '<button type="button" class="bccf-info" aria-label="Más información" title="' + esc(d.aviso_fijo) + '" onclick="if(typeof toast===\'function\')toast(this.title,\'info\')"><i class="ti ti-info-circle"></i></button></div>';
     c.innerHTML = h;
+    pintarPie(d);
 
     var ii = document.getElementById('bccfImei');
     if (ii) {
       var add = function () { var v = String(ii.value || '').replace(/\D/g, ''); if (v.length < 14) { ii.focus(); return; } if (ESTADO.imeis.indexOf(v) < 0) ESTADO.imeis.push(v); preparar(); };
       ii.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } });
       document.getElementById('bccfImeiAdd').onclick = add;
-      if (faltan.length) setTimeout(function () { ii.focus(); }, 30);
+      setTimeout(function () { ii.focus(); }, 30);
     }
     Array.prototype.forEach.call(c.querySelectorAll('.bccf-chip button'), function (b) { b.onclick = function () { ESTADO.imeis.splice(Number(b.getAttribute('data-i')), 1); preparar(); }; });
-    Array.prototype.forEach.call(c.querySelectorAll('.bccf-forma'), function (b) { b.onclick = function () { if (ESTADO.forma === b.getAttribute('data-f')) return; ESTADO.forma = b.getAttribute('data-f'); preparar(); }; });
-    var bf = document.getElementById('bccfFacturar');
-    if (bf) bf.onclick = function () {
-      if (typeof toast === 'function') toast('Prueba: la factura no se envió a Info Plus. Se activará cuando el dueño lo apruebe.', 'info');
-    };
+    Array.prototype.forEach.call(c.querySelectorAll('.bccf-seg button'), function (b) { b.onclick = function () { if (ESTADO.forma === b.getAttribute('data-f')) return; ESTADO.forma = b.getAttribute('data-f'); preparar(); }; });
   }
 
-  // Botón en Mi Trabajo, al lado de «Actualizar» (solo quien puede cobrar).
+  // Botón en Mi Trabajo, al lado de «Actualizar» (solo cajeras con el permiso, o administrador).
   function boton() {
     if (!puede()) return;
     var mt = document.querySelector('#v-miTrabajo > div > h2');
