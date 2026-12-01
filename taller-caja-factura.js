@@ -11,7 +11,7 @@
   try { if (localStorage.getItem('bc_caja_off') === '1') return; } catch (_e) { /* sin almacenamiento */ }
 
   var PERMISO = 'ventas_facturar';
-  var ESTADO = { pref: '', forma: 'efectivo', imeis: [], pagos: null, ultimo: null, ocupado: false };
+  var ESTADO = { pref: '', forma: 'efectivo', imeis: [], pagos: null, ultimo: null, ocupado: false, pendiente: false };
   var FORMAS = [['efectivo', 'Efectivo', 'ti-cash'], ['transferencia', 'Transf.', 'ti-building-bank'], ['tarjeta', 'Tarjeta', 'ti-credit-card'], ['equipo', 'Equipo', 'ti-device-mobile-down']];
 
   function puede() {
@@ -109,7 +109,7 @@
       '.bccf-pago .bccf-seg button{font-size:13px;gap:4px;padding:0 4px}',
       '.bccf-fila2{display:flex;gap:8px;align-items:center;margin-top:8px}.bccf-fila2 .bccf-campo{flex:1;margin:0}',
       '.bccf-monto span{color:#64748b;font-weight:600;font-size:15px}.bccf-monto input{text-align:right}',
-      '.bccf-pago .bccf-campo{margin:8px 0 0;min-height:48px}.bccf-pago .bccf-campo input{height:46px;font-size:16px}',
+      '.bccf-pago .bccf-campo{margin:8px 0 0;min-height:50px}.bccf-pago .bccf-campo input{height:48px;font-size:16px}',
       '.bccf-bancos{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}',
       '.bccf-bancos button{min-height:44px;border-radius:12px;border:1px solid rgba(15,23,42,.12);background:#fff;font-size:13px;font-weight:600;color:#334155;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 6px}',
       '.bccf-bancos button[aria-pressed="true"]{border-color:#1d4ed8;background:rgba(59,130,246,.1);color:#1d4ed8;box-shadow:0 0 0 3px rgba(59,130,246,.14)}',
@@ -138,9 +138,11 @@
   // Teclado (PC): Esc cierra · F2 vuelve al número de prefactura · Alt+1/2/3 forma de pago · Ctrl+Enter factura.
   function escTecla(e) {
     if (!document.getElementById('bcCajaFondo')) return;
-    if (e.key === 'Escape') { cerrar(); return; }
+    var enCampo = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+    if (e.key === 'Escape') { if (enCampo) { e.target.blur(); return; } cerrar(); return; }
     if (e.key === 'F2') { e.preventDefault(); var i = document.getElementById('bccfPref'); if (i) { i.focus(); i.select(); } return; }
-    if (e.altKey && /^[1-4]$/.test(e.key)) { e.preventDefault(); var b = document.querySelector('.bccf-pago[data-i="0"] .bccf-seg button[data-f="' + FORMAS[Number(e.key) - 1][0] + '"]'); if (b) b.click(); return; }
+    var dig = /^Digit([1-4])$/.exec(e.code || '');
+    if (e.altKey && dig && !enCampo) { e.preventDefault(); var b = document.querySelector('.bccf-pago[data-i="0"] .bccf-seg button[data-f="' + FORMAS[Number(dig[1]) - 1][0] + '"]'); if (b) b.click(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { var f = document.getElementById('bccfFacturar'); if (f && !f.disabled) { e.preventDefault(); f.click(); } }
   }
   function pintarLadoVacio() {
@@ -153,7 +155,7 @@
   function abrir() {
     if (!puede()) { if (typeof toast === 'function') toast('Necesita el permiso «Facturar prefacturas (cajera)».', 'error'); return; }
     css(); cerrar();
-    ESTADO = { pref: '', forma: 'efectivo', imeis: [], pagos: null, ultimo: null, ocupado: false };
+    ESTADO = { pref: '', forma: 'efectivo', imeis: [], pagos: null, ultimo: null, ocupado: false, pendiente: false };
     var f = document.createElement('div'); f.className = 'bccf-fondo'; f.id = 'bcCajaFondo';
     f.addEventListener('click', function (e) { if (e.target === f) cerrar(); });
     f.innerHTML = '<div class="bccf-hoja" role="dialog" aria-modal="true" aria-labelledby="bccfTitulo">' +
@@ -186,23 +188,27 @@
   }
 
   function preparar() {
-    if (ESTADO.ocupado) return;
-    ESTADO.ocupado = true;
+    // Si ya hay una consulta en camino, se repite al volver (con lo último que tocó la cajera) en vez de perder el cambio.
+    if (ESTADO.ocupado) { ESTADO.pendiente = true; return; }
+    var est = ESTADO; est.ocupado = true; est.pendiente = false;
     var cuerpo = document.getElementById('bccfCuerpo');
     if (cuerpo && !ESTADO.ultimo) cuerpo.innerHTML = '<div class="bccf-cargando" role="status"><span class="bccf-spin"></span>Leyendo la prefactura en Info Plus…</div>';
     var bp = document.getElementById('bccfFacturar'); if (bp) bp.disabled = true;
     var cli = window.supabaseClient || (typeof supabaseClient !== 'undefined' ? supabaseClient : null);
-    if (!cli) { ESTADO.ocupado = false; pintarError('No hay conexión con el sistema.'); return; }
-    cli.functions.invoke('infoplus-factura-preparar', { body: { codprefactura: ESTADO.pref, forma: ESTADO.forma, imeis: ESTADO.imeis, pagos: ESTADO.pagos } })
+    if (!cli) { est.ocupado = false; pintarError('No hay conexión con el sistema.'); return; }
+    // Respuesta vieja (se cerró la ventana o la cajera cambió algo mientras tanto): no se pinta.
+    var vigente = function () { if (est !== ESTADO) return false; est.ocupado = false; if (est.pendiente) { preparar(); return false; } return true; };
+    cli.functions.invoke('infoplus-factura-preparar', { body: { codprefactura: est.pref, forma: est.forma, imeis: est.imeis.slice(), pagos: est.pagos } })
       .then(function (r) {
-        ESTADO.ocupado = false;
+        if (!vigente()) return;
         var d = r && r.data;
         if (!d && r && r.error && r.error.context && typeof r.error.context.json === 'function') {
           return r.error.context.json().then(function (j) { pintarError((j && j.error) || 'No se pudo preparar la factura.'); }, function () { pintarError('No se pudo preparar la factura.'); });
         }
         if (!d || !d.ok) { pintarError((d && d.error) || 'No se pudo preparar la factura.'); return; }
-        ESTADO.ultimo = d; ESTADO.pagos = (d.pagos || []).map(function (x) { return { forma: x.forma, monto: x.monto, cuenta: x.cuenta || '', referencia: x.referencia || '', detalle: x.detalle || '' }; }); pintar(d);
-      }, function () { ESTADO.ocupado = false; pintarError('No se pudo conectar. Intente de nuevo.'); });
+        // Los pagos se quedan como los tiene la cajera; del servidor solo se toman la primera vez.
+        ESTADO.ultimo = d; if (!ESTADO.pagos) ESTADO.pagos = (d.pagos || []).map(function (x) { return { forma: x.forma, monto: x.monto, cuenta: x.cuenta || '', referencia: x.referencia || '', detalle: x.detalle || '' }; }); pintar(d);
+      }, function () { if (!vigente()) return; pintarError('No se pudo conectar. Intente de nuevo.'); });
   }
 
   function pintarError(msg) {
@@ -319,7 +325,9 @@
     return h;
   }
   var _tPagos = null;
-  function validarPagos() { clearTimeout(_tPagos); _tPagos = setTimeout(preparar, 350); }
+  // Cualquier cambio apaga «Facturar» hasta que el servidor vuelva a revisar.
+  function sucio() { var bf = document.getElementById('bccfFacturar'); if (bf) bf.disabled = true; }
+  function validarPagos() { sucio(); clearTimeout(_tPagos); _tPagos = setTimeout(preparar, 350); }
   function enlazarPagos(raiz) {
     Array.prototype.forEach.call(raiz.querySelectorAll('.bccf-pago'), function (fila) {
       var i = Number(fila.getAttribute('data-i')), x = ESTADO.pagos[i];
@@ -328,13 +336,13 @@
       Array.prototype.forEach.call(fila.querySelectorAll('input[data-k]'), function (inp) {
         var k = inp.getAttribute('data-k');
         inp.addEventListener('input', function () {
-          x[k] = k === 'monto' ? Number(String(inp.value).replace(/[^\d.]/g, '')) || 0 : inp.value;
+          x[k] = k === 'monto' ? Number(String(inp.value).replace(/[^\d.]/g, '')) || 0 : inp.value; sucio();
           if (k === 'monto') { var el = document.getElementById('bccfFalta'), tot = Number(ESTADO.ultimo.resumen.total || 0), fl = Math.round((tot - sumaPagos()) * 100) / 100; if (el) { el.className = Math.abs(fl) < 0.01 ? 'ok' : 'mal'; el.innerHTML = Math.abs(fl) < 0.01 ? '<i class="ti ti-circle-check"></i> Pago completo' : (fl > 0 ? 'Falta ' + rd(fl, true) : 'Sobra ' + rd(-fl, true)); } var bf = document.getElementById('bccfFacturar'); if (bf) bf.disabled = true; }
         });
         inp.addEventListener('change', validarPagos);
         inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
       });
-      var q = fila.querySelector('.bccf-quitar'); if (q) q.onclick = function () { ESTADO.pagos.splice(i, 1); validarPagos(); };
+      var q = fila.querySelector('.bccf-quitar'); if (q) q.onclick = function () { ESTADO.pagos.splice(i, 1); Array.prototype.forEach.call(document.querySelectorAll('.bccf-quitar'), function (z) { z.disabled = true; }); validarPagos(); };
     });
     var otro = document.getElementById('bccfOtroPago');
     if (otro) otro.onclick = function () {

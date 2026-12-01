@@ -66,7 +66,11 @@ Deno.serve(async (req: Request) => {
   } catch (_e) { /* solo para mostrar */ }
   const billetes = (Array.isArray(a.detallearqueo2) ? a.detallearqueo2 : []).map((b: any) => ({ den: n(b.denominacion), cant: Number(b.cantidad) || 0 })).filter((b: any) => b.cant > 0).sort((x: any, y: any) => y.den - x.den);
   const contado = n(billetes.reduce((s: number, b: any) => s + b.den * b.cant, 0));
-  const efectivo = n(a.venta);
+  // 01-dic-2026 (capturas del dueño, pestañas Detalle y Depósito de Info Plus): el efectivo real es lo CONTADO en billetes
+  // (AN96: billetes 45,500; «venta» 45,490 es lo que esperaba el sistema → Info Plus muestra «Sobrante 10»).
+  // «Disp. Depositado» de Info Plus = solo el efectivo (las transferencias ya están en el banco).
+  const efectivoSistema = n(a.venta);
+  const efectivo = billetes.length ? contado : efectivoSistema;
   const promocion = n(a.promocion);
   const total = n(a.total);
   return json({
@@ -75,11 +79,11 @@ Deno.serve(async (req: Request) => {
       codarqueo: String(a.codarqueo), fecha: String(a.fecha || "").slice(0, 10), hora: String(a.hora || "").slice(0, 5),
       tienda: NOMBRE_TIENDA[String(a.codlocalidad)] || String(a.codlocalidad), codtienda: String(a.codlocalidad), cajera, codcajera: String(a.codempleado ?? ""),
       efectivo, transferencia: n(a.transferencia), tarjeta: n(a.tarjeta), cheques: n(a.totalcheques), fondo: n(a.caja), promocion, incentivo: n(a.incentivo),
-      total, deposito: n(total - promocion),
+      total, deposito: n(efectivo - n(a.caja)), efectivo_sistema: efectivoSistema,
       contado_fac: n(a.fcon), credito_fac: n(a.fcre), cobros: n(a.ingreso), devoluciones: n(a.dsv), permuta: n(a.permuta), desembolso: n(a.desembolso),
       total_venta: n(n(a.fcon) + n(a.fcre)),
       cuadre_diferencia: n(total - (n(a.fcon) + n(a.ingreso) - n(a.dsv))),
-      billetes, billetes_total: contado, billetes_cuadran: Math.abs(contado - efectivo) < 0.01,
+      billetes, billetes_total: contado, billetes_cuadran: Math.abs(contado - efectivoSistema) < 0.01,
       observacion: String(a.observacion || "").slice(0, 200),
     },
   });

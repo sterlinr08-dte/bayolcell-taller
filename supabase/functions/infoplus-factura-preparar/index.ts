@@ -150,12 +150,14 @@ Deno.serve(async (req: Request) => {
       const corto = /POPULAR/i.test(b) ? "Popular" : /RESERVAS/i.test(b) ? "Banreservas" : /BHD/i.test(b) ? "BHD" : /AHORRO/i.test(b) ? "Ahorros" : b;
       return { id: fin, banco: b, cuenta: num, etiqueta: `${corto} ···${fin}` };
     });
+    // Si dos cuentas terminan igual, se les agrega un número para que nunca se confundan.
+    cuentas.forEach((c, k) => { if (cuentas.filter((o) => o.id.slice(0, 4) === c.id.slice(0, 4)).length > 1) c.id = `${c.id.slice(0, 4)}-${k + 1}`; });
   } catch (_e) { /* sin lista: no se podrá validar la transferencia */ }
 
   // Pagos: si no llegan, todo en la forma elegida (efectivo por defecto).
   const pagos = (pagosIn || [{ forma, monto: total }]).map((x: any) => ({
     forma: String(x?.forma ?? ""), monto: r2(Number(x?.monto || 0)),
-    cuenta: String(x?.cuenta ?? "").replace(/\D/g, "").slice(-4), referencia: String(x?.referencia ?? "").trim().slice(0, 40), detalle: String(x?.detalle ?? "").trim().slice(0, 80),
+    cuenta: String(x?.cuenta ?? "").replace(/[^\d-]/g, "").slice(0, 8), referencia: String(x?.referencia ?? "").trim().slice(0, 40), detalle: String(x?.detalle ?? "").trim().slice(0, 80),
   }));
   const pagosVista: any[] = [];
   for (const [i, x] of pagos.entries()) {

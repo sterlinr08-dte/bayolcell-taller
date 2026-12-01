@@ -44,14 +44,14 @@
       '.bcaq-btn:active{transform:scale(.96)}.bcaq-btn.pri{background:#e4572e;border-color:#e4572e;color:#fff}.bcaq-x{width:44px;padding:0;background:#f1f5f9;border:0}',
       '.bcaq-main{flex:1;min-height:0;display:grid;grid-template-columns:1fr}',
       '@media (min-width:1024px){.bcaq-main{grid-template-columns:300px minmax(0,1fr)}}',
-      '.bcaq-lado{overflow:auto;border-right:1px solid rgba(15,23,42,.08);background:#fff;padding:12px}',
+      '.bcaq-lado{overflow:auto;border-right:1px solid rgba(15,23,42,.08);background:#fff;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}',
       '.bcaq-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}',
       '.bcaq-chip{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid rgba(15,23,42,.12);background:#fff;font-size:14px;font-weight:600;color:#475569;cursor:pointer}',
       '.bcaq-chip[aria-pressed="true"]{background:#0f172a;color:#fff;border-color:#0f172a}',
       '.bcaq-it{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 10px;border:0;border-radius:14px;background:transparent;text-align:left;cursor:pointer;color:inherit;font:inherit}',
       '.bcaq-it:hover{background:rgba(59,130,246,.06)}.bcaq-it[aria-current="true"]{background:rgba(59,130,246,.1)}',
       '.bcaq-it .t{flex:1;min-width:0}.bcaq-it b{display:block;font-size:14px}.bcaq-it span{font-size:12px;color:#64748b}.bcaq-it .m{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}',
-      '.bcaq-det{overflow:auto;padding:16px 18px 24px}',
+      '.bcaq-det{overflow:auto;padding:16px 18px calc(24px + env(safe-area-inset-bottom,0px))}',
       '@media (max-width:1023px){.bcaq-main.ver .bcaq-lado{display:none}.bcaq-main:not(.ver) .bcaq-det{display:none}}',
       '.bcaq-cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.bcaq-cab h2{margin:0;font-size:20px;flex:1;min-width:200px}.bcaq-cab small{display:block;font-size:13px;color:#64748b;font-weight:400;margin-top:2px}',
       '.bcaq-pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}.bcaq-pill:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}',
@@ -122,7 +122,7 @@
     var m = document.getElementById('bcaqMain'); if (m) m.classList.add('ver');
     var d = document.getElementById('bcaqDet'); if (!d) return;
     d.innerHTML = '<div class="bcaq-vacio"><span class="bcaq-spin"></span>Leyendo el arqueo ' + esc(cod) + '…</div>';
-    llamar({ accion: 'ver', codarqueo: cod }).then(function (r) { EST.det = r.arqueo; pintarDetalle(r.arqueo); }, function (e) { d.innerHTML = '<div class="bcaq-vacio" role="alert">' + esc(e.message) + '</div>'; });
+    llamar({ accion: 'ver', codarqueo: cod }).then(function (r) { if (EST.sel !== cod) return; EST.det = r.arqueo; pintarDetalle(r.arqueo); }, function (e) { if (EST.sel !== cod) return; d.innerHTML = '<div class="bcaq-vacio" role="alert">' + esc(e.message) + '</div>'; });
   }
 
   function fila(icono, color, etiqueta, valor, extra) {
@@ -130,21 +130,24 @@
     return '<div class="bcaq-f' + (cero ? ' cero' : '') + (extra && extra.tot ? ' tot' : '') + '">' + (icono ? '<i class="ti ' + icono + '"' + (color ? ' style="color:' + color + '"' : '') + '></i>' : '') + '<span class="l">' + etiqueta + '</span><span class="v">' + num(valor) + '</span></div>';
   }
 
+  // Como Info Plus: si entró más dinero del que dicen las ventas es «Sobrante»; si entró menos, «Faltante».
+  function sobFal(dif) { return (dif > 0 ? 'Sobrante ' : 'Faltante ') + rd(Math.abs(dif)); }
   function pintarDetalle(a) {
     var d = document.getElementById('bcaqDet'); if (!d) return;
     var tot = a.total || 0, pc = function (v) { return tot > 0 ? Math.max(0, v / tot * 100) : 0; };
-    var cuad = a.billetes_cuadran ? '<span class="bcaq-pill bcaq-ok">Billetes cuadran</span>' : '<span class="bcaq-pill bcaq-mal">Billetes: ' + rd(a.billetes_total) + '</span>';
+    var dif = Number(a.cuadre_diferencia || 0);
+    var cuad = Math.abs(dif) < 0.01 ? '<span class="bcaq-pill bcaq-ok">Cuadra</span>' : '<span class="bcaq-pill ' + (dif > 0 ? 'bcaq-am' : 'bcaq-mal') + '">' + sobFal(dif) + '</span>';
     var h = '<div class="bcaq-cab"><button type="button" class="bcaq-btn bcaq-volver" id="bcaqVolver" aria-label="Volver a la lista"><i class="ti ti-arrow-left"></i></button>' +
       '<h2>Arqueo ' + esc(a.codarqueo) + ' · ' + esc(a.tienda) + '<small>' + esc(fechaLarga(a.fecha)) + (a.hora ? ' · cerrado a las ' + esc(hora12(a.hora)) : '') + (a.cajera ? ' · Cajera: ' + esc(titulo(a.cajera)) : '') + '</small></h2>' +
       cuad + '<button type="button" class="bcaq-btn pri" id="bcaqImp"><i class="ti ti-printer"></i>Imprimir</button></div>';
     h += '<div class="bcaq-kpis"><div class="bcaq-kpi"><small>Total recibido</small><b>' + rd(a.total, 0) + '</b></div>' +
       '<div class="bcaq-kpi"><small>Efectivo</small><b>' + rd(a.efectivo, 0) + '</b></div>' +
       '<div class="bcaq-kpi"><small>Transferencias</small><b>' + rd(a.transferencia, 0) + '</b></div>' +
-      '<div class="bcaq-kpi dep"><small>Para depositar</small><b>' + rd(a.deposito, 0) + '</b></div></div>';
+      '<div class="bcaq-kpi dep"><small>Efectivo a depositar</small><b>' + rd(a.deposito, 0) + '</b></div></div>';
     h += '<div class="bcaq-grid">';
     // Cómo se cobró
     h += '<div class="bcaq-card"><h4>Cómo se cobró</h4><div class="bcaq-barra"><div style="width:' + pc(a.efectivo) + '%;background:#16a34a"></div><div style="width:' + pc(a.transferencia) + '%;background:#0891b2"></div><div style="width:' + pc(a.tarjeta + a.cheques) + '%;background:#7c3aed"></div><div style="width:' + pc(a.promocion) + '%;background:#f59e0b"></div></div>' +
-      fila('ti-cash', '#16a34a', 'Efectivo', a.efectivo) + fila('ti-building-bank', '#0891b2', 'Transferencias', a.transferencia) +
+      fila('ti-cash', '#16a34a', 'Efectivo', a.efectivo) + fila('ti-building-bank', '#0891b2', 'Transferencias <small style="color:#94a3b8">(ya en el banco)</small>', a.transferencia) +
       fila('ti-credit-card', '#7c3aed', 'Tarjeta', a.tarjeta) + fila('ti-file-dollar', '', 'Cheques', a.cheques) +
       fila('ti-device-mobile-down', '#b45309', 'Equipo recibido / promoción <small style="color:#94a3b8">(no se deposita)</small>', a.promocion) +
       (a.fondo ? fila('ti-coins', '', 'Fondo de caja', a.fondo) : '') +
@@ -156,12 +159,11 @@
     // Ventas
     h += '<div class="bcaq-card"><h4>Ventas del día</h4>' + fila('ti-receipt', '', 'Facturas de contado', a.contado_fac, { siempre: true }) + fila('ti-receipt-2', '', 'Facturas a crédito', a.credito_fac, { siempre: true }) + fila('', '', 'Total vendido', a.total_venta, { tot: true, siempre: true }) + '</div>';
     // Cuadre
-    var dif = Number(a.cuadre_diferencia || 0);
-    h += '<div class="bcaq-card"><h4>De dónde sale el dinero ' + (Math.abs(dif) < 0.01 ? '<span class="bcaq-pill bcaq-ok" style="text-transform:none;letter-spacing:0">Cuadra</span>' : '<span class="bcaq-pill bcaq-am" style="text-transform:none;letter-spacing:0">Diferencia ' + rd(dif) + '</span>') + '</h4>' +
+    h += '<div class="bcaq-card"><h4>De dónde sale el dinero ' + (Math.abs(dif) < 0.01 ? '<span class="bcaq-pill bcaq-ok" style="text-transform:none;letter-spacing:0">Cuadra</span>' : '<span class="bcaq-pill ' + (dif > 0 ? 'bcaq-am' : 'bcaq-mal') + '" style="text-transform:none;letter-spacing:0">' + sobFal(dif) + '</span>') + '</h4>' +
       fila('ti-receipt', '', 'Facturas de contado', a.contado_fac, { siempre: true }) + fila('ti-coin', '', '+ Cobros de cuentas', a.cobros, { siempre: true }) + fila('ti-arrow-back-up', '', '− Devoluciones', a.devoluciones, { siempre: true }) +
       fila('', '', '= Total recibido', a.total, { tot: true, siempre: true }) + '</div>';
     // Billetes
-    h += '<div class="bcaq-card ancha"><h4>Conteo de billetes · ' + rd(a.billetes_total, 0) + ' ' + (a.billetes_cuadran ? '<span class="bcaq-pill bcaq-ok" style="text-transform:none;letter-spacing:0">Igual al efectivo</span>' : '<span class="bcaq-pill bcaq-mal" style="text-transform:none;letter-spacing:0">Diferencia ' + rd(a.billetes_total - a.efectivo) + '</span>') + '</h4>';
+    h += '<div class="bcaq-card ancha"><h4>Conteo de billetes · ' + rd(a.billetes_total, 0) + ' ' + (a.billetes_cuadran ? '<span class="bcaq-pill bcaq-ok" style="text-transform:none;letter-spacing:0">Igual a lo que esperaba el sistema</span>' : '<span class="bcaq-pill bcaq-am" style="text-transform:none;letter-spacing:0">El sistema esperaba ' + rd(a.efectivo_sistema) + '</span>') + '</h4>';
     if ((a.billetes || []).length) { h += '<div class="bcaq-bil">'; a.billetes.forEach(function (b) { h += '<div>' + num(b.den, 0) + ' × ' + b.cant + '<b>' + num(b.den * b.cant, 0) + '</b></div>'; }); h += '</div>'; }
     else h += '<div class="bcaq-nota">No se registró conteo de billetes.</div>';
     if (a.observacion) h += '<div class="bcaq-nota"><i class="ti ti-note"></i>' + esc(a.observacion) + '</div>';
@@ -184,13 +186,13 @@
       esc(a.tienda.toUpperCase()) + ' · ' + esc(fechaLarga(a.fecha)) + (a.hora ? ' · ' + esc(hora12(a.hora)) : '') + (a.cajera ? '<br>Cajera: ' + esc(a.cajera) : '') + '</div><div class="hr"></div>' +
       '<div class="s">1. DINERO RECIBIDO</div>' + r('Efectivo', num(a.efectivo)) + r('Transferencias', num(a.transferencia)) + r('Tarjeta', num(a.tarjeta)) + r('Cheques', num(a.cheques)) + r('Equipo recibido / promo', num(a.promocion)) +
       (a.fondo ? r('Fondo de caja', num(a.fondo)) : '') + r('TOTAL RECIBIDO', num(a.total), 'b') + '<div class="hr"></div>' +
-      r('PARA DEPOSITAR', num(a.deposito), 'dep') + '<div class="hr"></div>' +
+      r('EFECTIVO A DEPOSITAR', num(a.deposito), 'dep') + '<div class="hr"></div>' +
       '<div class="s">2. TRANSFERENCIAS POR BANCO</div>' + BANCOS.map(function (b) { return r(esc(b), '—'); }).join('') + '<div class="m">Total en Info Plus: ' + num(a.transferencia) + '</div><div class="hr"></div>' +
       '<div class="s">3. VENTAS DEL DÍA</div>' + r('Contado', num(a.contado_fac)) + r('Crédito', num(a.credito_fac)) + r('TOTAL VENDIDO', num(a.total_venta), 'b') + '<div class="hr"></div>' +
       '<div class="s">4. CUADRE</div>' + r('Contado', num(a.contado_fac)) + r('+ Cobros de cuentas', num(a.cobros)) + r('- Devoluciones', num(a.devoluciones)) + r('= RECIBIDO', num(a.total), 'b') +
-      (Math.abs(Number(a.cuadre_diferencia || 0)) >= 0.01 ? r('Diferencia', num(a.cuadre_diferencia)) : '') + '<div class="hr"></div>' +
-      '<div class="s">5. BILLETES ' + (a.billetes_cuadran ? '(= EFECTIVO OK)' : '(NO CUADRA)') + '</div>' +
-      (a.billetes || []).map(function (b) { return r(num(b.den, 0) + ' x ' + b.cant, num(b.den * b.cant, 0)); }).join('') + r('Total contado', num(a.billetes_total), 'b') +
+      (Math.abs(Number(a.cuadre_diferencia || 0)) >= 0.01 ? r(Number(a.cuadre_diferencia) > 0 ? 'SOBRANTE' : 'FALTANTE', num(Math.abs(a.cuadre_diferencia)), 'b') : '') + '<div class="hr"></div>' +
+      '<div class="s">5. BILLETES CONTADOS</div>' +
+      (a.billetes || []).map(function (b) { return r(num(b.den, 0) + ' x ' + b.cant, num(b.den * b.cant, 0)); }).join('') + r('Total contado', num(a.billetes_total), 'b') + (a.billetes_cuadran ? '' : r('Sistema esperaba', num(a.efectivo_sistema))) +
       '<div class="hr"></div><div class="c" style="margin-top:6mm">Firma cajera ______________________</div>' +
       '<script>window.onload=function(){setTimeout(function(){window.print()},250)}<\/script></body></html>';
     return h;

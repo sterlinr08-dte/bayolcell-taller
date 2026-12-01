@@ -171,7 +171,8 @@ listas y sincronización.
   - **Ventas:** `fcon` contado (105,200), `fcre` crédito (6,950), `ingreso` cobros (24,900) y `dsv` devoluciones (20,000). También `permuta` = 20,000, sin saber qué es.
   - **Cajera:** `codempleado` (877 Yeilin, 1192 Yosmeiry).
   - **Billetes contados:** `detallearqueo2`, denominación × cantidad. Suma 73,650, igual al efectivo.
-  - **Para depositar** (102,600) = total − promoción.
+  - ~~Para depositar = total − promoción~~ **CORREGIDO 30-nov (capturas del dueño de Info Plus):** efectivo real = billetes contados; `venta` = efectivo que esperaba el sistema; «Efectivo a depositar» = efectivo − fondo (Info Plus «Disp. Depositado», sin transferencias); total − (fcon + ingreso − dsv) = **Sobrante/Faltante** (AN96: Sobrante 10).
+  - **Auditoría del PR #403 hecha (30-nov, «audítala y verifícala bien»):** 14 casos de pago y 3 arqueos reales OK; 10 arreglos de la revisión de código (consultas cruzadas, pagos que se borraban, botón Facturar apagado tras cada cambio, Esc/Alt en campos, inputs 48 px, safe area). Edge `infoplus-arqueo` v2, `infoplus-factura-preparar` v5; sondeo apagado (410). Bitácora `2026-11-30-2131-claude-auditoria-pr403.md`. Sin publicar.
   - **Probable, no confirmado:** «Promoción/Fid» = forma 7, equipo recibido (CO00100254 lleva 7:7,500 y sale en «Facturas de Fide»).
   - Las transferencias vienen **sin banco**.
   - Se le mostraron 2 maquetas: A, pantalla de arqueo en el taller; B, ticket ordenado de 80 mm (`img/2026-11-30-arqueo-maqueta.png`). **El dueño eligió A y B.** Ya están hechas: Edge `infoplus-arqueo` v1 y `taller-arqueo.js` (botón «Arqueo» en Mi Trabajo, impresión de 80 mm), en el PR #403, sin publicar. Bitácora 2026-11-30-2121.
