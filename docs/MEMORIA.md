@@ -174,7 +174,7 @@ listas y sincronización.
   - **Para depositar** (102,600) = total − promoción.
   - **Probable, no confirmado:** «Promoción/Fid» = forma 7, equipo recibido (CO00100254 lleva 7:7,500 y sale en «Facturas de Fide»).
   - Las transferencias vienen **sin banco**.
-  - Se le mostraron 2 maquetas: A, pantalla de arqueo en el taller; B, ticket ordenado de 80 mm (`img/2026-11-30-arqueo-maqueta.png`).
+  - Se le mostraron 2 maquetas: A, pantalla de arqueo en el taller; B, ticket ordenado de 80 mm (`img/2026-11-30-arqueo-maqueta.png`). **El dueño eligió A y B.** Ya están hechas: Edge `infoplus-arqueo` v1 y `taller-arqueo.js` (botón «Arqueo» en Mi Trabajo, impresión de 80 mm), en el PR #403, sin publicar. Bitácora 2026-11-30-2121.
 - **API de Info Plus, mapa completo (30-nov-2026, Excel de Dagoberto):** unas 55 rutas GET probadas en solo lectura (bitácora 30-nov, «infoplus-api-mapa»). Con datos: contabilidad, Factura, vendedor (45), cxp, cxc, banco, inventario y catálogos. Vacías: nómina, compras, pagos, activos. Error: RecepcionCompra, y la ruta GET `prefactura` de esta documentación (formato de fecha). **Ojo: la prefactura ya funciona en el taller** con las Edge `infoplus-prefactura-crear` (v16), `infoplus-prefactura-read` y `infoplus-prefactura-ver`; el error es solo de esa ruta de consulta nueva. **La contabilidad no tiene gastos operativos ni centro de costo:** los gastos del equilibrio se cargan a mano. **MontoComision = 0.** El Excel trae la clave en las direcciones: no reenviarlo. Función `infoplus-sondeo-temporal` desactivada (410), se puede borrar.
 - **eSIM para técnicos (PUBLICADO 26-nov-2026, PR #362, `taller-esim.js?v=20261126-esim2`):**
   - Fila «eSIM» en el **Panel de reparación**.
