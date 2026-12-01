@@ -175,6 +175,7 @@ listas y sincronización.
   - **Auditoría del PR #403 hecha (30-nov, «audítala y verifícala bien»):** 14 casos de pago y 3 arqueos reales OK; 10 arreglos de la revisión de código (consultas cruzadas, pagos que se borraban, botón Facturar apagado tras cada cambio, Esc/Alt en campos, inputs 48 px, safe area). Edge `infoplus-arqueo` v2, `infoplus-factura-preparar` v5; sondeo apagado (410). Bitácora `2026-11-30-2131-claude-auditoria-pr403.md`. Sin publicar.
   - **Lista de arqueos agrupada por fecha (30-nov, dueño: «organiza mejor la pantalla lateral izquierdo por fecha»):** cabecera Hoy/Ayer/día con total del día; Santiago → Navarrete → Moca con punto de color. `taller-arqueo.js?v=20261201-arq3`.
   - **Cuadro derecho del arqueo con pestañas (30-nov, el dueño eligió «B · Pestañas como Info Plus»):** Dinero · Ventas y cuadre · Billetes; sin datos repetidos; tarjeta de bancos vacía quitada. `arq4`.
+  - **PUBLICADO 30-nov-2026 (dueño: «Publícalo»):** PR #403 en `main` (`bf27d82`), en vivo caja5 + arq4. Sigue en prueba: no factura ni gasta NCF.
   - **Probable, no confirmado:** «Promoción/Fid» = forma 7, equipo recibido (CO00100254 lleva 7:7,500 y sale en «Facturas de Fide»).
   - Las transferencias vienen **sin banco**.
   - Se le mostraron 2 maquetas: A, pantalla de arqueo en el taller; B, ticket ordenado de 80 mm (`img/2026-11-30-arqueo-maqueta.png`). **El dueño eligió A y B.** Ya están hechas: Edge `infoplus-arqueo` v1 y `taller-arqueo.js` (botón «Arqueo» en Mi Trabajo, impresión de 80 mm), en el PR #403, sin publicar. Bitácora 2026-11-30-2121.
