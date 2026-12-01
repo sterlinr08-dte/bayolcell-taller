@@ -17,6 +17,10 @@
   function num(n, dec) { return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: dec === 0 ? 0 : 2, maximumFractionDigits: dec === 0 ? 0 : 2 }); }
   function rd(n, dec) { return 'RD$ ' + num(n, dec); }
   function titulo(s) { return String(s || '').toLowerCase().replace(/(^|\s)(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }); }
+  var COLOR_TIENDA = { '1': '#2563eb', '7': '#16a34a', '4': '#d97706' };
+  function hoyRD() { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santo_Domingo' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+  function sumarDias(f, n) { var d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function diaLargo(f) { var p = String(f || '').split('-'); if (p.length !== 3) return f; var d = new Date(f + 'T12:00:00Z'); var ds = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d.getUTCDay()]; var m = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']; return ds + ' ' + Number(p[2]) + ' ' + m[Number(p[1]) - 1]; }
   function fechaLarga(f) { var p = String(f || '').split('-'); var m = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']; return p.length === 3 ? Number(p[2]) + '-' + m[Number(p[1]) - 1] + '-' + p[0] : f; }
   function hora12(h) { var p = String(h || '').split(':'); if (p.length < 2) return h; var H = Number(p[0]); return ((H % 12) || 12) + ':' + p[1] + (H < 12 ? ' a. m.' : ' p. m.'); }
   function cli() { return window.supabaseClient || (typeof supabaseClient !== 'undefined' ? supabaseClient : null); }
@@ -46,6 +50,9 @@
       '@media (min-width:1024px){.bcaq-main{grid-template-columns:300px minmax(0,1fr)}}',
       '.bcaq-lado{overflow:auto;border-right:1px solid rgba(15,23,42,.08);background:#fff;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}',
       '.bcaq-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}',
+      '.bcaq-dia{margin-bottom:10px}.bcaq-dia-cab{position:sticky;top:-12px;z-index:1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:10px 10px 6px;background:#fff;border-bottom:1px solid rgba(15,23,42,.08);margin-bottom:4px}',
+      '.bcaq-dia-cab b{font-size:13px;font-weight:700;color:#0f172a}.bcaq-dia-cab b::first-letter{text-transform:uppercase}.bcaq-dia-cab span{font-size:13px;font-weight:600;color:#64748b;font-variant-numeric:tabular-nums}',
+      '.bcaq-pt{width:10px;height:10px;border-radius:50%;flex:none}',
       '.bcaq-chip{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid rgba(15,23,42,.12);background:#fff;font-size:14px;font-weight:600;color:#475569;cursor:pointer}',
       '.bcaq-chip[aria-pressed="true"]{background:#0f172a;color:#fff;border-color:#0f172a}',
       '.bcaq-it{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 10px;border:0;border-radius:14px;background:transparent;text-align:left;cursor:pointer;color:inherit;font:inherit}',
@@ -109,8 +116,19 @@
     h += '</div>';
     var items = EST.lista.filter(function (x) { return !EST.tienda || x.codtienda === EST.tienda; });
     if (!items.length) h += '<div class="bcaq-vacio">No hay arqueos en los últimos 14 días.</div>';
-    items.forEach(function (x) {
-      h += '<button type="button" class="bcaq-it" data-c="' + esc(x.codarqueo) + '" aria-current="' + (EST.sel === x.codarqueo) + '"><div class="t"><b>' + esc(x.tienda) + ' · ' + esc(fechaLarga(x.fecha)) + '</b><span>' + esc(x.codarqueo) + '</span></div><span class="m">' + rd(x.total, 0) + '</span></button>';
+    // 30-nov-2026 (dueño: «organiza mejor la pantalla lateral izquierda por fecha»): un grupo por día, con el total del día.
+    var dias = [], porDia = {};
+    items.forEach(function (x) { if (!porDia[x.fecha]) { porDia[x.fecha] = []; dias.push(x.fecha); } porDia[x.fecha].push(x); });
+    dias.sort().reverse();
+    var hoy = hoyRD(), ayer = sumarDias(hoy, -1), ORDEN = { '1': 1, '7': 2, '4': 3 };
+    dias.forEach(function (f) {
+      var g = porDia[f].sort(function (a, b) { return (ORDEN[a.codtienda] || 9) - (ORDEN[b.codtienda] || 9); });
+      var tot = g.reduce(function (s2, x) { return s2 + (Number(x.total) || 0); }, 0);
+      h += '<section class="bcaq-dia" aria-label="' + esc(diaLargo(f)) + '"><div class="bcaq-dia-cab"><b>' + (f === hoy ? 'Hoy · ' : f === ayer ? 'Ayer · ' : '') + esc(diaLargo(f)) + '</b><span>' + rd(tot, 0) + '</span></div>';
+      g.forEach(function (x) {
+        h += '<button type="button" class="bcaq-it" data-c="' + esc(x.codarqueo) + '" aria-current="' + (EST.sel === x.codarqueo) + '"><i class="bcaq-pt" style="background:' + (COLOR_TIENDA[x.codtienda] || '#94a3b8') + '"></i><div class="t"><b>' + esc(x.tienda) + '</b><span>' + esc(x.codarqueo) + '</span></div><span class="m">' + rd(x.total, 0) + '</span></button>';
+      });
+      h += '</section>';
     });
     l.innerHTML = h;
     Array.prototype.forEach.call(l.querySelectorAll('.bcaq-chip'), function (b) { b.onclick = function () { EST.tienda = b.getAttribute('data-t'); pintarLista(); }; });
