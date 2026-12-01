@@ -75,6 +75,12 @@
       '.bcaq-f.tot{border-top:2px solid #0f172a;margin-top:2px;font-weight:800}',
       '.bcaq-barra{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:4px 0 10px;background:#f1f5f9}.bcaq-barra div{height:100%}',
       '.bcaq-bil{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.bcaq-bil div{background:#f8fafc;border-radius:12px;padding:8px 10px;font-size:13px;color:#475569;font-variant-numeric:tabular-nums}.bcaq-bil b{display:block;color:#0f172a;font-size:15px}',
+      '.bcaq-tabs{display:flex;gap:4px;padding:4px;background:rgba(15,23,42,.05);border-radius:14px;margin-bottom:12px;overflow-x:auto}',
+      '.bcaq-tabs button{flex:1;min-height:44px;border:0;border-radius:11px;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:14px;font-weight:600;color:#475569;cursor:pointer;white-space:nowrap;padding:0 12px}',
+      '.bcaq-tabs button[aria-selected="true"]{background:#fff;color:#0f172a;box-shadow:0 2px 8px rgba(15,23,42,.12)}',
+      '.bcaq-sep{margin-top:18px!important}',
+      '.bcaq-res{margin-top:12px;border-radius:14px;padding:12px 14px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}.bcaq-res.ok{background:#dcfce7;color:#166534}.bcaq-res.am{background:#fef3c7;color:#92400e}.bcaq-res.mal{background:#fee2e2;color:#991b1b}',
+      '.bcaq-res.dep{background:#0f172a;color:#fff;justify-content:space-between}.bcaq-res.dep b{font-size:20px;font-variant-numeric:tabular-nums}',
       '.bcaq-nota{font-size:12px;color:#64748b;margin-top:6px;display:flex;gap:6px;align-items:center}',
       '.bcaq-banco{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px dashed rgba(15,23,42,.12);font-size:14px;color:#94a3b8}',
       '.bcaq-vacio{text-align:center;color:#64748b;font-size:14px;padding:40px 12px}.bcaq-vacio i{display:block;font-size:42px;color:#cbd5e1;margin-bottom:6px}',
@@ -162,33 +168,45 @@
       '<div class="bcaq-kpi"><small>Efectivo</small><b>' + rd(a.efectivo, 0) + '</b></div>' +
       '<div class="bcaq-kpi"><small>Transferencias</small><b>' + rd(a.transferencia, 0) + '</b></div>' +
       '<div class="bcaq-kpi dep"><small>Efectivo a depositar</small><b>' + rd(a.deposito, 0) + '</b></div></div>';
-    h += '<div class="bcaq-grid">';
-    // Cómo se cobró
-    h += '<div class="bcaq-card"><h4>Cómo se cobró</h4><div class="bcaq-barra"><div style="width:' + pc(a.efectivo) + '%;background:#16a34a"></div><div style="width:' + pc(a.transferencia) + '%;background:#0891b2"></div><div style="width:' + pc(a.tarjeta + a.cheques) + '%;background:#7c3aed"></div><div style="width:' + pc(a.promocion) + '%;background:#f59e0b"></div></div>' +
-      fila('ti-cash', '#16a34a', 'Efectivo', a.efectivo) + fila('ti-building-bank', '#0891b2', 'Transferencias <small style="color:#94a3b8">(ya en el banco)</small>', a.transferencia) +
-      fila('ti-credit-card', '#7c3aed', 'Tarjeta', a.tarjeta) + fila('ti-file-dollar', '', 'Cheques', a.cheques) +
-      fila('ti-device-mobile-down', '#b45309', 'Equipo recibido / promoción <small style="color:#94a3b8">(no se deposita)</small>', a.promocion) +
-      (a.fondo ? fila('ti-coins', '', 'Fondo de caja', a.fondo) : '') +
-      fila('', '', 'Total recibido', a.total, { tot: true, siempre: true }) + '</div>';
-    // Transferencias por banco
-    h += '<div class="bcaq-card"><h4>Transferencias por banco</h4>';
-    BANCOS.forEach(function (b) { h += '<div class="bcaq-banco"><span><i class="ti ti-building-bank"></i> ' + esc(b) + '</span><span>—</span></div>'; });
-    h += '<div class="bcaq-nota"><i class="ti ti-info-circle"></i>Info Plus solo da el total (' + rd(a.transferencia) + '). El detalle por banco saldrá de las facturas hechas desde el taller.</div></div>';
-    // Ventas
-    h += '<div class="bcaq-card"><h4>Ventas del día</h4>' + fila('ti-receipt', '', 'Facturas de contado', a.contado_fac, { siempre: true }) + fila('ti-receipt-2', '', 'Facturas a crédito', a.credito_fac, { siempre: true }) + fila('', '', 'Total vendido', a.total_venta, { tot: true, siempre: true }) + '</div>';
-    // Cuadre
-    h += '<div class="bcaq-card"><h4>De dónde sale el dinero ' + (Math.abs(dif) < 0.01 ? '<span class="bcaq-pill bcaq-ok" style="text-transform:none;letter-spacing:0">Cuadra</span>' : '<span class="bcaq-pill ' + (dif > 0 ? 'bcaq-am' : 'bcaq-mal') + '" style="text-transform:none;letter-spacing:0">' + sobFal(dif) + '</span>') + '</h4>' +
-      fila('ti-receipt', '', 'Facturas de contado', a.contado_fac, { siempre: true }) + fila('ti-coin', '', '+ Cobros de cuentas', a.cobros, { siempre: true }) + fila('ti-arrow-back-up', '', '− Devoluciones', a.devoluciones, { siempre: true }) +
-      fila('', '', '= Total recibido', a.total, { tot: true, siempre: true }) + '</div>';
-    // Billetes
-    h += '<div class="bcaq-card ancha"><h4>Conteo de billetes · ' + rd(a.billetes_total, 0) + ' ' + (a.billetes_cuadran ? '<span class="bcaq-pill bcaq-ok" style="text-transform:none;letter-spacing:0">Igual a lo que esperaba el sistema</span>' : '<span class="bcaq-pill bcaq-am" style="text-transform:none;letter-spacing:0">El sistema esperaba ' + rd(a.efectivo_sistema) + '</span>') + '</h4>';
-    if ((a.billetes || []).length) { h += '<div class="bcaq-bil">'; a.billetes.forEach(function (b) { h += '<div>' + num(b.den, 0) + ' × ' + b.cant + '<b>' + num(b.den * b.cant, 0) + '</b></div>'; }); h += '</div>'; }
-    else h += '<div class="bcaq-nota">No se registró conteo de billetes.</div>';
+    // 30-nov-2026 (dueño eligió «B · Pestañas como Info Plus»): Dinero · Ventas · Billetes, sin repetir datos.
+    var tabs = [['dinero', 'ti-cash', 'Dinero'], ['ventas', 'ti-receipt', 'Ventas y cuadre'], ['billetes', 'ti-coins', 'Billetes']];
+    if (!EST.tab) EST.tab = 'dinero';
+    h += '<div class="bcaq-tabs" role="tablist" aria-label="Partes del arqueo">';
+    tabs.forEach(function (t) { h += '<button type="button" role="tab" id="bcaqTab-' + t[0] + '" aria-controls="bcaqPan" aria-selected="' + (EST.tab === t[0]) + '" data-tab="' + t[0] + '"><i class="ti ' + t[1] + '"></i>' + t[2] + '</button>'; });
+    h += '</div><div class="bcaq-card bcaq-pan" id="bcaqPan" role="tabpanel" aria-labelledby="bcaqTab-' + EST.tab + '">';
+    if (EST.tab === 'dinero') {
+      h += '<h4>Cómo se cobró</h4><div class="bcaq-barra"><div style="width:' + pc(a.efectivo) + '%;background:#16a34a"></div><div style="width:' + pc(a.transferencia) + '%;background:#0891b2"></div><div style="width:' + pc(a.tarjeta + a.cheques) + '%;background:#7c3aed"></div><div style="width:' + pc(a.promocion) + '%;background:#f59e0b"></div></div>' +
+        fila('ti-cash', '#16a34a', 'Efectivo <small style="color:#94a3b8">(contado en billetes)</small>', a.efectivo) +
+        fila('ti-building-bank', '#0891b2', 'Transferencias <small style="color:#94a3b8">(ya en el banco)</small>', a.transferencia) +
+        fila('ti-credit-card', '#7c3aed', 'Tarjeta', a.tarjeta) + fila('ti-file-dollar', '', 'Cheques', a.cheques) +
+        fila('ti-device-mobile-down', '#b45309', 'Equipo recibido / promoción <small style="color:#94a3b8">(no se deposita)</small>', a.promocion) +
+        (a.fondo ? fila('ti-coins', '', 'Fondo de caja', a.fondo) : '') +
+        fila('', '', 'Total recibido', a.total, { tot: true, siempre: true });
+      if (a.transferencia > 0) h += '<div class="bcaq-nota"><i class="ti ti-info-circle"></i>Info Plus solo da el total de transferencias. El detalle por banco saldrá de las facturas hechas desde el taller.</div>';
+    } else if (EST.tab === 'ventas') {
+      var debia = (Number(a.contado_fac) || 0) + (Number(a.cobros) || 0) - (Number(a.devoluciones) || 0);
+      h += '<h4>Ventas del día</h4>' + fila('ti-receipt', '', 'Facturas de contado', a.contado_fac, { siempre: true }) +
+        fila('ti-receipt-2', '', 'Facturas a crédito <small style="color:#94a3b8">(no entra a caja)</small>', a.credito_fac, { siempre: true }) +
+        fila('', '', 'Total vendido', a.total_venta, { tot: true, siempre: true }) +
+        '<h4 class="bcaq-sep">Cuadre de caja</h4>' +
+        fila('ti-coin', '', '+ Cobros de cuentas', a.cobros, { siempre: true }) + fila('ti-arrow-back-up', '', '− Devoluciones', a.devoluciones, { siempre: true }) +
+        fila('', '', '= Debía entrar <small style="color:#94a3b8;font-weight:500">(contado + cobros − devoluciones)</small>', debia, { tot: true, siempre: true }) + fila('ti-cash-register', '', 'Entró (total recibido)', a.total, { siempre: true }) +
+        '<div class="bcaq-res ' + (Math.abs(dif) < 0.01 ? 'ok' : dif > 0 ? 'am' : 'mal') + '">' + (Math.abs(dif) < 0.01 ? '<i class="ti ti-circle-check"></i>Cuadra' : '<i class="ti ti-alert-triangle"></i>' + sobFal(dif)) + '</div>';
+    } else {
+      h += '<h4>Billetes contados</h4>';
+      if ((a.billetes || []).length) { h += '<div class="bcaq-bil">'; a.billetes.forEach(function (b) { h += '<div>' + num(b.den, 0) + ' × ' + b.cant + '<b>' + num(b.den * b.cant, 0) + '</b></div>'; }); h += '</div>'; }
+      else h += '<div class="bcaq-nota">No se registró conteo de billetes.</div>';
+      h += fila('', '', 'Total contado', a.billetes_total, { tot: true, siempre: true }) +
+        fila('ti-device-desktop', '', 'El sistema esperaba', a.efectivo_sistema, { siempre: true }) +
+        (a.fondo ? fila('ti-coins', '', '− Fondo de caja (se queda)', a.fondo) : '') +
+        '<div class="bcaq-res dep"><span>Efectivo a depositar</span><b>' + rd(a.deposito, 0) + '</b></div>';
+    }
     if (a.observacion) h += '<div class="bcaq-nota"><i class="ti ti-note"></i>' + esc(a.observacion) + '</div>';
-    h += '</div></div>';
+    h += '</div>';
     d.innerHTML = h; d.scrollTop = 0;
     var v = document.getElementById('bcaqVolver'); if (v) v.onclick = function () { var m = document.getElementById('bcaqMain'); if (m) m.classList.remove('ver'); };
     document.getElementById('bcaqImp').onclick = function () { imprimir(a); };
+    Array.prototype.forEach.call(d.querySelectorAll('.bcaq-tabs button'), function (b) { b.onclick = function () { EST.tab = b.getAttribute('data-tab'); var y = d.scrollTop; pintarDetalle(a); d.scrollTop = y; }; });
   }
 
   // ---- Ticket ordenado de 80 mm ----
