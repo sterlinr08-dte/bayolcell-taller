@@ -6,7 +6,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // expreso del dueño, porque cada factura gasta un NCF real.
 //
 // Reglas:
-// - Permiso «ventas_facturar» (Facturar prefacturas, cajera; dueño 1-dic-2026) o administrador, revisado aquí en el servidor con la sesión de quien llama.
+// - Permiso «ventas_facturar» (Facturar prefacturas, cajera; dueño 30-nov-2026) o administrador, revisado aquí en el servidor con la sesión de quien llama.
 // - Los artículos, precios, cantidades, vendedor y tienda salen de Info Plus, nunca del navegador.
 //   Del navegador solo llegan: número de prefactura, forma de pago e IMEI escaneados.
 // - Etapa 1: solo Navarrete (localidad 7), solo de contado, sin RNC (consumidor final; Info Plus pone el NCF).

@@ -1,6 +1,6 @@
-/* taller-caja-factura.js · 30-nov / 1-dic-2026
+/* taller-caja-factura.js · 30-nov-2026
    Botón «Facturar» de la cajera (opción A del dueño: «la cajera cobra lo que ya está»), Navarrete primero.
-   Estilo elegido por el dueño (1-dic-2026): «A · Hoja de vidrio» (DESIGN.md: vidrio, píldoras de estado, naranja Bayol).
+   Estilo elegido por el dueño (30-nov-2026): «A · Hoja de vidrio» (DESIGN.md: vidrio, píldoras de estado, naranja Bayol).
    VERSIÓN DE PRUEBA: arma la factura con la función del servidor infoplus-factura-preparar y la muestra,
    pero NO la envía a Info Plus ni gasta NCF. La factura real se activará con el OK del dueño.
    Pasos: 1) número de prefactura  2) se lee de Info Plus  3) IMEI de cada equipo  4) forma de pago  5) vista previa.

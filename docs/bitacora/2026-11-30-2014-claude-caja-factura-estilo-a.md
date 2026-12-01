@@ -1,4 +1,4 @@
-# 2026-12-01 00:30 — Pantalla «Facturar»: estilo A y permiso solo para cajeras (sin publicar)
+# 2026-11-30 20:14 — Pantalla «Facturar»: estilo A y permiso solo para cajeras (sin publicar)
 
 Sigue a la entrada 2026-11-30-1935.
 
