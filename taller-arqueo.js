@@ -90,6 +90,8 @@
       '.bcaq-rep input#bcaqNota{text-align:left;width:220px}',
       '.bcaq-rep input:focus{outline:0;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.18)}',
       '.bcaq-cerrar{width:100%;min-height:54px;margin-top:14px;border:0;border-radius:16px;background:#0f172a;color:#fff;font:inherit;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}.bcaq-cerrar:disabled{opacity:.4;cursor:not-allowed}',
+      '.bcaq-conf{margin-top:14px;border:2px solid #0f172a;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;font-size:15px;background:#fff}',
+      '.bcaq-conf-bt{display:grid;grid-template-columns:1fr 2fr;gap:8px}.bcaq-conf-bt .bcaq-btn{min-height:54px;justify-content:center}',
       '.bcaq-res{margin-top:12px;border-radius:14px;padding:12px 14px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}.bcaq-res.ok{background:#dcfce7;color:#166534}.bcaq-res.am{background:#fef3c7;color:#92400e}.bcaq-res.mal{background:#fee2e2;color:#991b1b}',
       '.bcaq-res.dep{background:#0f172a;color:#fff;justify-content:space-between}.bcaq-res.dep b{font-size:20px;font-variant-numeric:tabular-nums}',
       '.bcaq-nota{font-size:12px;color:#64748b;margin-top:6px;display:flex;gap:6px;align-items:center}',
@@ -275,14 +277,29 @@
     });
     if (nota) nota.addEventListener('input', function () { EST.rep.nota = nota.value; });
     revisar();
+    // Cerrar es permanente: primero se muestra un resumen y se pide confirmar.
     if (bt) bt.onclick = function () {
+      var rep = Object.keys(EST.rep.m).filter(function (k) { return Number(EST.rep.m[k]) > 0; });
+      var cts = (EST.x && EST.x.cuentas) || [];
+      var lista = rep.length ? rep.map(function (k) { var c = cts.filter(function (z) { return z.id === k; })[0]; return esc(c ? c.etiqueta : k) + ': <b>' + num(EST.rep.m[k]) + '</b>'; }).join('<br>') : 'Sin transferencias';
+      var caja = document.createElement('div'); caja.className = 'bcaq-conf'; caja.setAttribute('role', 'alertdialog'); caja.setAttribute('aria-label', 'Confirmar cierre');
+      caja.innerHTML = '<b>¿Cerrar el cuadre ' + esc(a.codarqueo) + ' · ' + esc(a.tienda) + ' · ' + esc(fechaLarga(a.fecha)) + '?</b>' +
+        '<div>Efectivo a depositar: <b>' + rd(a.deposito) + '</b></div><div>' + lista + '</div>' +
+        '<div class="bcaq-nota" style="margin:0"><i class="ti ti-alert-triangle"></i>Después de cerrar no se puede cambiar.</div>' +
+        '<div class="bcaq-conf-bt"><button type="button" class="bcaq-btn" id="bcaqConfNo">Volver</button><button type="button" class="bcaq-cerrar" id="bcaqConfSi" style="margin:0"><i class="ti ti-lock"></i>Sí, cerrar</button></div>';
+      bt.style.display = 'none'; bt.parentNode.insertBefore(caja, bt.nextSibling);
+      document.getElementById('bcaqConfNo').onclick = function () { caja.remove(); bt.style.display = ''; bt.focus(); };
+      document.getElementById('bcaqConfSi').onclick = function () { caja.remove(); bt.style.display = ''; cerrarYa(); };
+      setTimeout(function () { var b2 = document.getElementById('bcaqConfSi'); if (b2) b2.focus(); }, 30);
+    };
+    function cerrarYa() {
       bt.disabled = true; bt.innerHTML = '<span class="bcaq-spin"></span>Cerrando…';
       var reparto = Object.keys(EST.rep.m).filter(function (k) { return Number(EST.rep.m[k]) > 0; }).map(function (k) { return { cuenta: k, monto: Math.round(Number(EST.rep.m[k]) * 100) / 100 }; });
       llamar({ accion: 'cerrar', codarqueo: a.codarqueo, reparto: reparto, nota: EST.rep.nota || '' }).then(function (r) {
         EST.x = r; EST.det = r.arqueo; EST.rep = null; pintarDetalle(r.arqueo);
         if (typeof toast === 'function') toast('Cuadre ' + a.codarqueo + ' cerrado.', 'success');
       }, function (e) { if (typeof toast === 'function') toast(e.message, 'error'); bt.innerHTML = '<i class="ti ti-lock"></i>Cerrar cuadre'; revisar(); });
-    };
+    }
   }
 
   // ---- Ticket ordenado de 80 mm ----
