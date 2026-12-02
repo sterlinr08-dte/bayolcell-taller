@@ -62,3 +62,10 @@ Cada corrección quedó en su lugar con la nota «(corregido 02-dic-2026: …)»
 ## Siguiente paso recomendado
 1. Bajar de Supabase el código de las funciones `infoplus-*` que faltan y guardarlo en el repo, sin cambiarlo.
 2. Preguntar al dueño qué pasa con Loribel (249).
+
+## Verificado en la base (02-dic-2026, solo lectura, proyecto vkhwdvjtowrhkhqavnvk)
+- Hay **122 Edge Functions desplegadas** y solo **39 tienen carpeta** en `supabase/functions`. De las 83 restantes, 46 son de Info Plus: varios sondeos, pruebas y funciones «una vez».
+- **26 funciones no piden sesión.** Las 9 de Info Plus entre ellas (`*-probe`, `*-test`, `prefactura-read`, `factura-read`) se revisaron por dentro: **todas están desactivadas** (responden 403 y no llaman a Info Plus). Sin riesgo.
+- La tabla `infoplus_diagnostico` **existe** en la base, aunque no tiene migración en el repositorio.
+- La migración AI BOARD `20261010000000` no figura en el historial de migraciones. No se comprobó si sus objetos existen.
+- Pendiente con OK del dueño: borrar los sondeos y las pruebas desactivados, y guardar en el repositorio el código de las funciones de escritura en Info Plus (`*-crear`) para poder revisar sus permisos.
