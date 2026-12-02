@@ -86,6 +86,8 @@ La lista completa (con la regla y cómo se usan) está en **`docs/REFERENCIAS-DI
 
 ### Herramientas propias tomadas de la comunidad (23-oct-2026)
 - **Candado de secretos** (`.claude/hooks/secretos.sh`, hook PreToolUse·Bash): antes de cada `git commit` o `git push` de Claude revisa lo que se va a confirmar o subir; si encuentra algo que parece una clave (Info Plus `clave=`, JWT service_role, Anthropic, Stripe, AWS, GitHub, Slack, llaves privadas, `token=…`) lo bloquea y dice la línea. Idea de *Agent Guard* (MIT), hecha en casa sin descargas. Falso positivo seguro: `SECRETOS_OFF=1` delante del comando.
+- **Recarga de la memoria** (`.claude/hooks/memoria.sh`, hook SessionStart: al iniciar, reanudar y compactar). Muestra completa `docs/MEMORIA-ESENCIAL.md` y la lista de secciones de `docs/MEMORIA.md`, y señala la MEMORIA de los otros 2 proyectos. Solo lee; nunca falla. La salida de un hook se corta a ~10 mil caracteres: mantenerla por debajo de 9,500 (`CLAUDE_PROJECT_DIR=$PWD bash .claude/hooks/memoria.sh | wc -c`). Documentado el 02-dic-2026.
+- **Candado de minificación** (`.claude/hooks/minificar.sh`, hook PreToolUse·Bash, 23-oct-2026): antes de un `git push` de Claude, si `taller-app.js` cambió y `taller-app.min.js` no corresponde, corre `scripts/minificar.sh` y **bloquea el push** hasta confirmar el `.min.js` nuevo. Apagar para un push: `MINIFICAR_OFF=1`. Producción carga `taller-app.min.js`. Documentado el 02-dic-2026.
 - **`redaccion-clara`** (`.claude/skills/redaccion-clara`): revisa o reescribe textos en español para pantallas, WhatsApp y la IA según la regla del dueño (cortos, profesionales, sin redundancia). Adaptación en español de las categorías de *avoid-ai-writing* (MIT), que solo existe en inglés. Usarla antes de dejar un texto nuevo.
 - **`launch-check`** (`.claude/skills/launch-check`, de la colección Antigravity/AAS; MIT, solo biblioteca estándar de Python, no manda nada a terceros): revisión pasiva de un sitio en vivo: claves expuestas en el frontend, tablas abiertas de Supabase (solo con `--owner-check`), cabeceras de seguridad, diseño a 375 px, SEO y velocidad. Usar antes de publicar algo grande. Primera corrida 23-oct: bayolcell.com 54/100 y nexusprord.com 58/100, sin claves expuestas; faltan cabeceras HSTS, CSP y X-Frame-Options (van en Cloudflare).
 - **Revisadas y NO instaladas** de esa colección: `production-audit` (manda el repo a api.commit.show), `verify-document` y `extract-document-data` (suben los documentos a stipple.sh). Van contra la regla de no mandar datos a servicios externos.
@@ -112,3 +114,12 @@ La lista completa (con la regla y cómo se usan) está en **`docs/REFERENCIAS-DI
 
 ## Obsidian (notas) — 27-oct-2026
 Paquete oficial **kepano/obsidian-skills** (MIT, revisado): `obsidian-markdown` (notas con enlaces y avisos), `obsidian-bases` (vistas tabla/tarjetas), `json-canvas` (lienzos y mapas mentales), `obsidian-cli` (solo con Obsidian abierto en la PC del dueño), `defuddle` y `knap` (piden instalar un programa con npm: solo con el OK del dueño).
+
+## Skills en `.claude/skills/` que faltaban en esta lista (02-dic-2026)
+- **`the-architect`**: entrevista y plano completo antes de un proyecto o función grande.
+- **`design-taste-frontend`** (Taste Skill): dirección de arte para páginas públicas nuevas; pesada, no para el taller.
+- **`nexus-convenciones`**, **`nexus-investigar`**, **`nexus-nuevo-cliente`**, **`nexus-publicar`**: convenciones del ecosistema NEXUS, investigar una página o competidor, levantar un cliente nuevo y la revisión antes de publicar a `main`.
+- **`i-have-adhd`**: respuestas con la siguiente acción primero y pasos numerados.
+- **`figma`** (importar de Figma a HyperFrames), **`pr-to-video`** (video que explica un PR), **`remotion-to-hyperframes`** (pasar un video de Remotion a HyperFrames).
+- Las de anuncios (`ads*`), SEO (`seo-*`) y marketing están cubiertas en general por la nota del 13-oct de arriba.
+- **Ojo:** `.claude/skills/seo/` y `.claude/skills/seo-geo/` solo tienen `references/` y **no tienen `SKILL.md`**, así que no cargan. No se arreglaron (pendiente si el dueño las quiere).
