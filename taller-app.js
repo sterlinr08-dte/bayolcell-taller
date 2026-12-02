@@ -7438,6 +7438,16 @@ async function traerDelTaller() {
         const art = it.codigo ? _findInfoplusArt(it.codigo) : null;
         return Object.assign({}, it, { art, costo: art && Number(art.costo) > 0 ? Number(art.costo) : 0 });
     });
+    // 02-dic-2026 (dueño: «aquí se puede poner de qué compra viene ese equipo»): la compra de cada IMEI sale del índice
+    // infoplus_seriales (factura de compra, proveedor, fecha y costo de ESA compra). Si la consulta falla, la lista sale igual.
+    try {
+        const ims = _traerTallerItems.map(it => String(it.imei).trim()).filter(Boolean), porImei = {};
+        for(let i = 0; i < ims.length; i += 150) {
+            const { data: cs } = await supabaseClient.from('infoplus_seriales').select('imei, proveedor, factura, fecha, costo').in('imei', ims.slice(i, i + 150));
+            (cs || []).forEach(c => { porImei[String(c.imei || '').trim()] = c; });
+        }
+        _traerTallerItems.forEach(it => { it.compra = porImei[String(it.imei).trim()] || null; });
+    } catch(e) { logError('Traer del almacén Taller: compra del IMEI', e); }
     const total = (r.items || []).length;
     if(!_traerTallerItems.length) {
         cont.innerHTML = `<div style="padding:18px;text-align:center;color:#334155;font-size:15px;"><i class="ti ti-circle-check" style="font-size:24px;color:#16a34a;"></i><br>Todo el Taller ya está en lotes<br><small style="color:#64748b;">${total} IMEI en Info Plus</small></div>`;
@@ -7445,12 +7455,16 @@ async function traerDelTaller() {
     }
     const filas = _traerTallerItems.map((it, i) => {
         const sinArt = !it.art;
-        const buscar = [it.art ? it.art.descripcion : '', it.descripcion, it.imei, it.art ? it.art.codigo : '', it.art ? it.art.marca : ''].filter(Boolean).join(' ').toLowerCase();
+        const cp = it.compra;
+        const cpFecha = cp && cp.fecha ? String(cp.fecha).slice(0, 10).split('-').reverse().join('/') : '';
+        const cpTxt = cp ? ['Compra ' + (cp.factura || 's/n'), cp.proveedor, cpFecha, Number(cp.costo) > 0 ? 'costó ' + money(Number(cp.costo)) : ''].filter(Boolean).join(' · ') : '';
+        const buscar = [it.art ? it.art.descripcion : '', it.descripcion, it.imei, it.art ? it.art.codigo : '', it.art ? it.art.marca : '', cp ? cp.factura : '', cp ? cp.proveedor : ''].filter(Boolean).join(' ').toLowerCase();
         return `<label class="trtFila" data-buscar="${escapeHtml(buscar)}" style="display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #eef2f7;min-height:44px;cursor:${sinArt ? 'not-allowed' : 'pointer'};opacity:${sinArt ? .6 : 1};">
             <input type="checkbox" class="trtSel" data-i="${i}" ${sinArt ? 'disabled' : ''} onchange="_trtContar()" style="width:20px;height:20px;flex:none;">
             <div style="flex:1;min-width:0;">
                 <div style="font-weight:700;color:#0f172a;font-size:14px;">${escapeHtml(it.art ? (it.art.descripcion || it.descripcion) : it.descripcion)}</div>
                 <div style="font-size:13px;color:#475569;font-variant-numeric:tabular-nums;">IMEI ${escapeHtml(it.imei)}${it.art ? ' · Código ' + escapeHtml(String(it.art.codigo)) : ''}${it.costo ? ' · Costo ' + escapeHtml(money(it.costo)) : ''}</div>
+                <div class="trtCompra" style="font-size:13px;color:${cp ? '#1e40af' : '#64748b'};font-variant-numeric:tabular-nums;"><i class="ti ti-truck-delivery" aria-hidden="true"></i> ${cp ? escapeHtml(cpTxt) : 'Compra: no aparece en las compras de Info Plus'}</div>
                 ${sinArt ? `<div style="font-size:12.5px;color:#b45309;">${it.candidatos && it.candidatos.length ? 'Varios códigos: ' + escapeHtml(it.candidatos.join(', ')) : 'Sin artículo en el catálogo'}</div>` : ''}
             </div>
         </label>`;
@@ -7461,7 +7475,7 @@ async function traerDelTaller() {
         <!-- 25-nov-2026 (dueño: «ponle un buscador cuando ande buscando un equipo específico») -->
         <div style="position:relative;margin-bottom:8px;">
             <i class="ti ti-search" aria-hidden="true" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#64748b;font-size:18px;"></i>
-            <input id="trtBuscar" type="search" autocomplete="off" placeholder="IMEI, modelo o código" aria-label="Buscar equipo" oninput="_trtFiltrar(this.value)" style="width:100%;box-sizing:border-box;min-height:48px;font-size:16px;padding:10px 12px 10px 38px;border:1px solid #cbd5e1;border-radius:10px;">
+            <input id="trtBuscar" type="search" autocomplete="off" placeholder="IMEI, modelo, código o compra" aria-label="Buscar equipo" oninput="_trtFiltrar(this.value)" style="width:100%;box-sizing:border-box;min-height:48px;font-size:16px;padding:10px 12px 10px 38px;border:1px solid #cbd5e1;border-radius:10px;">
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
             <button type="button" class="btn btn-light" style="min-height:44px;font-size:13px;" onclick="_trtMarcar(true)"><i class="ti ti-checks"></i> Marcar visibles</button>
@@ -15660,7 +15674,8 @@ Object.assign(AYUDAS, {
         <ul style="padding-left:18px; margin:6px 0;">
           <li>Muestra los IMEI que Info Plus tiene en el almacén <b>Taller</b> y que todavía no están en ningún lote.</li>
           <li>Con los marcados se crea un <b>lote nuevo</b> (el número se ve arriba). El comentario queda en el lote.</li>
-          <li>La lupa busca por IMEI, modelo, código o marca. <b>Marcar visibles</b> marca solo lo que deja la búsqueda.</li>
+          <li>Debajo de cada equipo sale <b>de qué compra vino</b>: número de la compra, proveedor, fecha y lo que costó en esa compra. El «Costo» de arriba es el costo actual del artículo en Info Plus, por eso pueden ser distintos.</li>
+          <li>La lupa busca por IMEI, modelo, código, marca, número de compra o proveedor. <b>Marcar visibles</b> marca solo lo que deja la búsqueda.</li>
           <li><b>Ocultos</b>: equipos marcados que la búsqueda no deja ver; también entran al lote.</li>
           <li><b>Sin artículo en el catálogo</b> o <b>Varios códigos</b>: no se sabe a qué artículo va. Sincronice el catálogo o agréguelo a mano.</li>
         </ul>` },
