@@ -1102,6 +1102,7 @@ function abrirModalCambiarClave(obligatorio = false) {
     _cambioClaveObligatorio = obligatorio;
     document.getElementById('cc_nueva').value = '';
     document.getElementById('cc_confirmar').value = '';
+    claveMostrarError('');
     document.getElementById('cambiarClaveAviso').style.display = obligatorio ? 'block' : 'none';
     document.getElementById('cc_cancelar').style.display = obligatorio ? 'none' : 'inline-flex';
     document.getElementById('modalCambiarClave').classList.add('active');
@@ -1116,32 +1117,70 @@ function cerrarModalCambiarClave() {
     document.getElementById('modalCambiarClave').classList.remove('active');
 }
 
+// 03-dic-2026 (dueño, opción A): Supabase exige minúscula, mayúscula, número y símbolo y rechaza claves conocidas.
+// Antes el rechazo se ignoraba y salía «✅ actualizada» sin guardar: la empleada de Moca quedaba con la clave vieja.
+function claveReglasFaltan(c) {
+    const f = [];
+    if(c.length < 8) f.push('8 caracteres o más');
+    if(!/[a-z]/.test(c)) f.push('una minúscula');
+    if(!/[A-Z]/.test(c)) f.push('una mayúscula');
+    if(!/[0-9]/.test(c)) f.push('un número');
+    if(!/[^A-Za-z0-9]/.test(c)) f.push('un símbolo (! @ # $ . -)');
+    return f;
+}
+function claveErrorEnEspanol(err) {
+    const m = String(err?.message || err || '');
+    const partes = [];
+    if(/at least one character of each/i.test(m)) partes.push('Debe tener minúscula, mayúscula, número y símbolo.');
+    const n = m.match(/at least (\d+) characters/i);
+    if(n) partes.push('Debe tener al menos ' + n[1] + ' caracteres.');
+    if(/weak|easy to guess|pwned|known/i.test(m)) partes.push('Esa contraseña es muy conocida; invente otra.');
+    if(/different from the old|same_password|should be different/i.test(m)) partes.push('Debe ser distinta de la que tiene ahora.');
+    if(/session|jwt|not authenticated|token/i.test(m)) partes.push('Se venció la sesión. Salga, entre de nuevo con la clave actual y vuelva a intentarlo.');
+    return partes.length ? partes.join(' ') : ('No se pudo guardar la contraseña. ' + (m || 'Intente de nuevo.'));
+}
+function claveMostrarError(msg) {
+    const box = document.getElementById('cc_error');
+    if(box) { box.textContent = msg; box.style.display = msg ? 'block' : 'none'; }
+}
+
+let _guardandoClave = false;
 async function guardarNuevaClave() {
+    if(_guardandoClave) return;
     const nueva = document.getElementById('cc_nueva').value.trim();
     const confirmar = document.getElementById('cc_confirmar').value.trim();
-    
-    if(!nueva || nueva.length < 4) return toast('La contraseña debe tener al menos 4 caracteres.', 'error');
-    if(nueva !== confirmar) return toast('Las contraseñas no coinciden.', 'error');
-    
+    claveMostrarError('');
+
+    if(!nueva) return claveMostrarError('Escriba la contraseña nueva.');
+    const faltan = claveReglasFaltan(nueva);
+    if(faltan.length) return claveMostrarError('A la contraseña le falta: ' + faltan.join(', ') + '.');
+    if(nueva !== confirmar) return claveMostrarError('Las contraseñas no coinciden.');
+
+    _guardandoClave = true;
     try {
-        // Actualiza la contraseña segura (Supabase Auth)
-        try { await supabaseClient.auth.updateUser({ password: nueva }); } catch(e) { logError('Auth update pass', e); }
-        const tabla = sessionUser._tipo === 'tecnico' ? 'tecnicos' : 'usuarios';
-        const { error } = await supabaseClient
-            .from(tabla)
-            .update({ debe_cambiar_clave: false })
-            .eq('id', sessionUser.id);
-        if(error) throw error;
+        // Actualiza la contraseña segura (Supabase Auth). Si la rechaza, NO se da por cambiada.
+        const res = await supabaseClient.auth.updateUser({ password: nueva });
+        if(res && res.error) { logError('Auth update pass', res.error); return claveMostrarError(claveErrorEnEspanol(res.error)); }
+
+        // Quita la marca «debe cambiar la clave» de esta persona (el empleado no puede escribir en tecnicos).
+        if(sessionUser._tipo === 'tecnico') {
+            try {
+                const { error } = await supabaseClient.rpc('app_clave_cambiada');
+                if(error) logError('Marcar clave cambiada', error);
+            } catch(e) { logError('Marcar clave cambiada', e); }
+        }
 
         sessionUser.debe_cambiar_clave = false;
         localStorage.setItem("bayol_session", JSON.stringify(sessionUser));
-        
+
         _cambioClaveObligatorio = false;
         document.getElementById('modalCambiarClave').classList.remove('active');
-        toast('✅ Contraseña actualizada correctamente.');
+        toast('✅ Contraseña cambiada. Desde ahora entre con la nueva.');
     } catch(e) {
         logError('Cambiar clave', e);
-        toastError(getFriendlyError(e));
+        claveMostrarError(claveErrorEnEspanol(e));
+    } finally {
+        _guardandoClave = false;
     }
 }
 
