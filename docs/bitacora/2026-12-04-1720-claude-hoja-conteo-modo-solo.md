@@ -11,3 +11,5 @@
 **Después de publicar:** cada empleada debe **salir y volver a entrar**, porque los permisos se cargan al iniciar sesión.
 
 **Nota:** en ese mismo modo la pantalla «Etiquetas» (etiquetas de precio) tampoco se ve. Se le preguntó al dueño si la quiere visible.
+
+**Agregado (el dueño respondió «Sí, que la vean» y «Publícalo»):** en los modos `solo_atencion` y `solo_movil` también se ve «Etiquetas» si la persona tiene `imprimir_diag`. Versión `?v=20261204-hoja3`. Pruebas: hoja **36 PASS**; etiqueta de precio **24 PASS**.
