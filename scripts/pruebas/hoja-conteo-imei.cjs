@@ -51,6 +51,12 @@ let pass = 0, fail = 0; const ok = (c, t) => { c ? pass++ : fail++; console.log(
   ok(h3.inv === 0 && /PANTALLA SAMSUNG/.test(h3.h) && !/IPHONE/.test(h3.h), `${nombre}: categoría Pantallas no consulta IMEI y solo trae pantallas`);
   await p.evaluate(() => { sessionUser._permisos = {}; cache.infoplusArticulos = cache.infoplusArticulos; });
   ok(await p.evaluate(() => !tienePermiso('inv_hoja_imprimir')), `${nombre}: sin permiso no entra`);
+  await p.evaluate(() => { sessionUser._permisos = { solo_atencion: true, inv_hoja_imprimir: true }; applyAccessControls(); });
+  ok(await p.evaluate(() => getComputedStyle(document.getElementById('menu-invfisico')).display !== 'none' && getComputedStyle(document.getElementById('menu-atencion')).display !== 'none' && getComputedStyle(document.getElementById('menu-dashboard')).display === 'none'), `${nombre}: modo «solo Atención» + permiso → ve Inventario Físico (y sigue oculto lo demás)`);
+  await p.evaluate(() => { sessionUser._permisos = { solo_atencion: true, imprimir_diag: true }; applyAccessControls(); });
+  ok(await p.evaluate(() => getComputedStyle(document.getElementById('menu-etiquetas')).display !== 'none'), `${nombre}: modo «solo Atención» + imprimir_diag → ve Etiquetas`);
+  await p.evaluate(() => { sessionUser._permisos = { solo_atencion: true }; applyAccessControls(); });
+  ok(await p.evaluate(() => getComputedStyle(document.getElementById('menu-invfisico')).display === 'none'), `${nombre}: modo «solo Atención» sin permiso → no lo ve`);
   ok(errs.length === 0, `${nombre}: sin errores de JS ${errs.slice(0, 2).join(' | ')}`);
   await ctx.close();
  }
