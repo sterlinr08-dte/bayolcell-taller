@@ -10629,13 +10629,15 @@ function _renderRRHHAcumulados() {
         const reg = _rrhhRegaliaAcum(e), regP = _rrhhPagadoBeneficio(e.id, 'regalia', anio);
         const regPend = Math.max(0, Math.round((reg - regP) * 100) / 100);
         const vd = _rrhhVacacionesDias(e), vm = _rrhhVacacionesMonto(e), vacP = _rrhhPagadoBeneficio(e.id, 'vacaciones', anio);
-        tReg += reg; tRegPend += regPend; tVac += vm;
-        return `<tr>
+        const aplica = e.aplica_regalia !== false;
+        tReg += reg; if(aplica) tRegPend += regPend; tVac += vm;
+        return `<tr style="${aplica ? '' : 'background:#f8fafc;'}">
             <td style="padding:7px 6px; border-bottom:1px solid #eef2f7;"><a onclick="_rrhhVerExpediente('${e.id}')" style="cursor:pointer; color:#0f172a; font-weight:700;">${escapeHtml(e.nombre)}</a><div style="font-size:11px; color:#475569;">${_rrhhAntiguedadTxt(e)}</div></td>
             <td style="padding:7px 6px; border-bottom:1px solid #eef2f7; text-align:right;">${money(e.salario_mensual)}</td>
             <td style="padding:7px 6px; border-bottom:1px solid #eef2f7; text-align:right; color:#166534; font-weight:700;">${money(reg)}</td>
             <td style="padding:7px 6px; border-bottom:1px solid #eef2f7; text-align:right; color:#475569;">${regP > 0 ? money(regP) : '—'}</td>
-            <td style="padding:7px 6px; border-bottom:1px solid #eef2f7; text-align:right; font-weight:700;">${money(regPend)}</td>
+            <td style="padding:7px 6px; border-bottom:1px solid #eef2f7; text-align:right; font-weight:700;${aplica ? '' : ' color:#94a3b8; text-decoration:line-through;'}">${money(regPend)}</td>
+            <td style="padding:2px 6px; border-bottom:1px solid #eef2f7; text-align:center;"><label style="display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; min-width:64px; cursor:pointer; font-size:13px; font-weight:700; color:${aplica ? '#166534' : '#94a3b8'};" title="¿Aplica a la regalía pascual?"><input type="checkbox" style="width:20px; height:20px;" ${aplica ? 'checked' : ''} onchange="_rrhhAplicaRegalia('${e.id}', this.checked, this)"> ${aplica ? 'Sí' : 'No'}</label></td>
             ${dueno ? `<td style="padding:7px 6px; border-bottom:1px solid #eef2f7; text-align:center;">${vd} días<div style="font-size:11px; color:#075985; font-weight:700;">${money(vm)}</div>${vacP > 0 ? `<div style="font-size:10px; color:#475569;">pagado ${money(vacP)}</div>` : ''}</td>` : ''}
             <td style="padding:7px 6px; border-bottom:1px solid #eef2f7; text-align:center; white-space:nowrap;">
               <button class="btn btn-light" style="padding:3px 7px; font-size:11px; color:#166534; border-color:#86efac;" onclick="_rrhhRegistrarBeneficio('${e.id}','regalia')" title="Registrar pago de regalía"><i class="ti ti-gift"></i> Regalía</button>
@@ -10643,7 +10645,7 @@ function _renderRRHHAcumulados() {
             </td>
         </tr>`;
     }).join('');
-    const colspan = dueno ? 7 : 6;
+    const colspan = dueno ? 8 : 7;
     cont.innerHTML = `
       <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:11px 14px; margin-bottom:12px; font-size:12.5px; color:#334155;">
         <b style="color:#0369a1;"><i class="ti ti-info-circle"></i> Qué muestra esta tabla:</b> Lo que cada empleado va <b>acumulando</b> a la fecha:
@@ -10653,17 +10655,132 @@ function _renderRRHHAcumulados() {
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
         <div style="display:flex; gap:16px; flex-wrap:wrap; font-size:13px;">
           <span>Regalía acum.: <b style="color:#166534;">${money(tReg)}</b></span>
-          <span>Regalía pendiente: <b>${money(tRegPend)}</b></span>
+          <span>Regalía pendiente (los que aplican): <b>${money(tRegPend)}</b></span>
           ${dueno ? `<span>Vacaciones (monto): <b style="color:#075985;">${money(tVac)}</b></span>` : ''}
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <label style="font-size:12px; color:#475569; display:flex; gap:5px; align-items:center;"><input type="checkbox" ${_rrhhAcumInactivos ? 'checked' : ''} onchange="_rrhhAcumInactivos=this.checked; _renderRRHHAcumulados();"> ver inactivos</label>
           <button class="btn btn-light" onclick="_rrhhImprimirAcumulados()"><i class="ti ti-printer"></i> Imprimir</button>
+          <button class="btn btn-blue" style="min-height:44px; font-weight:700; background:linear-gradient(180deg,#16a34a,#15803d);" onclick="_rrhhProcesarRegalia()"><i class="ti ti-gift"></i> Procesar regalía</button>
         </div>
       </div>
-      <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12.5px; min-width:${dueno ? 820 : 700}px;">
-        <thead><tr style="background:#f1f5f9;"><th style="padding:7px 6px; text-align:left;">Empleado</th><th style="padding:7px 6px; text-align:right;">Salario/mes</th><th style="padding:7px 6px; text-align:right;">Regalía acum.</th><th style="padding:7px 6px; text-align:right;">Reg. pagado</th><th style="padding:7px 6px; text-align:right;">Reg. pendiente</th>${dueno ? '<th style="padding:7px 6px; text-align:center;">Vacaciones</th>' : ''}<th style="padding:7px 6px;"></th></tr></thead>
+      <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12.5px; min-width:${dueno ? 920 : 800}px;">
+        <thead><tr style="background:#f1f5f9;"><th style="padding:7px 6px; text-align:left;">Empleado</th><th style="padding:7px 6px; text-align:right;">Salario/mes</th><th style="padding:7px 6px; text-align:right;">Regalía acum.</th><th style="padding:7px 6px; text-align:right;">Reg. pagado</th><th style="padding:7px 6px; text-align:right;">Reg. pendiente</th><th style="padding:7px 6px; text-align:center;">Aplica regalía</th>${dueno ? '<th style="padding:7px 6px; text-align:center;">Vacaciones</th>' : ''}<th style="padding:7px 6px;"></th></tr></thead>
         <tbody>${filas || `<tr><td colspan="${colspan}" style="padding:16px; text-align:center; color:#475569;">Sin empleados.</td></tr>`}</tbody></table></div>`;
+}
+// ===== 04-dic-2026 (dueño): Regalía pascual · quién aplica y procesar en lote =====
+// «Aplica regalía» se guarda por empleado (nomina_empleados.aplica_regalia). «Procesar regalía» toma SOLO los activos que
+// aplican y tienen pendiente (acumulado − pagado del año), y deja: archivo para el BHD (concepto PAGO REGALIA), hoja para
+// imprimir con firma, y registrar el pago en rrhh_beneficios_pagos (así el pendiente queda en 0 y no se paga dos veces).
+async function _rrhhAplicaRegalia(id, valor, el) {
+    if(el) el.disabled = true;
+    try {
+        const { error } = await supabaseClient.from('nomina_empleados').update({ aplica_regalia: !!valor }).eq('id', id);
+        if(error) throw error;
+        const e = (cache.nominaEmpleados || []).find(x => x.id === id); if(e) e.aplica_regalia = !!valor;
+        toast(valor ? '✅ Aplica a la regalía.' : 'Marcado: NO aplica a la regalía.');
+    } catch(err) { logError('aplica regalia', err); toastError('No se pudo guardar: ' + getFriendlyError(err)); }
+    _renderRRHHAcumulados();
+}
+let _rrhhRegLote = null;
+function _rrhhRegaliaCandidatos() {
+    const anio = new Date().getFullYear();
+    return (cache.nominaEmpleados || []).filter(e => e.activo !== false && e.aplica_regalia !== false).map(e => {
+        const pend = Math.max(0, Math.round((_rrhhRegaliaAcum(e) - _rrhhPagadoBeneficio(e.id, 'regalia', anio)) * 100) / 100);
+        return { id: e.id, nombre: e.nombre || '', cedula: e.cedula || '', cuenta: e.cuenta_bhd || '', monto: pend, va: pend > 0 };
+    }).filter(x => x.monto > 0).sort((a, b) => a.nombre.localeCompare(b.nombre));
+}
+function _rrhhProcesarRegalia() {
+    const noAplican = (cache.nominaEmpleados || []).filter(e => e.activo !== false && e.aplica_regalia === false).length;
+    const hoy = new Date(); const f = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+    _rrhhRegLote = { lista: _rrhhRegaliaCandidatos(), fecha: f, noAplican, guardando: false };
+    document.getElementById('modalRrhhRegLote')?.remove();
+    const m = document.createElement('div'); m.id = 'modalRrhhRegLote'; m.className = 'modal-backdrop active';
+    document.body.appendChild(m); _rrhhPintarRegLote();
+}
+function _rrhhPintarRegLote() {
+    const m = document.getElementById('modalRrhhRegLote'); if(!m || !_rrhhRegLote) return;
+    const L = _rrhhRegLote, van = L.lista.filter(x => x.va), total = van.reduce((s, x) => s + x.monto, 0);
+    const sinCuenta = van.filter(x => !x.cuenta).length;
+    const filas = L.lista.map((x, i) => `<tr style="${x.va ? '' : 'opacity:.5;'}">
+        <td style="padding:2px 6px;"><label style="display:flex; align-items:center; min-height:44px; min-width:44px; cursor:pointer;"><input type="checkbox" style="width:20px; height:20px;" ${x.va ? 'checked' : ''} onchange="_rrhhRegLote.lista[${i}].va=this.checked; _rrhhPintarRegLote();"></label></td>
+        <td style="padding:6px;"><b>${escapeHtml(x.nombre)}</b><div style="font-size:11.5px; color:#475569;">${escapeHtml(x.cedula || 'sin cédula')} · ${x.cuenta ? 'BHD ' + escapeHtml(x.cuenta) : '<span style="color:#b91c1c;">sin cuenta BHD</span>'}</div></td>
+        <td style="padding:6px; text-align:right;"><input type="number" step="0.01" min="0" value="${x.monto.toFixed(2)}" onchange="_rrhhRegLote.lista[${i}].monto=Math.max(0, Number(this.value)||0); _rrhhPintarRegLote();" style="width:130px; min-height:48px; font-size:16px; text-align:right; border:1px solid #cbd5e1; border-radius:8px; padding:0 8px;"></td>
+    </tr>`).join('');
+    m.innerHTML = `<div class="modal-box" style="max-width:720px;">
+      <div class="modal-header"><h3 style="margin:0;"><i class="ti ti-gift"></i> Procesar regalía pascual ${new Date().getFullYear()}</h3><button class="modal-close" style="min-width:44px; min-height:44px;" onclick="document.getElementById('modalRrhhRegLote').remove()">✕</button></div>
+      <div class="modal-body">
+        <div style="font-size:13px; color:#334155; margin-bottom:8px;">Solo salen los empleados <b>activos</b> marcados <b>«Aplica regalía: Sí»</b> que tienen regalía pendiente.${L.noAplican ? ` <b>${L.noAplican}</b> marcado(s) «No» se quedan fuera.` : ''} El monto sugerido es lo pendiente (acumulado − ya pagado); puede corregirlo.</div>
+        ${L.lista.length ? `<div style="max-height:46vh; overflow:auto; border:1px solid #e2e8f0; border-radius:10px;"><table style="width:100%; border-collapse:collapse; font-size:13px;"><tbody>${filas}</tbody></table></div>` : '<div style="padding:14px; background:#f8fafc; border-radius:10px;">No hay regalía pendiente para los empleados que aplican.</div>'}
+        <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-top:10px;">
+          <div style="font-size:14px;"><b>${van.length}</b> empleado(s) · Total: <b style="color:#166534;">${money(total)}</b>${sinCuenta ? ` · <span style="color:#b91c1c;">${sinCuenta} sin cuenta BHD (no entran al archivo)</span>` : ''}</div>
+          <label style="font-size:13px; display:flex; align-items:center; gap:6px;">Fecha de pago <input type="date" value="${L.fecha}" onchange="_rrhhRegLote.fecha=this.value" style="min-height:48px; font-size:16px; border:1px solid #cbd5e1; border-radius:8px; padding:0 8px;"></label>
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-light" style="min-height:44px;" ${van.length ? '' : 'disabled'} onclick="_rrhhRegLoteBHD()"><i class="ti ti-file-spreadsheet"></i> Archivo BHD</button>
+        <button class="btn btn-light" style="min-height:44px;" ${van.length ? '' : 'disabled'} onclick="_rrhhRegLoteImprimir()"><i class="ti ti-printer"></i> Hoja para imprimir</button>
+        <button class="btn btn-blue" id="rrhhRegLoteBtn" style="min-height:54px; font-size:15px; font-weight:800; background:linear-gradient(180deg,#16a34a,#15803d);" ${van.length && !L.guardando ? '' : 'disabled'} onclick="_rrhhRegLoteRegistrar()"><i class="ti ti-check"></i> Registrar pago (${van.length})</button>
+      </div></div>`;
+}
+function _rrhhRegLoteRef() { const f = _rrhhRegLote && _rrhhRegLote.fecha; if(!f) return ''; const [y, mo, d] = f.split('-'); return d + mo + y; }
+function _rrhhRegLoteBHD() {
+    const van = _rrhhRegLote.lista.filter(x => x.va && x.monto > 0 && x.cuenta);
+    if(!van.length) return toast('Ningún empleado marcado tiene cuenta BHD.', 'error');
+    const ref = _rrhhRegLoteRef(), n2 = v => (Number(v) || 0).toFixed(2);
+    const filas = van.map(x => `<tr><td>${escapeHtml(x.cuenta)}</td><td>${escapeHtml(x.nombre)}</td><td>${ref}</td><td>${n2(x.monto)}</td><td>PAGO REGALIA</td><td></td></tr>`).join('');
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1">
+      <tr><th>Número de la cuenta</th><th>Nombre del empleado</th><th>Número de referencia</th><th>Monto de pago</th><th>Concepto</th><th>Correo electrónico</th></tr>
+      ${filas}</table></body></html>`;
+    _descargarXls(html, 'BHD_regalia_' + new Date().getFullYear() + '.xls');
+    const fuera = _rrhhRegLote.lista.filter(x => x.va && x.monto > 0 && !x.cuenta).length;
+    toast('✅ Archivo BHD de regalía descargado' + (fuera ? ` (${fuera} sin cuenta quedaron fuera)` : '') + '. Recuerde «Registrar pago» después de pagar.');
+}
+function _rrhhRegLoteImprimir() {
+    const van = _rrhhRegLote.lista.filter(x => x.va && x.monto > 0);
+    const cfg = cache.configTaller || {}, total = van.reduce((s, x) => s + x.monto, 0);
+    const w = window.open('', '_blank'); if(!w) return toast('Permita las ventanas emergentes para imprimir.', 'error');
+    const filas = van.map((x, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(x.nombre)}</td><td>${escapeHtml(x.cedula)}</td><td>${escapeHtml(x.cuenta)}</td><td class="n">${money(x.monto)}</td><td class="f"></td></tr>`).join('');
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Regalía pascual ${new Date().getFullYear()}</title><style>
+      *{font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;} body{margin:18px; color:#0f172a; font-size:12px;} h1{font-size:18px;margin:0;} .sub{color:#475569;margin:2px 0 10px;}
+      table{width:100%; border-collapse:collapse;} th,td{border:1px solid #cbd5e1; padding:7px 6px;} th{background:#e2e8f0; font-size:11px; text-align:left; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+      td.n{text-align:right; font-weight:700;} td.f{width:170px;} tfoot td{font-weight:800;}
+    </style></head><body>
+      <h1>${escapeHtml(cfg.nombre || 'BAYOL CELL')} — Regalía pascual ${new Date().getFullYear()}</h1>
+      <div class="sub">Fecha de pago: ${escapeHtml(_rrhhRegLote.fecha || '')} · ${van.length} empleado(s)</div>
+      <table><thead><tr><th>#</th><th>Nombre</th><th>Cédula</th><th>Cuenta BHD</th><th style="text-align:right;">Monto</th><th>Firma de recibido</th></tr></thead>
+      <tbody>${filas}</tbody><tfoot><tr><td colspan="4" style="text-align:right;">TOTAL</td><td class="n">${money(total)}</td><td></td></tr></tfoot></table>
+      <script>window.onload=function(){window.print();}<\/script></body></html>`);
+    w.document.close();
+}
+async function _rrhhRegLoteRegistrar() {
+    const L = _rrhhRegLote; if(!L || L.guardando) return;
+    const van = L.lista.filter(x => x.va && x.monto > 0);
+    if(!van.length) return;
+    const total = van.reduce((s, x) => s + x.monto, 0);
+    if(!await confirmar(`¿Registrar el pago de regalía de ${van.length} empleado(s) por ${money(total)}?\n\nQueda anotado en el expediente de cada uno y su regalía pendiente pasa a 0. Hágalo cuando ya se pagó (o se subió el archivo al banco).`, { ok: 'Registrar' })) return;
+    L.guardando = true; _rrhhPintarRegLote();
+    const anio = new Date().getFullYear(), quien = (typeof sessionUser !== 'undefined' && sessionUser) ? (sessionUser.nombre || 'Admin') : 'Admin';
+    try {
+        // Antes de escribir se vuelve a leer lo pagado en la base: si alguien ya registró la regalía de un empleado, se salta.
+        const { data: ya, error: e1 } = await supabaseClient.from('rrhh_beneficios_pagos').select('empleado_id, monto').eq('tipo', 'regalia').eq('anio', anio).in('empleado_id', van.map(x => x.id));
+        if(e1) throw e1;
+        const pagado = {}; (ya || []).forEach(r => { pagado[r.empleado_id] = (pagado[r.empleado_id] || 0) + (Number(r.monto) || 0); });
+        const filas = [], saltados = [];
+        van.forEach(x => {
+            const e = (cache.nominaEmpleados || []).find(z => z.id === x.id);
+            const pend = Math.max(0, Math.round(((e ? _rrhhRegaliaAcum(e) : 0) - (pagado[x.id] || 0)) * 100) / 100);
+            if(pend <= 0) saltados.push(x.nombre);
+            else filas.push({ empleado_id: x.id, tipo: 'regalia', anio, monto: Math.round(x.monto * 100) / 100, fecha_pago: L.fecha || null, nota: 'Regalía procesada en lote', creado_por: quien });
+        });
+        if(filas.length) { const { error } = await supabaseClient.from('rrhh_beneficios_pagos').insert(filas); if(error) throw error; }
+        toast(`✅ Regalía registrada a ${filas.length} empleado(s).` + (saltados.length ? ` Saltados (ya pagados): ${saltados.join(', ')}.` : ''));
+        document.getElementById('modalRrhhRegLote')?.remove(); _rrhhRegLote = null;
+        await _loadNomina(); if(_nominaTab === 'acumulados') _renderRRHHAcumulados();
+    } catch(err) {
+        logError('procesar regalia', err); toastError('No se pudo registrar: ' + getFriendlyError(err));
+        if(_rrhhRegLote) { _rrhhRegLote.guardando = false; _rrhhPintarRegLote(); }
+    }
 }
 function _rrhhImprimirAcumulados() {
     const dueno = esDueno(); // las VACACIONES solo las ve/imprime el dueño
