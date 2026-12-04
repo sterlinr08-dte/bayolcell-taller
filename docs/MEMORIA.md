@@ -92,6 +92,7 @@ listas y sincronización.
 - `whatsapp-ia-responder` v32 (Haiku 5.5): usted, «Buenas, a la orden», estimado/a solo si el nombre lo deja claro, sin «mi amor», casi sin emojis. Saludo lee al cliente; formulario solo si el último mensaje lo pide. Aprende de `whatsapp_ia_ejemplos` (42 + correcciones). Seguimientos prendidos hasta el 24-oct (tope 400/día); el 25-oct se apagan (tope 150).
 
 ## 6. Pendientes y esperas
+- **Regalía pascual: «Aplica regalía» + «Procesar regalía» (4-dic, rama `claude/regalia-aplica`, SIN PUBLICAR):** columna `aplica_regalia` ya aplicada (todos en Sí). Procesar da archivo BHD «PAGO REGALIA», hoja con firma y registrar el pago (se salta a quien ya cobró). 24 PASS. Bit. 2026-12-04-1430.
 - **Modo «solo Atención» deja ver Inventario Físico y Etiquetas con permiso (4-dic, PUBLICADO PR #426, `?v=20261204-hoja3`):** Yosmeiry, Alejandro y Michelle no veían lo nuevo; deben salir y volver a entrar. Bit. 2026-12-04-1720.
 - **Etiquetas de precio desde Info Plus (4-dic, PUBLICADO PR #424):** módulo 2 de Moca. Capa `bc-etiqueta-precio.js`: celulares por IMEI con modelo, GB, precio y 2.25×1.25". 24 PASS. Falta el módulo 3. Bit. 2026-12-04-1640.
 - **Hoja para contar con IMEI + permiso de empleadas (4-dic, PUBLICADO PR #422):** módulo 1 de 3 copiado del programa de Moca. A ciegas, con IMEI uno por línea; permiso `inv_hoja_imprimir`. 30 PASS. Faltan el módulo 2 (etiqueta de precio) y el 3 (etiqueta de estante). Ojo: `inventario_llaves` y la Edge `inventario-almacen-pc` las creó la sesión de Moca (apagar luego). Bit. 2026-12-04-1540.
