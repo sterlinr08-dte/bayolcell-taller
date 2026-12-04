@@ -1119,17 +1119,17 @@ function cerrarModalCambiarClave() {
 
 // 03-dic-2026 (dueño, opción A): Supabase exige minúscula, mayúscula, número y símbolo y rechaza claves conocidas.
 // Antes el rechazo se ignoraba y salía «✅ actualizada» sin guardar: la empleada de Moca quedaba con la clave vieja.
+// 04-dic-2026 (dueño: «no la ponga tan robusta»): regla simple = 6 o más caracteres y al menos un número.
+// Se guarda con la RPC app_cambiar_mi_clave (no pasa por la política de Supabase, que pedía mayúscula y símbolo).
 function claveReglasFaltan(c) {
     const f = [];
-    if(c.length < 8) f.push('8 caracteres o más');
-    if(!/[a-z]/.test(c)) f.push('una minúscula');
-    if(!/[A-Z]/.test(c)) f.push('una mayúscula');
+    if(c.length < 6) f.push('6 caracteres o más');
     if(!/[0-9]/.test(c)) f.push('un número');
-    if(!/[^A-Za-z0-9]/.test(c)) f.push('un símbolo (! @ # $ . -)');
     return f;
 }
 function claveErrorEnEspanol(err) {
     const m = String(err?.message || err || '');
+    if(/contraseña|sesión|usuario/i.test(m) && !/password/i.test(m)) return m;   // mensajes de app_cambiar_mi_clave, ya en español
     const partes = [];
     if(/at least one character of each/i.test(m)) partes.push('Debe tener minúscula, mayúscula, número y símbolo.');
     const n = m.match(/at least (\d+) characters/i);
@@ -1159,16 +1159,10 @@ async function guardarNuevaClave() {
     _guardandoClave = true;
     try {
         // Actualiza la contraseña segura (Supabase Auth). Si la rechaza, NO se da por cambiada.
-        const res = await supabaseClient.auth.updateUser({ password: nueva });
-        if(res && res.error) { logError('Auth update pass', res.error); return claveMostrarError(claveErrorEnEspanol(res.error)); }
-
-        // Quita la marca «debe cambiar la clave» de esta persona (el empleado no puede escribir en tecnicos).
-        if(sessionUser._tipo === 'tecnico') {
-            try {
-                const { error } = await supabaseClient.rpc('app_clave_cambiada');
-                if(error) logError('Marcar clave cambiada', error);
-            } catch(e) { logError('Marcar clave cambiada', e); }
-        }
+        // La RPC guarda la clave y quita la marca «debe cambiar la clave». Si la rechaza, NO se da por cambiada.
+        const res = await supabaseClient.rpc('app_cambiar_mi_clave', { p_clave: nueva });
+        if(res && res.error) { logError('Cambiar mi clave', res.error); return claveMostrarError(claveErrorEnEspanol(res.error)); }
+        if(!res || res.data !== true) return claveMostrarError('No se pudo guardar la contraseña. Intente de nuevo.');
 
         sessionUser.debe_cambiar_clave = false;
         localStorage.setItem("bayol_session", JSON.stringify(sessionUser));
