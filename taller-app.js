@@ -1331,7 +1331,8 @@ function applyAccessControls() {
 
     // Inventario Físico: solo administradores (ajusta inventario real en Info Plus)
     const btnInvF = document.getElementById('menu-invfisico');
-    if(btnInvF) btnInvF.style.display = isAdminUser() ? '' : 'none';
+    // 04-dic-2026 (dueño): las empleadas con el permiso «inv_hoja_imprimir» entran solo a imprimir la hoja de SU sucursal.
+    if(btnInvF) btnInvF.style.display = (isAdminUser() || tienePermiso('inv_hoja_imprimir')) ? '' : 'none';
 
     // Cuentas por Pagar: solo administradores (deudas a proveedores)
     const btnCxp = document.getElementById('menu-cuentasPorPagar');
@@ -2666,7 +2667,7 @@ function nav(v, btn) {
         return;
     }
     // Inventario Físico: solo administradores (escribe ajustes reales en Info Plus)
-    if(v === 'invfisico' && !isAdminUser()) {
+    if(v === 'invfisico' && !isAdminUser() && !tienePermiso('inv_hoja_imprimir')) {
         toast('🔒 Módulo solo para administradores.');
         return;
     }
@@ -17638,7 +17639,10 @@ function _invStockAlm(art) { return Number((art && art.existencias || {})[String
 function _invLineaDe(cod) { return _invLineas.find(l => String(l.codarticulo) === String(cod)) || null; }
 
 async function renderInvFisico() {
-    if(!isAdminUser()) { toast('🔒 Solo el administrador.', 'error'); return; }
+    if(!isAdminUser()) {
+        if(tienePermiso('inv_hoja_imprimir')) return _invVistaEmpleado();
+        toast('🔒 Solo el administrador.', 'error'); return;
+    }
     const cont = document.getElementById('invFisicoCont');
     if(!cont) return;
     cont.innerHTML = '<p style="color:#475569; text-align:center; padding:24px;">Cargando artículos de Info Plus…</p>';
@@ -18012,31 +18016,110 @@ async function _invCerrar() {
 }
 // Hoja EN BLANCO para contar en papel (conteo a ciegas: NO muestra el número del
 // sistema, para que se cuente de verdad y salga la merma real). Luego se digita en el módulo.
-function _invImprimirHojaBlanco() {
-    if(!_invSesion) return;
+// 04-dic-2026 (dueño, copiado del programa de Moca, opción «a ciegas + IMEI»): los celulares salen UNO POR LÍNEA con su
+// IMEI (Info Plus, listaserie del almacén) y una casilla «Está»; abajo, renglones para IMEI que aparezcan y no estén en la
+// lista. Si Info Plus no contesta, la hoja sale igual sin IMEI y lo dice. Nunca muestra la existencia del sistema.
+function _invAlmNombreHoja(c) {
+    const a = INV_ALM.find(x => x.c === Number(c)); if(a) return a.n;
+    const p = (typeof PREF_ALMACENES !== 'undefined' ? PREF_ALMACENES : []).find(x => x.cod === String(c));
+    return p ? p.nom : ('Almacén ' + c);
+}
+async function _invImeisAlmacen(alm) {
+    try {
+        const { data, error } = await supabaseClient.functions.invoke('infoplus-imei-almacen', { body: { modo: 'almacen_todo', codalmacen: String(alm) } });
+        if(error || !data || !data.ok) return null;
+        return Array.isArray(data.items) ? data.items : [];
+    } catch(e) { logError('Hoja conteo IMEI', e); return null; }
+}
+let _invHojaOcupada = false;
+async function _invImprimirHojaBlanco() {
+    if(!_invSesion || _invHojaOcupada) return;
     const arts = _invArtsVisibles();
     if(!arts.length) return toast('No hay artículos en esta categoría para imprimir.', 'error');
+    const hayCel = arts.some(a => _invEsCelular(a));
+    // La ventana se abre ANTES de esperar a Info Plus: si se abre después, el navegador la bloquea.
+    const w = window.open('', '_blank');
+    if(!w) return toast('El navegador bloqueó la ventana de impresión. Permita las ventanas emergentes de bayolcell.com.', 'error');
+    w.document.write('<p style="font-family:Arial,sans-serif;padding:24px;">Preparando la hoja' + (hayCel ? ' y buscando los IMEI en Info Plus' : '') + '…</p>');
+    _invHojaOcupada = true;
+    let items = [], sinImei = false;
+    try { if(hayCel) { const r = await _invImeisAlmacen(_invSesion.almacen); if(r === null) sinImei = true; else items = r; } }
+    finally { _invHojaOcupada = false; }
+    const porCod = {}; const sueltos = [];
+    items.forEach(it => { if(it.codigo) (porCod[String(it.codigo)] = porCod[String(it.codigo)] || []).push(it.imei); else sueltos.push(it); });
     const conf = (cache.configTaller) || {};
     const catTxt = _invCatSel === 'TODOS' ? 'Todas las categorías' : _invCatLbl(_invCatSel);
-    const rows = arts.map(a => `<tr>
-        <td style="font-size:12px;">${escapeHtml(a.descripcion || String(a.codigo))}</td>
-        <td style="text-align:center; font-size:11px; color:#475569;">${escapeHtml(String(a.codigo))}</td>
-        <td style="width:120px; border:1.5px solid #475569;">&nbsp;</td>
-    </tr>`).join('');
-    const w = window.open('', '_blank');
-    w.document.write(`<html><head><meta charset="utf-8"><title>Hoja para contar — Inventario Físico</title>
-    <style>body{font-family:-apple-system,Segoe UI,Arial,sans-serif;margin:22px;color:#0f172a;}h1{font-size:18px;margin:0;}.sub{color:#475569;font-size:12.5px;margin:2px 0 0;}
-    .meta{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0;font-size:12.5px;}.meta div{border-bottom:1px solid #cbd5e1;padding-bottom:2px;min-width:180px;}
-    table{width:100%;border-collapse:collapse;margin-top:8px;}th,td{border:1px solid #cbd5e1;padding:7px 9px;}th{background:#0f172a;color:#fff;font-size:11px;text-align:left;}
-    tr:nth-child(even) td:not([style*=border]){background:#f8fafc;}
-    @media print{th{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style></head><body>
-    <h1>📋 Hoja para contar — Inventario Físico</h1>
-    <div class="sub">${escapeHtml(conf.nombre || 'BAYOL CELL')} · Almacén: <b>${escapeHtml(_invAlmNombre(_invSesion.almacen))}</b> · Categoría: <b>${escapeHtml(catTxt)}</b> · ${arts.length} artículo(s)</div>
-    <div class="meta"><div>Contó: ______________________</div><div>Fecha: ______________________</div><div>Revisó: ______________________</div></div>
-    <table><thead><tr><th>Artículo</th><th style="text-align:center;">Código</th><th style="text-align:center; width:120px;">Cantidad contada</th></tr></thead><tbody>${rows}</tbody></table>
-    <p style="font-size:11px;color:#475569;margin-top:12px;">Cuente las unidades reales de cada artículo y escriba la cantidad en la casilla. No se muestra lo que dice el sistema a propósito (conteo a ciegas), para que el conteo sea real. Luego se digita en el módulo <b>Inventario Físico</b> y el sistema calcula el faltante/sobrante.</p>
+    const caja = '<td class="caja">&nbsp;</td>';
+    let n = 0, nImei = 0;
+    const rows = arts.map(a => {
+        const desc = escapeHtml(a.descripcion || String(a.codigo)), cod = escapeHtml(String(a.codigo));
+        const ims = _invEsCelular(a) ? (porCod[String(a.codigo)] || []).slice().sort() : [];
+        if(ims.length) return ims.map(im => { n++; nImei++; return `<tr><td class="n">${n}</td><td>${desc}</td><td class="c">${cod}</td><td class="imei">${escapeHtml(im)}</td>${caja}</tr>`; }).join('');
+        n++;
+        return `<tr><td class="n">${n}</td><td>${desc}</td><td class="c">${cod}</td><td class="imei">${_invEsCelular(a) && hayCel && !sinImei ? '<span class="gris">sin IMEI en Info Plus</span>' : ''}</td>${caja}</tr>`;
+    }).join('');
+    const filasSueltos = (_invCatSel === 'TODOS' || _invCatSel === 'CELULARES') ? sueltos.map(it => { n++; nImei++;
+        return `<tr><td class="n">${n}</td><td>${escapeHtml(it.descripcion || 'Equipo')} <span class="gris">(sin código seguro)</span></td><td class="c">—</td><td class="imei">${escapeHtml(it.imei)}</td>${caja}</tr>`; }).join('') : '';
+    const extra = hayCel ? `<h3>IMEI que encontró y NO están en la lista</h3><table><tbody>${'<tr><td style="height:24px;">&nbsp;</td><td style="width:38%;">&nbsp;</td></tr>'.repeat(4)}</tbody></table>` : '';
+    const aviso = sinImei ? '<div class="aviso">Info Plus no respondió la lista de IMEI: esta hoja va sin IMEI. Intente imprimirla otra vez en unos minutos.</div>' : '';
+    const fecha = new Date().toLocaleString('es-DO', { dateStyle: 'short', timeStyle: 'short' });
+    try {
+        w.document.open();
+        w.document.write(`<html><head><meta charset="utf-8"><title>Hoja para contar — ${escapeHtml(_invAlmNombreHoja(_invSesion.almacen))}</title>
+    <style>@page{size:letter;margin:12mm;}body{font-family:Segoe UI,Arial,sans-serif;margin:0;color:#0f172a;}
+    .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;}h1{font-size:19px;margin:0;}.alm{font-size:17px;font-weight:800;}
+    .sub{color:#334155;font-size:12px;margin:3px 0 0;}.meta{display:flex;gap:22px;flex-wrap:wrap;margin:10px 0 6px;font-size:12px;}
+    table{width:100%;border-collapse:collapse;margin-top:6px;}th,td{border-bottom:1px solid #cbd5e1;padding:5px 7px;font-size:11.5px;text-align:left;}
+    th{background:#e2e8f0;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}td.n{width:26px;color:#475569;}td.c{width:52px;}
+    td.imei{width:150px;font-family:Consolas,monospace;font-size:11.5px;}td.caja{width:70px;border:1.5px solid #475569;}.gris{color:#64748b;font-size:10.5px;font-family:Segoe UI,Arial,sans-serif;}
+    h3{font-size:13px;margin:16px 0 0;}.aviso{border:1.5px solid #b45309;color:#92400e;padding:7px 10px;border-radius:6px;font-size:12px;margin-top:8px;}
+    .pie{display:flex;justify-content:space-between;font-size:12px;margin-top:18px;}tr{page-break-inside:avoid;}</style></head><body>
+    <div class="top"><h1>${escapeHtml(conf.nombre || 'BAYOL CELL')} — Conteo de inventario</h1><div class="alm">Almacén: ${escapeHtml(_invAlmNombreHoja(_invSesion.almacen).toUpperCase())}</div></div>
+    <div class="sub">Categoría: <b>${escapeHtml(catTxt)}</b> · Impresa: ${escapeHtml(fecha)} · ${arts.length} artículo(s)${nImei ? ' · ' + nImei + ' IMEI' : ''}</div>
+    <div class="meta"><div>Fecha del conteo: ____/____/______</div><div>Contado por: ______________________</div><div>Revisado por: ______________________</div></div>${aviso}
+    <table><thead><tr><th>#</th><th>Artículo</th><th>Código</th><th>IMEI / Serie</th><th style="text-align:center;">${hayCel ? 'Contado / Está' : 'Contado'}</th></tr></thead><tbody>${rows}${filasSueltos}</tbody></table>${extra}
+    <p class="gris" style="margin-top:10px;">Cuente lo que hay de verdad. Piezas: escriba la cantidad. Celulares: marque ✓ si el equipo de ese IMEI está. A propósito no se muestra lo que dice el sistema. Luego se digita en Inventario Físico y el sistema calcula la diferencia.</p>
+    <div class="pie"><div>Firma de quien contó: ______________________</div><div>Firma de quien revisó: ______________________</div></div>
     </body></html>`);
-    w.document.close(); setTimeout(() => w.print(), 300);
+        w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch(e) {} }, 350);
+    } catch(e) { logError('Hoja conteo', e); toastError('No se pudo preparar la hoja: ' + getFriendlyError(e)); }
+}
+// 04-dic-2026 · Vista de la empleada (permiso «inv_hoja_imprimir»): solo su sucursal y solo imprimir la hoja.
+// No crea sesiones de conteo ni ajusta Info Plus (eso sigue siendo del administrador).
+async function _invVistaEmpleado() {
+    const cont = document.getElementById('invFisicoCont');
+    if(!cont) return;
+    cont.innerHTML = '<p style="color:#475569; text-align:center; padding:24px;">Cargando artículos de Info Plus…</p>';
+    try { if(!cache.sucursalesEmp && typeof _cargarSucursalesEmp === 'function') await _cargarSucursalesEmp(); } catch(e) {}
+    const alm = _miAlmacenInfoplus();
+    if(!alm) { cont.innerHTML = '<div class="card" style="padding:18px; font-size:14px;">Su usuario no tiene sucursal asignada. Pídale al administrador que se la ponga en Empleados.</div>'; return; }
+    try { await _ensureInfoplusArticulos(); }
+    catch(e) { logError('Hoja conteo articulos', e); }
+    if(!(cache.infoplusArticulos || []).length) {
+        cont.innerHTML = '<div class="card" style="padding:18px; font-size:14px;">No se pudo cargar el inventario. <button class="btn btn-light" style="min-height:44px;" onclick="renderInvFisico()">Reintentar</button></div>'; return;
+    }
+    _invSesion = { id: null, almacen: Number(alm), estado: 'solo_hoja' }; _invLineas = []; _invBusq = '';
+    if(!_invCatSel) _invCatSel = 'TODOS';
+    _invPintarVistaEmpleado();
+}
+function _invEmpSetCat(k) { _invCatSel = k; _invPintarVistaEmpleado(); }
+function _invPintarVistaEmpleado() {
+    const cont = document.getElementById('invFisicoCont');
+    if(!cont || !_invSesion) return;
+    const alm = String(_invSesion.almacen), cuenta = {};
+    (cache.infoplusArticulos || []).forEach(a => { if(Number((a.existencias || {})[alm] || 0) > 0) { const k = _invCatDe(a.descripcion); cuenta[k] = (cuenta[k] || 0) + 1; } });
+    const total = Object.values(cuenta).reduce((x, y) => x + y, 0);
+    const cats = [{ k: 'TODOS', lbl: '📋 Todas' }].concat(INV_CATS.map(c => ({ k: c.k, lbl: c.lbl }))).concat([{ k: 'OTROS', lbl: '📦 Otros' }]);
+    const chips = cats.filter(c => c.k === 'TODOS' || cuenta[c.k]).map(c => {
+        const on = _invCatSel === c.k;
+        return `<button type="button" onclick="_invEmpSetCat('${c.k}')" aria-pressed="${on}" style="min-height:44px; background:${on ? '#16a34a' : '#f1f5f9'}; color:${on ? '#fff' : '#334155'}; border:1px solid ${on ? '#16a34a' : '#e2e8f0'}; border-radius:22px; padding:8px 14px; font-size:13.5px; font-weight:700; cursor:pointer; margin:4px;">${c.lbl}</button>`;
+    }).join('');
+    cont.innerHTML = `<div class="card" style="padding:16px;">
+        <h3 style="margin:0; font-size:16px;"><i class="ti ti-clipboard-list" style="color:#16a34a;"></i> Hoja para contar · ${escapeHtml(_invAlmNombreHoja(alm))}</h3>
+        <div style="color:#475569; font-size:13px; margin:4px 0 10px;">${total} artículo(s) con existencia. Elija la categoría e imprima la hoja. Los celulares salen uno por línea con su IMEI.</div>
+        <div>${chips}</div>
+        <button type="button" class="btn btn-blue" style="min-height:54px; font-size:16px; font-weight:700; margin-top:12px; width:100%; max-width:420px;" onclick="_invImprimirHojaBlanco()"><i class="ti ti-printer"></i> Imprimir hoja para contar</button>
+    </div>`;
 }
 function _invImprimir() {
     if(!_invSesion || !_invLineas.length) return toast('No hay artículos contados todavía.', 'error');
@@ -25125,6 +25208,7 @@ const PERMISOS_DEF = [
         items: [
             { id: 'imprimir_diag', label: 'Imprimir label diagnóstico' },
             { id: 'imprimir_venta', label: 'Imprimir label de venta' },
+            { id: 'inv_hoja_imprimir', label: 'Imprimir hoja de conteo de inventario (solo de su sucursal)' },
             { id: 'ver_dashboard', label: 'Ver Dashboard / KPIs' },
             { id: 'ver_panel_smart', label: '🧠 Ver Panel Inteligente (alertas y tendencias)' },
             { id: 'exportar_excel', label: 'Exportar a Excel' },
