@@ -92,6 +92,7 @@ listas y sincronización.
 - `whatsapp-ia-responder` v32 (Haiku 5.5): usted, «Buenas, a la orden», estimado/a solo si el nombre lo deja claro, sin «mi amor», casi sin emojis. Saludo lee al cliente; formulario solo si el último mensaje lo pide. Aprende de `whatsapp_ia_ejemplos` (42 + correcciones). Seguimientos prendidos hasta el 24-oct (tope 400/día); el 25-oct se apagan (tope 150).
 
 ## 6. Pendientes y esperas
+- **Etiquetas de precio desde Info Plus (4-dic, rama `claude/etiqueta-precio-infoplus`, SIN PUBLICAR):** módulo 2 de Moca. Capa `bc-etiqueta-precio.js`: celulares por IMEI con modelo, GB, precio y 2.25×1.25". 24 PASS. Falta el módulo 3. Bit. 2026-12-04-1640.
 - **Hoja para contar con IMEI + permiso de empleadas (4-dic, PUBLICADO PR #422):** módulo 1 de 3 copiado del programa de Moca. A ciegas, con IMEI uno por línea; permiso `inv_hoja_imprimir`. 30 PASS. Faltan el módulo 2 (etiqueta de precio) y el 3 (etiqueta de estante). Ojo: `inventario_llaves` y la Edge `inventario-almacen-pc` las creó la sesión de Moca (apagar luego). Bit. 2026-12-04-1540.
 - **Cambiar contraseña dice por qué no se guarda (3-dic, PUBLICADO PR #417):** Supabase exige mayúscula/minúscula/número/símbolo; antes el rechazo se ignoraba y salía «✅» falso. RPC `app_clave_cambiada` ya aplicada. 20 PASS (bit. 2026-12-03-1250).
 - **Lentitud en Moca (3-dic, revisado, nada cambiado):** el servidor responde a Moca en ~0.1 s sin errores; lo lento es la conexión/PC de Moca (no verificado en sitio). Esperando prueba de fast.com y celular (bit. 2026-12-03-1210).
