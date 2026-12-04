@@ -1225,14 +1225,16 @@ function applyAccessControls() {
     // menu-ordenes/menu-financiamientos: se permite si tiene el permiso.
     if(tienePermiso('solo_atencion')) {
         document.querySelectorAll('.nav button').forEach(b => {
-            b.style.display = (b.id === 'menu-atencion' || b.id === 'menu-recepcion' || b.id === 'menu-piezasSolicitadas' || (b.id === 'menu-ordenes' && tienePermiso('ordenes_ver')) || (b.id === 'menu-financiamientos' && tienePermiso('financiamientos_ver')) || (b.id === 'menu-crm' && (tienePermiso('whatsapp_ver') || tienePermiso('leads_ver')))) ? '' : 'none';
+            b.style.display = (b.id === 'menu-atencion' || b.id === 'menu-recepcion' || b.id === 'menu-piezasSolicitadas' || (b.id === 'menu-ordenes' && tienePermiso('ordenes_ver')) || (b.id === 'menu-financiamientos' && tienePermiso('financiamientos_ver')) || (b.id === 'menu-crm' && (tienePermiso('whatsapp_ver') || tienePermiso('leads_ver'))) || (b.id === 'menu-invfisico' && tienePermiso('inv_hoja_imprimir'))) ? '' : 'none';
         });
         if(typeof closeSidebar === 'function') closeSidebar();
         document.body.style.overflow = '';
         document.body.style.position = '';
         const yaEnAtencion = document.getElementById('v-atencion')?.classList.contains('active');
         const yaEnRecepcion = document.getElementById('v-recepcion')?.classList.contains('active');
-        if(!yaEnAtencion && !yaEnRecepcion) setTimeout(() => nav('atencion'), 100);
+        // 04-dic-2026: la hoja de conteo (permiso inv_hoja_imprimir) también se permite en este modo.
+        const yaEnHoja = document.getElementById('v-invfisico')?.classList.contains('active') && tienePermiso('inv_hoja_imprimir');
+        if(!yaEnAtencion && !yaEnRecepcion && !yaEnHoja) setTimeout(() => nav('atencion'), 100);
         return;
     }
 
@@ -1240,7 +1242,7 @@ function applyAccessControls() {
     // el CRM). Los chats que ve los sigue limitando la base (whatsapp_solo_sucursal en el rol = solo los de su sucursal).
     if(tienePermiso('solo_movil')) {
         document.querySelectorAll('.nav button').forEach(b => {
-            b.style.display = (b.id === 'menu-crm' || b.id === 'menu-recepcion') ? '' : 'none';
+            b.style.display = (b.id === 'menu-crm' || b.id === 'menu-recepcion' || (b.id === 'menu-invfisico' && tienePermiso('inv_hoja_imprimir'))) ? '' : 'none';
         });
         document.body.classList.add('bc-solo-movil');
         if(typeof closeSidebar === 'function') closeSidebar();
