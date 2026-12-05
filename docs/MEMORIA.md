@@ -196,6 +196,12 @@ listas y sincronización.
   - **Cuadro derecho del arqueo con pestañas (30-nov, el dueño eligió «B · Pestañas como Info Plus»):** Dinero · Ventas y cuadre · Billetes; sin datos repetidos; tarjeta de bancos vacía quitada (corregido 02-dic-2026: hoy `arq5`).
   - **PUBLICADO 30-nov-2026 (dueño: «Publícalo»):** PR #403 en `main` (`bf27d82`), en vivo caja5 + arq4. Sigue en prueba: no factura ni gasta NCF.
   - **REGLA DEL DUEÑO (30-nov-2026): «ese cuadre tiene que cerrar con el formato de Info Plus».** El cuadre del arqueo usa los nombres y las cuentas de la pestaña «Detalle» de Info Plus: Total Ing. General = contado + cobros − DSV; Total Venta General = contado + crédito; Sobrante/Faltante = recibido − Total Ing. General; Desembolsos. La API no da la lista de facturas ni de anuladas (`detallearqueo` vacío). Hecho en `arq5`. **PUBLICADO 30-nov-2026** (PR #408, `5a4ff73`, «Publícalo»).
+  - **Pasos 2 y 3 de caja (01-dic-2026, dueño: «Ok, empieza el paso 2 y 3»; eligió «A · todo listo, envío apagado» y «A · reparto al cerrar»):**
+    - Tablas `caja_facturas` (bloqueo por prefactura: enviando/enviada/dudosa), `caja_factura_pagos` (banco + referencia) y `caja_cuadres` (foto con nombres de Info Plus + `banco_reparto`). RLS sin políticas.
+    - Edge `infoplus-factura-enviar` v1 **APAGADA** (solo envía si el secreto `INFOPLUS_FACTURA_ENVIO`=«encendido»; NO se creó). Armado compartido en `_shared/factura-armar.ts` (preparar v6).
+    - `infoplus-arqueo` v3: `accion:'cerrar'` (admin o «Cierre de caja»; el reparto debe sumar igual; no se cierra dos veces; avisa si Info Plus cambió después).
+    - Pantalla: pestaña «Depósito y cierre» (`arq6`); el botón Facturar llama al envío (`caja6`).
+    - Bitácora `…-claude-caja-pasos-2-3.md`. Rama `claude/caja-registro-cuadre`, sin publicar. No probado con sesión real.
   - **Probable, no confirmado:** «Promoción/Fid» = forma 7, equipo recibido (CO00100254 lleva 7:7,500 y sale en «Facturas de Fide»).
   - Las transferencias vienen **sin banco**.
   - Se le mostraron 2 maquetas: A, pantalla de arqueo en el taller; B, ticket ordenado de 80 mm (`docs/bitacora/img/2026-11-30-arqueo-maqueta.png`; (corregido 02-dic-2026: ruta). **El dueño eligió A y B.** Ya están hechas: Edge `infoplus-arqueo` v1 y `taller-arqueo.js` (botón «Arqueo» en Mi Trabajo, impresión de 80 mm), en el PR #403 (corregido 02-dic-2026: publicado en `main` el 1-dic). Bitácora 2026-11-30-2121.

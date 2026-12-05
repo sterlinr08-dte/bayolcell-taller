@@ -2,6 +2,10 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // 30-nov-2026 · Arqueo ordenado (dueño: foto del arqueo AR1981, «organízala mejor»; eligió A pantalla + B ticket).
 // SOLO LECTURA de la API móvil de Info Plus: lista de arqueos (Arqueo?listar=true) y un arqueo (Arqueo?codarqueo=).
 // Permiso: administrador, «Cierre de caja» (ventas_cierre_caja) o «Facturar prefacturas (cajera)» (ventas_facturar).
+// 01-dic-2026 · Paso 3 del plan de caja (dueño eligió «A · reparto al cerrar»): accion «cerrar» guarda la foto del cuadre
+// en caja_cuadres con los nombres de Info Plus y el reparto de las transferencias entre los bancos (debe sumar igual al
+// total de transferencias de Info Plus). Cerrar exige administrador o «Cierre de caja»; no se sobrescribe un cuadre cerrado.
+// Al ver un arqueo ya cerrado se avisa si Info Plus cambió algún número después del cierre.
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: cors });
 const API = "https://api.infoplusplatinum.com/api/";
@@ -10,17 +14,33 @@ const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const TIENDA_DE = (s: string) => /SANTIAGO/i.test(s) ? { cod: "1", nombre: "Santiago" } : /NAVARRETE/i.test(s) ? { cod: "7", nombre: "Navarrete" } : /MOCA/i.test(s) ? { cod: "4", nombre: "Moca" } : { cod: "", nombre: String(s || "").trim() };
 const NOMBRE_TIENDA: Record<string, string> = { "1": "Santiago", "4": "Moca", "7": "Navarrete", "6": "Taller" };
 
-async function puede(auth: string): Promise<boolean> {
-  if (!/^Bearer\s+\S+/i.test(auth)) return false;
+// Devuelve qué puede hacer quien llama: ver (admin, cierre de caja o cajera) y cerrar (admin o cierre de caja).
+async function permisos(auth: string): Promise<{ ver: boolean; cerrar: boolean; c: any }> {
+  if (!/^Bearer\s+\S+/i.test(auth)) return { ver: false, cerrar: false, c: null };
   const c = createClient(SB_URL, SB_ANON, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
   const { data: adm, error: e0 } = await c.rpc("app_is_admin");
-  if (!e0 && adm === true) return true;
-  for (const p of ["ventas_cierre_caja", "ventas_facturar"]) {
-    const { data, error } = await c.rpc("app_actor_tiene_permiso", { p_permiso: p });
-    if (!error && data === true) return true;
-  }
-  return false;
+  if (!e0 && adm === true) return { ver: true, cerrar: true, c };
+  const { data: cc } = await c.rpc("app_actor_tiene_permiso", { p_permiso: "ventas_cierre_caja" });
+  if (cc === true) return { ver: true, cerrar: true, c };
+  const { data: fa } = await c.rpc("app_actor_tiene_permiso", { p_permiso: "ventas_facturar" });
+  return { ver: fa === true, cerrar: false, c };
 }
+const BASE = (Deno.env.get("INFOPLUS_BASE") || "bayol").trim(), CLAVE = (Deno.env.get("INFOPLUS_CLAVE") || "").trim();
+async function cuentasBanco(): Promise<{ id: string; etiqueta: string }[]> {
+  try {
+    const rc = await fetch(`https://apicliente.infoplusplatinum.com/api/cuentabanco?basedatos=${encodeURIComponent(BASE)}&clave=${encodeURIComponent(CLAVE)}`);
+    const jc = JSON.parse(await rc.text()); const dc: any[] = Array.isArray(jc) ? jc : (jc?.data || jc?.Data || []);
+    const l = dc.filter((x) => String(x?.Moneda || "DOP") === "DOP" && x?.Cuenta).map((x) => {
+      const fin = String(x.Cuenta).replace(/\s/g, "").slice(-4), b = String(x.Banco || "").trim();
+      const corto = /POPULAR/i.test(b) ? "Popular" : /RESERVAS/i.test(b) ? "Banreservas" : /BHD/i.test(b) ? "BHD" : /AHORRO/i.test(b) ? "Ahorros" : b;
+      return { id: fin, etiqueta: `${corto} ···${fin}` };
+    });
+    l.forEach((c, k) => { if (l.filter((o) => o.id.slice(0, 4) === c.id.slice(0, 4)).length > 1) c.id = `${c.id.slice(0, 4)}-${k + 1}`; });
+    return l;
+  } catch (_e) { return []; }
+}
+// Campos del cuadre que se comparan para avisar si Info Plus cambió el arqueo después de cerrarlo.
+const CAMPOS_FOTO: [string, string][] = [["efectivo", "efectivo"], ["efectivo_sistema", "efectivo_sistema"], ["transferencia", "transferencia"], ["tarjeta", "tarjeta"], ["cheques", "total_cheques"], ["fondo", "fondo_caja"], ["promocion", "promocion"], ["total", "total"], ["contado_fac", "factura_contado"], ["credito_fac", "factura_credito"], ["cobros", "cobros"], ["devoluciones", "total_dsv"], ["desembolso", "desembolsos"]];
 async function login(): Promise<string> {
   const U = (Deno.env.get("INFOPLUS_MOVIL_USUARIO") || "").trim(), P = (Deno.env.get("INFOPLUS_MOVIL_CLAVE") || "").trim();
   if (!U || !P) return "";
@@ -34,7 +54,9 @@ const n = (v: unknown) => Math.round((Number(v) || 0) * 100) / 100;
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false, error: "Método no permitido" }, 405);
-  if (!(await puede(req.headers.get("Authorization") || ""))) return json({ ok: false, error: "No tiene permiso para ver los arqueos." }, 403);
+  const auth = req.headers.get("Authorization") || "";
+  const per = await permisos(auth);
+  if (!per.ver) return json({ ok: false, error: "No tiene permiso para ver los arqueos." }, 403);
   const body = await req.json().catch(() => ({}));
   const tk = await login();
   if (!tk) return json({ ok: false, error: "No se pudo entrar a Info Plus." }, 502);
@@ -53,10 +75,60 @@ Deno.serve(async (req: Request) => {
 
   const cod = String(body.codarqueo || "").toUpperCase().trim();
   if (!/^[A-Z]{1,4}\d{1,7}$/.test(cod)) return json({ ok: false, error: "Número de arqueo no válido." }, 400);
+  const arq = await leerArqueo(cod, H);
+  if (!arq) return json({ ok: false, error: `No se encontró el arqueo ${cod}.` }, 404);
+  const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const cuentas = await cuentasBanco();
+
+  if (String(body.accion) === "cerrar") {
+    if (!per.cerrar) return json({ ok: false, error: "Cerrar el cuadre necesita el permiso «Cierre de caja» o ser administrador." }, 403);
+    const { data: ya } = await sb.from("caja_cuadres").select("cerrado_por_nombre, cerrado_en").eq("codarqueo", cod).maybeSingle();
+    if (ya) return json({ ok: false, error: `Este cuadre ya lo cerró ${ya.cerrado_por_nombre || "alguien"}. No se puede cerrar dos veces.` }, 409);
+    const repIn: any[] = Array.isArray(body.reparto) ? body.reparto.slice(0, 10) : [];
+    const reparto = repIn.map((x) => ({ cuenta: String(x?.cuenta ?? "").replace(/[^\d-]/g, "").slice(0, 8), monto: n(x?.monto) })).filter((x) => x.monto !== 0);
+    for (const x of reparto) {
+      if (!(x.monto > 0)) return json({ ok: false, error: "Los montos por banco no pueden ser negativos." }, 422);
+      if (!cuentas.find((c) => c.id === x.cuenta)) return json({ ok: false, error: "Hay un banco que no está en Info Plus. Vuelva a abrir el arqueo." }, 422);
+    }
+    const suma = n(reparto.reduce((s2, x) => s2 + x.monto, 0));
+    if (Math.abs(suma - arq.transferencia) > 0.009) return json({ ok: false, error: `El reparto por banco suma ${suma.toFixed(2)} y las transferencias de Info Plus son ${arq.transferencia.toFixed(2)}. Tienen que ser iguales.` }, 422);
+    const { data: idn } = await per.c.rpc("app_actor_identity");
+    const yo = Array.isArray(idn) ? idn[0] : idn;
+    let nombre = "Administrador";
+    if (yo?.actor_type === "tecnico" && yo?.actor_ref_id) { const { data: t } = await sb.from("tecnicos").select("nombre").eq("id", yo.actor_ref_id).maybeSingle(); nombre = String(t?.nombre || "Empleado"); }
+    const ing = n(arq.contado_fac + arq.cobros - arq.devoluciones);
+    const { error: eIns } = await sb.from("caja_cuadres").insert({
+      codarqueo: arq.codarqueo, fecha: arq.fecha, codlocalidad: Number(arq.codtienda), tienda: arq.tienda,
+      efectivo: arq.efectivo, efectivo_sistema: arq.efectivo_sistema, transferencia: arq.transferencia, tarjeta: arq.tarjeta, total_cheques: arq.cheques,
+      fondo_caja: arq.fondo, promocion: arq.promocion, total: arq.total,
+      factura_contado: arq.contado_fac, factura_credito: arq.credito_fac, cobros: arq.cobros, total_dsv: arq.devoluciones, desembolsos: arq.desembolso,
+      total_ing_general: ing, total_venta_general: arq.total_venta, sobrante: arq.cuadre_diferencia, efectivo_depositar: arq.deposito,
+      banco_reparto: reparto.map((x) => ({ ...x, etiqueta: cuentas.find((c) => c.id === x.cuenta)?.etiqueta || x.cuenta })),
+      arqueo_info_plus: arq, nota: String(body.nota || "").trim().slice(0, 300) || null,
+      cerrado_por_tipo: yo?.actor_type || "desconocido", cerrado_por_id: yo?.actor_ref_id || null, cerrado_por_nombre: nombre,
+    });
+    if (eIns) return json({ ok: false, error: (eIns as any).code === "23505" ? "Este cuadre ya se cerró." : "No se pudo guardar el cuadre." }, (eIns as any).code === "23505" ? 409 : 500);
+  }
+
+  // Cuadre guardado (si existe) y si Info Plus cambió algo después del cierre.
+  const { data: cu } = await sb.from("caja_cuadres").select("*").eq("codarqueo", cod).maybeSingle();
+  let cuadre: any = null;
+  if (cu) {
+    const cambios = CAMPOS_FOTO.filter(([k, col]) => Math.abs(n((arq as any)[k]) - n((cu as any)[col])) > 0.009).map(([k, col]) => ({ campo: k, al_cerrar: n((cu as any)[col]), ahora: n((arq as any)[k]) }));
+    cuadre = { cerrado_por: cu.cerrado_por_nombre, cerrado_en: cu.cerrado_en, reparto: cu.banco_reparto, nota: cu.nota, sobrante: n(cu.sobrante), efectivo_depositar: n(cu.efectivo_depositar), cambios };
+  }
+  // Transferencias cobradas desde el taller (envío real) en esa tienda y ese día, por banco.
+  const { data: tf } = await sb.from("caja_factura_pagos").select("cuenta_ult4, banco, monto, caja_facturas!inner(codlocalidad, fecha, estado)").eq("forma", "transferencia").eq("caja_facturas.codlocalidad", Number(arq.codtienda)).eq("caja_facturas.fecha", arq.fecha).in("caja_facturas.estado", ["enviada", "dudosa"]);
+  const porBanco: Record<string, number> = {};
+  for (const x of (tf || []) as any[]) porBanco[String(x.cuenta_ult4)] = n((porBanco[String(x.cuenta_ult4)] || 0) + Number(x.monto || 0));
+  return json({ ok: true, arqueo: arq, cuadre, cuentas, taller_por_banco: porBanco, puede_cerrar: per.cerrar });
+});
+
+async function leerArqueo(cod: string, H: Record<string, string>): Promise<any> {
   const r = await fetch(API + "Arqueo?codarqueo=" + encodeURIComponent(cod), { headers: H });
   const j: any = await r.json().catch(() => null);
   const a = Array.isArray(j?.Data) ? j.Data[0] : j?.Data;
-  if (!a || !a.codarqueo) return json({ ok: false, error: `No se encontró el arqueo ${cod}.` }, 404);
+  if (!a || !a.codarqueo) return null;
   let cajera = "";
   try {
     const re = await fetch(API + "Empleado?inactivo=false", { headers: H });
@@ -73,9 +145,7 @@ Deno.serve(async (req: Request) => {
   const efectivo = billetes.length ? contado : efectivoSistema;
   const promocion = n(a.promocion);
   const total = n(a.total);
-  return json({
-    ok: true,
-    arqueo: {
+  return {
       codarqueo: String(a.codarqueo), fecha: String(a.fecha || "").slice(0, 10), hora: String(a.hora || "").slice(0, 5),
       tienda: NOMBRE_TIENDA[String(a.codlocalidad)] || String(a.codlocalidad), codtienda: String(a.codlocalidad), cajera, codcajera: String(a.codempleado ?? ""),
       efectivo, transferencia: n(a.transferencia), tarjeta: n(a.tarjeta), cheques: n(a.totalcheques), fondo: n(a.caja), promocion, incentivo: n(a.incentivo),
@@ -85,6 +155,5 @@ Deno.serve(async (req: Request) => {
       cuadre_diferencia: n(total - (n(a.fcon) + n(a.ingreso) - n(a.dsv))),
       billetes, billetes_total: contado, billetes_cuadran: Math.abs(contado - efectivoSistema) < 0.01,
       observacion: String(a.observacion || "").slice(0, 200),
-    },
-  });
-});
+  };
+}
