@@ -4656,12 +4656,14 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
             <div class="form-row">
                 <label>Nueva contraseña *</label>
-                <input type="password" id="cc_nueva" placeholder="Mínimo 4 caracteres">
+                <input type="password" id="cc_nueva" placeholder="Ej.: moca26" autocomplete="new-password" style="min-height:48px; font-size:16px;">
+                <div style="font-size:13px; color:#475569; margin-top:6px;">6 o más caracteres, con un número</div>
             </div>
             <div class="form-row">
                 <label>Confirmar contraseña *</label>
-                <input type="password" id="cc_confirmar" placeholder="Repita la contraseña">
+                <input type="password" id="cc_confirmar" placeholder="Repita la contraseña" autocomplete="new-password" style="min-height:48px; font-size:16px;">
             </div>
+            <div id="cc_error" role="alert" style="display:none; background:#fee2e2; border:1px solid #fca5a5; color:#991b1b; padding:10px; border-radius:8px; font-size:13px;"></div>
         </div>
         <div class="modal-footer">
             <button class="btn btn-light" id="cc_cancelar" onclick="cerrarModalCambiarClave()">Cancelar</button>
@@ -5775,20 +5777,23 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 
 <!-- taller-app.min.js la genera scripts/minificar.sh (robot de GitHub al cambiar taller-app.js). El código fuente sigue en taller-app.js. -->
 <script defer src="crm-ortografia.js?v=20261102-or1"></script>
-<script defer src="taller-app.min.js?v=20261201-fac1"></script>
+<script defer src="taller-app.min.js?v=20261205-micro1"></script>
 <script defer src="crm-estilos.js?v=20261110-c1"></script>
 <script defer src="taller-app-movil.js?v=20261027-m3"></script>
 <script defer src="conta-base.js?v=20261108-cb2"></script>
 <script defer src="conta-ventas.js?v=20261108-rv4"></script>
 <link rel="stylesheet" href="conta-captura.css?v=20261109-pc2">
 <script defer src="conta-captura.js?v=20261130-pc3"></script>
-<script defer src="conta-equilibrio.js?v=20261130-pe31"></script>
+<script defer src="conta-equilibrio.js?v=20261205-pe33"></script>
 <script defer src="conta-asientos-auto.js?v=20261109-aa1"></script>
 <script defer src="taller-recepcion.js?v=20261108-g25"></script>
 <script defer src="taller-prefactura.js?v=20261102-pm2"></script>
 <script defer src="bc-prefactura-pro.js?v=20261031-p2"></script>
 <script defer src="bc-prefactura-compacta.js?v=20261109-c2"></script>
 <script defer src="bc-etiquetas-pro.js?v=20261030-e1"></script>
+<script defer src="bc-etiqueta-precio.js?v=20261205-ep2"></script>
+<script defer src="bc-cxc.js?v=20261205-cxc2"></script>
+<script defer src="bc-ventas-vendedor.js?v=20261205-vv7"></script>
 <script defer src="bc-raspa.js?v=20261029-r1"></script>
 <script defer src="bc-prefactura-imprimir.js?v=20261029-i12"></script>
 <script defer src="bc-permisos-listas.js?v=20261021-pl1"></script>
