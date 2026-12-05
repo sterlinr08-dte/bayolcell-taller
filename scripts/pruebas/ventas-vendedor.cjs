@@ -56,6 +56,9 @@ let pass = 0, fail = 0; const ok = (c, t) => { c ? pass++ : fail++; console.log(
   const det = await p.evaluate(() => (document.querySelector('#bcVvCont tr.vv-det') || {}).innerText || '');
   ok(/Por categoría/.test(det) && /MOBILES/.test(det) && /5,000/.test(det) && /Santiago/i.test(det) && /Moca/i.test(det) && /3,250/.test(det), `${nombre}: al tocar Esther sale por categoría, sucursal y promedio`);
   if (OUT && nombre === 'pc') await p.locator('#v-ventasVend').screenshot({ path: `${OUT}/ventas-pc-detalle.png` }).catch(() => {});
+  const fac = await p.evaluate(() => [...document.querySelectorAll('#bcVvCont .vv-fac tbody tr')].map(x => x.innerText.replace(/\s+/g, ' ')));
+  ok(fac.length === 3 && /F2 devolución/.test(fac[0]) && /(−|-)RD\$ ?500|RD\$ ?-500/.test(fac[0]) && /^F2 02\/12\/2026 Moca/.test(fac[1]) && /^F1 01\/12\/2026 Santiago (Mobiles, Piezas|Piezas, Mobiles) RD\$ ?6,000\.00/.test(fac[2]) && /1,400\.00/.test(fac[2]), `${nombre}: lista de facturas de Esther (devolución arriba, F1 con 2 categorías) · ${fac.join(' | ')}`);
+  ok(await p.evaluate(() => /Facturas · 2/.test(document.querySelector('#bcVvCont tr.vv-det').innerText)), `${nombre}: «Facturas · 2» (sin contar la devolución)`);
   await p.selectOption('#bcVvSuc', '1'); await p.waitForTimeout(150);
   ok(await p.evaluate(() => { const f = [...document.querySelectorAll('#bcVvCont tr.vv-fila')].map(x => x.innerText); const pie = document.querySelector('#bcVvCont tfoot').innerText; return /6,000\.00/.test(f[0]) && !/−RD/.test(f[0]) && /8,000\.00/.test(pie); }), `${nombre}: filtro Santiago (la devolución era de Moca, no se resta)`);
   await p.selectOption('#bcVvSuc', ''); await p.selectOption('#bcVvCat', 'PIEZAS'); await p.waitForTimeout(150);
