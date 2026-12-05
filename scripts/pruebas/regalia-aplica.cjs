@@ -46,7 +46,7 @@ let pass = 0, fail = 0; const ok = (c, t) => { c ? pass++ : fail++; console.log(
   const m = await p.evaluate(() => { const x = document.getElementById('modalRrhhRegLote'); const btn = document.getElementById('rrhhRegLoteBtn');
     return { t: x.innerText, rows: x.querySelectorAll('tbody tr').length, bh: btn.getBoundingClientRect().height, inH: [...x.querySelectorAll('input[type=number]')].map(i => i.getBoundingClientRect().height), sw: document.documentElement.scrollWidth, vw: innerWidth }; });
   ok(m.rows === 2 && /ANA PEREZ/.test(m.t) && /BETO RUIZ/.test(m.t) && !/CARLA/.test(m.t) && !/DAVID/.test(m.t), `${nombre}: solo activos que aplican (Ana y Beto; Carla «No» y David inactivo fuera)`);
-  ok(/1 marcado\(s\) «No»/.test(m.t) && /sin cuenta BHD/.test(m.t), `${nombre}: avisa los que no aplican y los sin cuenta`);
+  ok(/1 no aplica/.test(m.t) && /sin cuenta BHD/.test(m.t), `${nombre}: avisa los que no aplican y los sin cuenta`);
   ok(m.bh >= 54 && m.inH.every(x => x >= 48) && m.sw <= m.vw + 1, `${nombre}: botón ${Math.round(m.bh)} px, montos 48 px, sin desborde`);
   if (OUT) await p.locator('#modalRrhhRegLote .modal-box').screenshot({ path: `${OUT}/regalia-procesar-${nombre}.png` }).catch(() => {});
   await p.evaluate(() => _rrhhRegLoteBHD());

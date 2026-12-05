@@ -59,7 +59,7 @@
       }).sort(function (x, y) { return x.modelo.localeCompare(y.modelo) || x.imei.localeCompare(y.imei); });
     } catch (e) {
       try { logError('Etiquetas de precio', e); } catch (_e) {}
-      st.error = 'No se pudo cargar la lista de Info Plus.';
+      st.error = 'Info Plus no respondió.';
     }
     st.cargando = false; pintar();
   }
@@ -96,7 +96,7 @@
     m = doc.createElement('div'); m.id = 'bcepModal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
     m.addEventListener('click', function (e) { if (e.target === m) cerrar(); });
     doc.body.appendChild(m);
-    if (!st.alm) { pintar('Su usuario no tiene sucursal asignada. Pídale al administrador que se la ponga en Empleados.'); return; }
+    if (!st.alm) { pintar('Sin sucursal asignada. Avise al administrador.'); return; }
     cargar();
   }
   function cerrar() { var m = doc.getElementById('bcepModal'); if (m) m.remove(); }
@@ -108,30 +108,29 @@
     var selTam = '<select id="bcepTam" aria-label="Tamaño de etiqueta">' + TAMANOS.map(function (x) { return '<option value="' + x.k + '"' + (x.k === t.k ? ' selected' : '') + '>' + esc(x.n) + '</option>'; }).join('') + '</select>';
     var cuerpo;
     if (msgFijo) cuerpo = '<p style="font-size:14px;">' + esc(msgFijo) + '</p>';
-    else if (st.cargando) cuerpo = '<p style="color:#475569;padding:18px;text-align:center;">Buscando los celulares en Info Plus…</p>';
+    else if (st.cargando) cuerpo = '<p style="color:#475569;padding:18px;text-align:center;">Cargando…</p>';
     else if (st.error) cuerpo = '<p style="padding:14px;">' + esc(st.error) + ' <button type="button" class="btn btn-light" data-a="recargar">Reintentar</button></p>';
-    else if (!st.filas.length) cuerpo = '<p style="padding:14px;">Info Plus no tiene celulares con IMEI en este almacén.</p>';
+    else if (!st.filas.length) cuerpo = '<p style="padding:14px;">Sin celulares en este almacén</p>';
     else cuerpo = '<div class="lista">' + (vis.map(function (f) {
         var sinPrecio = !(f.precio > 0);
         return '<label class="it' + (sinPrecio ? ' no' : '') + '"><input type="checkbox" data-imei="' + esc(f.imei) + '"' + (st.sel[f.imei] ? ' checked' : '') + (sinPrecio ? ' disabled' : '') + '>' +
           '<span class="mod">' + esc(f.modelo) + ' <span class="imei">' + esc(f.imei) + '</span></span>' +
           '<input class="gb" data-gb="' + esc(f.imei) + '" value="' + esc(f.gb) + '" placeholder="GB" aria-label="GB" onclick="event.stopPropagation()">' +
           '<span class="pre">' + (sinPrecio ? 'sin precio' : esc(precioTxt(f.precio))) + '</span></label>';
-      }).join('') || '<p style="padding:14px;">Nada coincide con la búsqueda.</p>') + '</div>';
+      }).join('') || '<p style="padding:14px;">Sin resultados</p>') + '</div>';
     var prim = elegidas()[0] || vis.find(function (f) { return f.precio > 0; });
     var prev = prim ? '<div class="prev" aria-label="Vista previa">' + htmlEtiqueta(prim, t) + '</div>' : '';
     m.innerHTML = '<div class="caja">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><h3><i class="ti ti-tag"></i> Etiquetas de precio · Info Plus</h3>' +
-      '<button type="button" class="btn btn-light" data-a="cerrar" aria-label="Cerrar" style="min-width:44px;">✕</button></div>' +
-      '<div class="fila">Almacén: ' + selAlm + ' Tamaño: ' + selTam + '</div>' +
-      (st.filas.length ? '<div class="fila"><input type="search" id="bcepBusq" style="height:48px !important;min-height:48px !important;font-size:16px !important;" placeholder="Buscar modelo, IMEI o código" value="' + esc(st.busq) + '">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><h3><i class="ti ti-tag"></i> Etiquetas de precio</h3>' +
+      '<span style="display:flex; gap:6px;">' + (typeof _iAyuda === 'function' ? _iAyuda('etiquetaPrecio') : '') + '<button type="button" class="btn btn-light" data-a="cerrar" aria-label="Cerrar" style="min-width:44px;">✕</button></span></div>' +
+      '<div class="fila">' + selAlm + selTam + '</div>' +
+      (st.filas.length ? '<div class="fila"><input type="search" id="bcepBusq" style="height:48px !important;min-height:48px !important;font-size:16px !important;" placeholder="Modelo o IMEI" value="' + esc(st.busq) + '">' +
         '<button type="button" class="btn btn-light" data-a="todos">Marcar todos</button><button type="button" class="btn btn-light" data-a="ninguno">Ninguno</button></div>' : '') +
       cuerpo + prev +
       '<div class="fila" style="justify-content:flex-end;">' +
-        '<button type="button" class="btn btn-light" data-a="prueba"' + (prim ? '' : ' disabled') + '>Imprimir 1 de prueba</button>' +
+        '<button type="button" class="btn btn-light" data-a="prueba"' + (prim ? '' : ' disabled') + '>Prueba</button>' +
         '<button type="button" class="btn btn-blue principal" data-a="imprimir"' + (n ? '' : ' disabled') + '><i class="ti ti-printer"></i> Imprimir ' + n + ' etiqueta' + (n === 1 ? '' : 's') + '</button>' +
       '</div>' +
-      '<p style="color:#475569;font-size:13px;margin:8px 0 0;">Precio normal de Info Plus. Para cambiar un precio, cámbielo en Info Plus (se copia cada 30 min). Los GB se pueden corregir aquí antes de imprimir.</p>' +
       '</div>';
     var b = m.querySelector('#bcepBusq');
     if (b) { b.addEventListener('input', function () { st.busq = b.value; var pos = b.selectionStart; pintar(); var b2 = m.querySelector('#bcepBusq'); if (b2) { b2.focus(); try { b2.setSelectionRange(pos, pos); } catch (e) {} } }); }
@@ -165,10 +164,10 @@
           var ok = false; try { ok = await qzImprimirHtmlComoImagen(c.firstElementChild, t.w, t.h, 1, 'labels'); } finally { c.remove(); }
           if (!ok) { okTodas = false; break; }
         }
-        if (okTodas) { aviso('🖨️ ' + lista.length + ' etiqueta(s) enviadas a la impresora.'); return; }
+        if (okTodas) { aviso(lista.length === 1 ? '1 etiqueta enviada' : lista.length + ' etiquetas enviadas'); return; }
       }
       var w = window.open('', '_blank');
-      if (!w) { aviso('El navegador bloqueó la ventana de impresión. Permita las ventanas emergentes.', 'error'); return; }
+      if (!w) { aviso('Permita ventanas emergentes', 'error'); return; }
       w.document.write('<html><head><meta charset="utf-8"><title>Etiquetas de precio</title><style>@page{size:' + t.w + 'mm ' + t.h + 'mm;margin:0;}' +
         'html,body{margin:0;padding:0;}.bcep-lbl{page-break-after:always;break-after:page;}.bcep-lbl:last-child{page-break-after:auto;break-after:auto;}</style></head><body>' +
         lista.map(function (f) { return htmlEtiqueta(f, t); }).join('') + '</body></html>');
@@ -184,10 +183,11 @@
     var h2 = v.querySelector('h2'); if (!h2) return false;
     var b = doc.createElement('button'); b.type = 'button'; b.id = 'bcepBtn'; b.className = 'btn btn-blue';
     b.style.cssText = 'min-height:44px;margin-left:auto;font-size:14px;font-weight:700;';
-    b.innerHTML = '<i class="ti ti-tags"></i> Etiquetas de precio (Info Plus)';
+    b.innerHTML = '<i class="ti ti-tags"></i> Etiquetas de precio';
     b.addEventListener('click', abrir);
     h2.appendChild(b); return true;
   }
+  try { if (typeof AYUDAS !== 'undefined') AYUDAS.etiquetaPrecio = { titulo: 'Etiquetas de precio', html: '<ul style="padding-left:18px; margin:6px 0;"><li>Salen los celulares que Info Plus tiene en el almacén, uno por IMEI.</li><li>El precio es el <b>precio normal de Info Plus</b>. Para cambiarlo, cámbielo en Info Plus (se copia cada 30 min).</li><li>Los GB salen de la descripción; se pueden corregir antes de imprimir.</li><li>Sin precio en Info Plus no se puede marcar.</li><li><b>Prueba</b> imprime una sola para ver si cuadra con el rollo.</li></ul>' }; } catch (e) {}
   window.bcEtiquetaPrecio = { abrir: abrir, htmlEtiqueta: htmlEtiqueta, modeloDe: modeloDe, gbDe: gbDe, _st: st };
   if (!ponerBoton()) { var n = 0, iv = setInterval(function () { if (ponerBoton() || ++n > 40) clearInterval(iv); }, 500); }
 })();

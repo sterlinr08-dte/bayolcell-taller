@@ -19,11 +19,11 @@ const RECHAZO = "Password should contain at least one character of each: abcdefg
   const llenar = async (a, c) => { await p.fill('#cc_nueva', a); await p.fill('#cc_confirmar', c); await p.evaluate(() => guardarNuevaClave()); await p.waitForTimeout(150);
     return p.evaluate(() => ({ err: document.getElementById('cc_error').textContent, vis: getComputedStyle(document.getElementById('cc_error')).display !== 'none', abierto: document.getElementById('modalCambiarClave').classList.contains('active'), upd: window.__upd.length, rpc: window.__rpc.slice() })); };
   let r = await llenar('abcd', 'abcd');
-  ok(r.vis && /le falta/.test(r.err) && /6 caracteres/.test(r.err) && /un número/.test(r.err) && !/mayúscula/.test(r.err) && r.upd === 0 && r.abierto, `${nombre}: corta y sin número se avisa antes de enviar → ${r.err}`);
+  ok(r.vis && /Falta/.test(r.err) && /6 caracteres/.test(r.err) && /un número/.test(r.err) && !/mayúscula/.test(r.err) && r.upd === 0 && r.abierto, `${nombre}: corta y sin número se avisa antes de enviar → ${r.err}`);
   r = await llenar('kenifer', 'kenifer');
   ok(/un número/.test(r.err) && !/6 caracteres/.test(r.err) && r.upd === 0, `${nombre}: 7 letras sin número → pide un número`);
   r = await llenar('moca26', 'moca27');
-  ok(/no coinciden/.test(r.err) && r.upd === 0, `${nombre}: si no coinciden lo dice`);
+  ok(/No coinciden/.test(r.err) && r.upd === 0, `${nombre}: si no coinciden lo dice`);
   r = await llenar('111111', '111111');
   ok(r.upd === 1 && r.vis && /muy fácil/.test(r.err), `${nombre}: rechazo del sistema sale en español → ${r.err}`);
   ok(r.abierto, `${nombre}: con rechazo NO se cierra`);
