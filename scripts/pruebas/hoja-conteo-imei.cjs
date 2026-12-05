@@ -42,6 +42,8 @@ let pass = 0, fail = 0; const ok = (c, t) => { c ? pass++ : fail++; console.log(
   ok(/PANTALLA SAMSUNG A13/.test(hj.h) && !/PANTALLA OTRA SUCURSAL/.test(hj.h), `${nombre}: piezas de Moca sí, de otra sucursal no`);
   ok(!/Sistema<\/th>/.test(hj.h) && !/>10</.test(hj.h), `${nombre}: a ciegas (no muestra existencias)`);
   ok(/NO están en la lista/.test(hj.h) && /Firma de quien contó/.test(hj.h) && hj.imp, `${nombre}: renglones extra, firmas y se manda a imprimir`);
+  ok((hj.h.match(/class="grupo"><td colspan="5">CELULAR IPHONE 8G PLUS/g) || []).length === 1 && /2 equipos/.test(hj.h) && (hj.h.match(/CELULAR IPHONE 8G PLUS/g) || []).length === 1, `${nombre}: el iPhone sale UNA vez como grupo (modelo · 2 equipos) y sus 2 IMEI debajo`);
+  ok(!/📱|📋|📦/.test(hj.h) && /td\{[^}]*font-size:14px/.test(hj.h), `${nombre}: sin emojis y letra de 14 px`);
   if (OUT && nombre === 'pc') fs.writeFileSync(`${OUT}/hoja-conteo.html`, hj.h);
   await p.evaluate(() => { window.__falla = true; window.__wins = []; return _invImprimirHojaBlanco(); }); await p.waitForTimeout(400);
   const h2 = await p.evaluate(() => window.__wins[0].document._h);
