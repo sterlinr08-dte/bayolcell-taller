@@ -92,6 +92,8 @@ listas y sincronización.
 - `whatsapp-ia-responder` v32 (Haiku 5.5): usted, «Buenas, a la orden», estimado/a solo si el nombre lo deja claro, sin «mi amor», casi sin emojis. Saludo lee al cliente; formulario solo si el último mensaje lo pide. Aprende de `whatsapp_ia_ejemplos` (42 + correcciones). Seguimientos prendidos hasta el 24-oct (tope 400/día); el 25-oct se apagan (tope 150).
 
 ## 6. Pendientes y esperas
+- **Cuentas por cobrar desde Info Plus (5-dic, rama `claude/cxc-infoplus`, SIN PUBLICAR):** Edge `infoplus-cxc` (solo admin, solo lectura) + capa `bc-cxc.js`. Info Plus: 230 facturas, 50 clientes, RD$ 1.59 M. No trae número de factura ni sucursal. 24 PASS. Sigue «ventas por vendedor». Bit. 2026-12-05-1000.
+- 05-dic-2026: **Cuentas por cobrar (Info Plus)** + repaso de microcopy (CxC, etiquetas, hoja, regalía, clave) en PR #435, sin publicar. Sigue «ventas por vendedor».
 - **IA de WhatsApp del taller APAGADA (5-dic, pedido del dueño: Muse responde):** `whatsapp_ia_config.activo=false` en las 3 sucursales y 1,796 sugerencias pendientes descartadas. No volver a encenderla mientras Muse atienda: daría respuestas dobles. Vuelta atrás en la bit. 2026-12-05-0815.
 - **Clave de empleados simple: 6+ con un número (4-dic, PUBLICADO PR #430):** RPC `app_cambiar_mi_clave` ya aplicada (no pasa por la política fuerte de Supabase). 22 PASS. Bit. 2026-12-04-1505.
 - **Regalía pascual: «Aplica regalía» + «Procesar regalía» (4-dic, PUBLICADO PR #428):** columna `aplica_regalia` ya aplicada (todos en Sí). Procesar da archivo BHD «PAGO REGALIA», hoja con firma y registrar el pago (se salta a quien ya cobró). 24 PASS. Bit. 2026-12-04-1430.

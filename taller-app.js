@@ -1151,10 +1151,10 @@ async function guardarNuevaClave() {
     const confirmar = document.getElementById('cc_confirmar').value.trim();
     claveMostrarError('');
 
-    if(!nueva) return claveMostrarError('Escriba la contraseña nueva.');
+    if(!nueva) return claveMostrarError('Falta la contraseña');
     const faltan = claveReglasFaltan(nueva);
-    if(faltan.length) return claveMostrarError('A la contraseña le falta: ' + faltan.join(', ') + '.');
-    if(nueva !== confirmar) return claveMostrarError('Las contraseñas no coinciden.');
+    if(faltan.length) return claveMostrarError('Falta: ' + faltan.join(' y '));
+    if(nueva !== confirmar) return claveMostrarError('No coinciden');
 
     _guardandoClave = true;
     try {
@@ -1169,7 +1169,7 @@ async function guardarNuevaClave() {
 
         _cambioClaveObligatorio = false;
         document.getElementById('modalCambiarClave').classList.remove('active');
-        toast('✅ Contraseña cambiada. Desde ahora entre con la nueva.');
+        toast('Contraseña cambiada');
     } catch(e) {
         logError('Cambiar clave', e);
         claveMostrarError(claveErrorEnEspanol(e));
@@ -10649,7 +10649,7 @@ function _renderRRHHAcumulados() {
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
         <div style="display:flex; gap:16px; flex-wrap:wrap; font-size:13px;">
           <span>Regalía acum.: <b style="color:#166534;">${money(tReg)}</b></span>
-          <span>Regalía pendiente (los que aplican): <b>${money(tRegPend)}</b></span>
+          <span>Pendiente: <b>${money(tRegPend)}</b></span>
           ${dueno ? `<span>Vacaciones (monto): <b style="color:#075985;">${money(tVac)}</b></span>` : ''}
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
@@ -10672,8 +10672,8 @@ async function _rrhhAplicaRegalia(id, valor, el) {
         const { error } = await supabaseClient.from('nomina_empleados').update({ aplica_regalia: !!valor }).eq('id', id);
         if(error) throw error;
         const e = (cache.nominaEmpleados || []).find(x => x.id === id); if(e) e.aplica_regalia = !!valor;
-        toast(valor ? '✅ Aplica a la regalía.' : 'Marcado: NO aplica a la regalía.');
-    } catch(err) { logError('aplica regalia', err); toastError('No se pudo guardar: ' + getFriendlyError(err)); }
+        toast(valor ? 'Aplica' : 'No aplica');
+    } catch(err) { logError('aplica regalia', err); toastError('No se guardó. Intente de nuevo.'); }
     _renderRRHHAcumulados();
 }
 let _rrhhRegLote = null;
@@ -10702,13 +10702,13 @@ function _rrhhPintarRegLote() {
         <td style="padding:6px; text-align:right;"><input type="number" step="0.01" min="0" value="${x.monto.toFixed(2)}" onchange="_rrhhRegLote.lista[${i}].monto=Math.max(0, Number(this.value)||0); _rrhhPintarRegLote();" style="width:130px; min-height:48px; font-size:16px; text-align:right; border:1px solid #cbd5e1; border-radius:8px; padding:0 8px;"></td>
     </tr>`).join('');
     m.innerHTML = `<div class="modal-box" style="max-width:720px;">
-      <div class="modal-header"><h3 style="margin:0;"><i class="ti ti-gift"></i> Procesar regalía pascual ${new Date().getFullYear()}</h3><button class="modal-close" style="min-width:44px; min-height:44px;" onclick="document.getElementById('modalRrhhRegLote').remove()">✕</button></div>
+      <div class="modal-header"><h3 style="margin:0;"><i class="ti ti-gift"></i> Regalía pascual ${new Date().getFullYear()}</h3><span style="display:flex; gap:6px;">${_iAyuda('regaliaLote')}<button class="modal-close" style="min-width:44px; min-height:44px;" onclick="document.getElementById('modalRrhhRegLote').remove()">✕</button></span></div>
       <div class="modal-body">
-        <div style="font-size:13px; color:#334155; margin-bottom:8px;">Solo salen los empleados <b>activos</b> marcados <b>«Aplica regalía: Sí»</b> que tienen regalía pendiente.${L.noAplican ? ` <b>${L.noAplican}</b> marcado(s) «No» se quedan fuera.` : ''} El monto sugerido es lo pendiente (acumulado − ya pagado); puede corregirlo.</div>
-        ${L.lista.length ? `<div style="max-height:46vh; overflow:auto; border:1px solid #e2e8f0; border-radius:10px;"><table style="width:100%; border-collapse:collapse; font-size:13px;"><tbody>${filas}</tbody></table></div>` : '<div style="padding:14px; background:#f8fafc; border-radius:10px;">No hay regalía pendiente para los empleados que aplican.</div>'}
+        ${L.noAplican ? `<div style="font-size:13px; color:#475569; margin-bottom:8px;">${L.noAplican} no ${L.noAplican === 1 ? 'aplica' : 'aplican'}</div>` : ''}
+        ${L.lista.length ? `<div style="max-height:46vh; overflow:auto; border:1px solid #e2e8f0; border-radius:10px;"><table style="width:100%; border-collapse:collapse; font-size:13px;"><tbody>${filas}</tbody></table></div>` : '<div style="padding:14px; background:#f8fafc; border-radius:10px;">Sin regalía pendiente</div>'}
         <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-top:10px;">
-          <div style="font-size:14px;"><b>${van.length}</b> empleado(s) · Total: <b style="color:#166534;">${money(total)}</b>${sinCuenta ? ` · <span style="color:#b91c1c;">${sinCuenta} sin cuenta BHD (no entran al archivo)</span>` : ''}</div>
-          <label style="font-size:13px; display:flex; align-items:center; gap:6px;">Fecha de pago <input type="date" value="${L.fecha}" onchange="_rrhhRegLote.fecha=this.value" style="min-height:48px; font-size:16px; border:1px solid #cbd5e1; border-radius:8px; padding:0 8px;"></label>
+          <div style="font-size:14px;"><b>${van.length}</b> empleado(s) · Total: <b style="color:#166534;">${money(total)}</b>${sinCuenta ? ` · <span style="color:#b91c1c;">${sinCuenta} sin cuenta BHD</span>` : ''}</div>
+          <label style="font-size:13px; display:flex; align-items:center; gap:6px;">Pago <input type="date" value="${L.fecha}" onchange="_rrhhRegLote.fecha=this.value" style="min-height:48px; font-size:16px; border:1px solid #cbd5e1; border-radius:8px; padding:0 8px;"></label>
         </div>
       </div>
       <div class="modal-footer" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end;">
@@ -10720,7 +10720,7 @@ function _rrhhPintarRegLote() {
 function _rrhhRegLoteRef() { const f = _rrhhRegLote && _rrhhRegLote.fecha; if(!f) return ''; const [y, mo, d] = f.split('-'); return d + mo + y; }
 function _rrhhRegLoteBHD() {
     const van = _rrhhRegLote.lista.filter(x => x.va && x.monto > 0 && x.cuenta);
-    if(!van.length) return toast('Ningún empleado marcado tiene cuenta BHD.', 'error');
+    if(!van.length) return toast('Nadie con cuenta BHD', 'error');
     const ref = _rrhhRegLoteRef(), n2 = v => (Number(v) || 0).toFixed(2);
     const filas = van.map(x => `<tr><td>${escapeHtml(x.cuenta)}</td><td>${escapeHtml(x.nombre)}</td><td>${ref}</td><td>${n2(x.monto)}</td><td>PAGO REGALIA</td><td></td></tr>`).join('');
     const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1">
@@ -10728,12 +10728,12 @@ function _rrhhRegLoteBHD() {
       ${filas}</table></body></html>`;
     _descargarXls(html, 'BHD_regalia_' + new Date().getFullYear() + '.xls');
     const fuera = _rrhhRegLote.lista.filter(x => x.va && x.monto > 0 && !x.cuenta).length;
-    toast('✅ Archivo BHD de regalía descargado' + (fuera ? ` (${fuera} sin cuenta quedaron fuera)` : '') + '. Recuerde «Registrar pago» después de pagar.');
+    toast('Archivo BHD descargado' + (fuera ? ` · ${fuera} sin cuenta` : ''));
 }
 function _rrhhRegLoteImprimir() {
     const van = _rrhhRegLote.lista.filter(x => x.va && x.monto > 0);
     const cfg = cache.configTaller || {}, total = van.reduce((s, x) => s + x.monto, 0);
-    const w = window.open('', '_blank'); if(!w) return toast('Permita las ventanas emergentes para imprimir.', 'error');
+    const w = window.open('', '_blank'); if(!w) return toast('Permita ventanas emergentes', 'error');
     const filas = van.map((x, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(x.nombre)}</td><td>${escapeHtml(x.cedula)}</td><td>${escapeHtml(x.cuenta)}</td><td class="n">${money(x.monto)}</td><td class="f"></td></tr>`).join('');
     w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Regalía pascual ${new Date().getFullYear()}</title><style>
       *{font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;} body{margin:18px; color:#0f172a; font-size:12px;} h1{font-size:18px;margin:0;} .sub{color:#475569;margin:2px 0 10px;}
@@ -10768,11 +10768,11 @@ async function _rrhhRegLoteRegistrar() {
             else filas.push({ empleado_id: x.id, tipo: 'regalia', anio, monto: Math.round(x.monto * 100) / 100, fecha_pago: L.fecha || null, nota: 'Regalía procesada en lote', creado_por: quien });
         });
         if(filas.length) { const { error } = await supabaseClient.from('rrhh_beneficios_pagos').insert(filas); if(error) throw error; }
-        toast(`✅ Regalía registrada a ${filas.length} empleado(s).` + (saltados.length ? ` Saltados (ya pagados): ${saltados.join(', ')}.` : ''));
+        toast(`Regalía registrada: ${filas.length}` + (saltados.length ? ` · ya pagados: ${saltados.join(', ')}` : ''));
         document.getElementById('modalRrhhRegLote')?.remove(); _rrhhRegLote = null;
         await _loadNomina(); if(_nominaTab === 'acumulados') _renderRRHHAcumulados();
     } catch(err) {
-        logError('procesar regalia', err); toastError('No se pudo registrar: ' + getFriendlyError(err));
+        logError('procesar regalia', err); toastError('No se registró. Intente de nuevo.');
         if(_rrhhRegLote) { _rrhhRegLote.guardando = false; _rrhhPintarRegLote(); }
     }
 }
@@ -15824,6 +15824,8 @@ function _iAyuda(clave) {
     return `<button type="button" class="btn btn-light" title="Ayuda" aria-label="Ayuda" onclick="ayudaModulo('${clave}')" style="min-width:44px;min-height:44px;width:44px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:0 0 auto;"><i class="ti ti-info-circle" style="font-size:20px;"></i></button>`;
 }
 Object.assign(AYUDAS, {
+    hojaConteo: { titulo: 'Hoja para contar', html: `<ul style="padding-left:18px; margin:6px 0;"><li>Lista de lo que hay en su sucursal según Info Plus, por categoría.</li><li>Los celulares salen uno por línea con su IMEI: marque ✓ si el equipo está.</li><li>No muestra cuántos dice el sistema, para que el conteo sea real.</li><li>Al final hay renglones para IMEI que aparezcan y no estén en la lista.</li></ul>` },
+    regaliaLote: { titulo: 'Procesar regalía', html: `<ul style="padding-left:18px; margin:6px 0;"><li>Salen solo los empleados <b>activos</b> con «Aplica regalía: Sí» y con regalía pendiente.</li><li>El monto es lo pendiente: lo acumulado del año menos lo ya pagado. Se puede corregir.</li><li><b>Archivo BHD</b>: para subir al banco (concepto PAGO REGALIA). Los que no tienen cuenta BHD no entran.</li><li><b>Registrar pago</b>: hágalo después de pagar. Queda en el expediente y no deja pagar dos veces.</li></ul>` },
     traerTaller: { titulo: 'Traer del almacén Taller', html: `
         <ul style="padding-left:18px; margin:6px 0;">
           <li>Muestra los IMEI que Info Plus tiene en el almacén <b>Taller</b> y que todavía no están en ningún lote.</li>
@@ -18153,7 +18155,7 @@ async function _invImprimirHojaBlanco() {
     const hayCel = arts.some(a => _invEsCelular(a));
     // La ventana se abre ANTES de esperar a Info Plus: si se abre después, el navegador la bloquea.
     const w = window.open('', '_blank');
-    if(!w) return toast('El navegador bloqueó la ventana de impresión. Permita las ventanas emergentes de bayolcell.com.', 'error');
+    if(!w) return toast('Permita ventanas emergentes', 'error');
     w.document.write('<p style="font-family:Arial,sans-serif;padding:24px;">Preparando la hoja' + (hayCel ? ' y buscando los IMEI en Info Plus' : '') + '…</p>');
     _invHojaOcupada = true;
     let items = [], sinImei = false;
@@ -18196,7 +18198,7 @@ async function _invImprimirHojaBlanco() {
     <div class="pie"><div>Firma de quien contó: ______________________</div><div>Firma de quien revisó: ______________________</div></div>
     </body></html>`);
         w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch(e) {} }, 350);
-    } catch(e) { logError('Hoja conteo', e); toastError('No se pudo preparar la hoja: ' + getFriendlyError(e)); }
+    } catch(e) { logError('Hoja conteo', e); toastError('No se pudo imprimir. Intente de nuevo.'); }
 }
 // 04-dic-2026 · Vista de la empleada (permiso «inv_hoja_imprimir»): solo su sucursal y solo imprimir la hoja.
 // No crea sesiones de conteo ni ajusta Info Plus (eso sigue siendo del administrador).
@@ -18206,11 +18208,11 @@ async function _invVistaEmpleado() {
     cont.innerHTML = '<p style="color:#475569; text-align:center; padding:24px;">Cargando artículos de Info Plus…</p>';
     try { if(!cache.sucursalesEmp && typeof _cargarSucursalesEmp === 'function') await _cargarSucursalesEmp(); } catch(e) {}
     const alm = _miAlmacenInfoplus();
-    if(!alm) { cont.innerHTML = '<div class="card" style="padding:18px; font-size:14px;">Su usuario no tiene sucursal asignada. Pídale al administrador que se la ponga en Empleados.</div>'; return; }
+    if(!alm) { cont.innerHTML = '<div class="card" style="padding:18px; font-size:14px;">Sin sucursal asignada. Avise al administrador.</div>'; return; }
     try { await _ensureInfoplusArticulos(); }
     catch(e) { logError('Hoja conteo articulos', e); }
     if(!(cache.infoplusArticulos || []).length) {
-        cont.innerHTML = '<div class="card" style="padding:18px; font-size:14px;">No se pudo cargar el inventario. <button class="btn btn-light" style="min-height:44px;" onclick="renderInvFisico()">Reintentar</button></div>'; return;
+        cont.innerHTML = '<div class="card" style="padding:18px; font-size:14px;">Info Plus no respondió. <button class="btn btn-light" style="min-height:44px;" onclick="renderInvFisico()">Reintentar</button></div>'; return;
     }
     _invSesion = { id: null, almacen: Number(alm), estado: 'solo_hoja' }; _invLineas = []; _invBusq = '';
     if(!_invCatSel) _invCatSel = 'TODOS';
@@ -18229,10 +18231,10 @@ function _invPintarVistaEmpleado() {
         return `<button type="button" onclick="_invEmpSetCat('${c.k}')" aria-pressed="${on}" style="min-height:44px; background:${on ? '#16a34a' : '#f1f5f9'}; color:${on ? '#fff' : '#334155'}; border:1px solid ${on ? '#16a34a' : '#e2e8f0'}; border-radius:22px; padding:8px 14px; font-size:13.5px; font-weight:700; cursor:pointer; margin:4px;">${c.lbl}</button>`;
     }).join('');
     cont.innerHTML = `<div class="card" style="padding:16px;">
-        <h3 style="margin:0; font-size:16px;"><i class="ti ti-clipboard-list" style="color:#16a34a;"></i> Hoja para contar · ${escapeHtml(_invAlmNombreHoja(alm))}</h3>
-        <div style="color:#475569; font-size:13px; margin:4px 0 10px;">${total} artículo(s) con existencia. Elija la categoría e imprima la hoja. Los celulares salen uno por línea con su IMEI.</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><h3 style="margin:0; font-size:16px;"><i class="ti ti-clipboard-list" style="color:#16a34a;"></i> Hoja para contar · ${escapeHtml(_invAlmNombreHoja(alm))}</h3>${_iAyuda('hojaConteo')}</div>
+        <div style="color:#475569; font-size:13px; margin:4px 0 10px;">${total} ${total === 1 ? 'artículo' : 'artículos'}</div>
         <div>${chips}</div>
-        <button type="button" class="btn btn-blue" style="min-height:54px; font-size:16px; font-weight:700; margin-top:12px; width:100%; max-width:420px;" onclick="_invImprimirHojaBlanco()"><i class="ti ti-printer"></i> Imprimir hoja para contar</button>
+        <button type="button" class="btn btn-blue" style="min-height:54px; font-size:16px; font-weight:700; margin-top:12px; width:100%; max-width:420px;" onclick="_invImprimirHojaBlanco()"><i class="ti ti-printer"></i> Imprimir hoja</button>
     </div>`;
 }
 function _invImprimir() {
