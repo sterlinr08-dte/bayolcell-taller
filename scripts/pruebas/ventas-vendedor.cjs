@@ -72,14 +72,9 @@ let pass = 0, fail = 0; const ok = (c, t) => { c ? pass++ : fail++; console.log(
   // metas y aviso
   await p.click('[data-per="mes"]'); await p.waitForTimeout(400);
   const mt = await p.evaluate(() => document.getElementById('bcVvCont').innerText);
-  ok(/Metas de la quincena · 1 al 15/.test(mt) && /Esther Reyes/i.test(mt) && /64%/.test(mt) && /Sin teléfono/.test(mt) && /Cumplida/.test(mt) && /105%/.test(mt), `${nombre}: metas de la quincena (Esther 64 %, sin teléfono; Michelle cumplida)`);
-  ok(/Aviso diario/.test(mt) && /Apagado/.test(mt), `${nombre}: aviso diario se ve apagado`);
+  ok(/Metas de la quincena · 1 al 15/.test(mt) && /Esther Reyes/i.test(mt) && /64%/.test(mt) && /Cumplida/.test(mt) && /105%/.test(mt), `${nombre}: metas de la quincena (Esther 64 %; Michelle cumplida)`);
+  ok(!/Aviso diario|Enviar prueba/.test(mt), `${nombre}: sin envío de WhatsApp en la pantalla (lo hace Muse)`);
   if (OUT) await p.locator('#v-ventasVend').screenshot({ path: `${OUT}/ventas-${nombre}-metas.png` }).catch(() => {});
-  await p.fill('#bcVvTel', '809-555-1234'); await p.click('[data-a="telGuardar"]'); await p.waitForTimeout(200);
-  await p.click('[data-a="prueba"]'); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => window.__upd.some(u => u.t === 'metas_aviso_config' && u.v.telefono_prueba === '8095551234') && window.__inv && window.__inv.fn === 'metas-vendedoras-aviso' && window.__inv.body.modo === 'prueba' && /2 pruebas enviadas/.test(document.getElementById('bcVvCont').innerText)), `${nombre}: guardar teléfono de prueba y «Enviar prueba» (modo prueba)`);
-  await p.click('[data-a="activar"]'); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => window.__upd.some(u => u.t === 'metas_aviso_config' && u.v.activo === true) && /Activo/.test(document.getElementById('bcVvCont').innerText)), `${nombre}: «Activar» pide confirmación y lo enciende`);
   await p.evaluate(() => { window.__sinMetas = true; }); await p.click('[data-per="mes"]'); await p.waitForTimeout(400);
   ok(await p.evaluate(() => /Sin metas este mes/.test(document.getElementById('bcVvCont').innerText)), `${nombre}: sin metas dice «Sin metas este mes»`);
   await p.evaluate(() => { window.__falla = true; }); await p.click('[data-per="hoy"]'); await p.waitForTimeout(300);

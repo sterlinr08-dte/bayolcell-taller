@@ -3,8 +3,8 @@
    Pantalla «Ventas por vendedora» en ADMINISTRACIÓN (solo administrador). SOLO LECTURA.
    Fuente (05-dic, dueño «Usar las que ya hay»): la copia de Info Plus que ya existe (infoplus_ventas, cada hora) vía RPC
    ventas_vendedora_detalle — la misma de Punto de equilibrio y las metas. Las devoluciones son los renglones «CN».
-   Metas: RPC meta_vendedoras_hoy (las de Punto de equilibrio, por quincena). Aviso diario por WhatsApp: Edge
-   metas-vendedoras-aviso y metas_aviso_config (apagado hasta que el dueño lo active).
+   Metas: RPC meta_vendedoras_hoy (las de Punto de equilibrio, por quincena). El aviso por WhatsApp lo manda Muse
+   (dueño, 05-dic: «No hagas plantillas, Muse se encarga de enviar»): aquí no se envía nada.
    · Vendedora = codempleado de la factura (no la cajera).
    · Venta = precio × cantidad por renglón; costo y ganancia de Info Plus.
    · Devoluciones (notas de crédito) se restan a la vendedora de la factura original, en su tienda y categoría.
@@ -15,7 +15,7 @@
   'use strict';
   try { if (localStorage.getItem('bc_ventas_off') === '1') return; } catch (e) {}
   var doc = document;
-  var st = { datos: null, cargando: false, error: '', per: 'mes', desde: '', hasta: '', suc: '', cat: '', abierto: {}, metas: null, aviso: null, avisoMsg: '' };
+  var st = { datos: null, cargando: false, error: '', per: 'mes', desde: '', hasta: '', suc: '', cat: '', abierto: {}, metas: null };
   var SUCS = { '1': 'Santiago', '4': 'Moca', '7': 'Navarrete' };
   // Nombres de respaldo (dueño, 07-nov-2026; los mismos de conta-equilibrio.js) cuando el código no está enlazado a un empleado.
   var NOMBRES_IP = { '697': 'Esther Reyes', '750': 'Loribel Ventura', '249': 'Loribel Ventura', '6': 'Yves' };
@@ -95,12 +95,11 @@
     });
     return { desde: desde, hasta: hasta, vendedores: vend, sucursales: SUCS, lineas: lineas, devoluciones: dev };
   }
-  // Metas de la quincena en curso (Punto de equilibrio) y estado del aviso. Si falla, solo se oculta esa parte.
+  // Metas de la quincena en curso (Punto de equilibrio). Si falla, solo se oculta esa parte.
   async function cargarMetas() {
     try {
-      var r = await Promise.all([supabaseClient.rpc('meta_vendedoras_hoy', {}), supabaseClient.from('metas_aviso_config').select('activo,telefono_prueba').eq('id', 1).maybeSingle()]);
-      st.metas = r[0].error ? null : (r[0].data || []);
-      st.aviso = r[1].error ? null : (r[1].data || { activo: false, telefono_prueba: '' });
+      var r = await supabaseClient.rpc('meta_vendedoras_hoy', {});
+      st.metas = r.error ? null : (r.data || []);
     } catch (e) { st.metas = null; }
     pintar();
   }
@@ -184,7 +183,7 @@
     enlazar(cont);
   }
 
-  // ---------- metas de la quincena y aviso diario (05-dic-2026) ----------
+  // ---------- metas de la quincena (05-dic-2026). El aviso por WhatsApp lo hace Muse (dueño): aquí solo se ven. ----------
   function htmlMetas() {
     if (st.metas == null) return '';
     var cab = '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:18px 0 8px;"><h3 style="margin:0; font-size:16px;">Metas de la quincena' + (st.metas[0] ? ' · ' + esc(st.metas[0].quincena) : '') + '</h3>' + (typeof _iAyuda === 'function' ? _iAyuda('metasVend') : '') + '</div>';
@@ -196,53 +195,13 @@
         return '<tr><td><b>' + esc(titulo(m.nombre || nomVendCod(m.codempleado))) + '</b></td><td>' + esc(SUCS[String(m.codlocalidad)] || m.codlocalidad) + '</td>' +
           '<td>' + rd(m.meta) + '</td><td>' + rd(m.vendido) + '</td>' +
           '<td><span style="display:inline-flex; align-items:center; gap:8px;"><span class="vv-barra" style="width:80px;"><i style="width:' + w.toFixed(1) + '%; background:' + (ok ? '#16a34a' : '#0f766e') + ';"></i></span><b style="color:' + (ok ? '#166534' : '#0f172a') + ';">' + Math.round(a * 100) + '%</b></span></td>' +
-          '<td>' + rd(m.ayer) + '</td><td>' + (ok ? '<b style="color:#166534;">Cumplida</b>' : rd(m.necesita_hoy)) + '</td>' +
-          '<td style="color:' + (m.telefono ? '#166534' : '#b45309') + ';">' + (m.telefono ? 'Sí' : 'Sin teléfono') + '</td></tr>';
+          '<td>' + rd(m.ayer) + '</td><td>' + (ok ? '<b style="color:#166534;">Cumplida</b>' : rd(m.necesita_hoy)) + '</td></tr>';
       }).join('');
-      cuerpo = '<div class="card" style="padding:0; overflow:auto;"><table class="vv-tabla" style="min-width:860px;"><thead><tr><th>Vendedora</th><th>Tienda</th><th>Meta</th><th>Lleva</th><th>Avance</th><th>Ayer</th><th>Hoy necesita</th><th>WhatsApp</th></tr></thead><tbody>' + filas + '</tbody></table></div>';
+      cuerpo = '<div class="card" style="padding:0; overflow:auto;"><table class="vv-tabla" style="min-width:860px;"><thead><tr><th>Vendedora</th><th>Tienda</th><th>Meta</th><th>Lleva</th><th>Avance</th><th>Ayer</th><th>Hoy necesita</th></tr></thead><tbody>' + filas + '</tbody></table></div>';
     }
-    var av = st.aviso;
-    var aviso = !av ? '' :
-      '<div class="card" style="margin-top:10px; padding:12px 14px; display:flex; flex-wrap:wrap; align-items:center; gap:10px;">' +
-        '<b>Aviso diario</b><span style="padding:6px 12px; border-radius:16px; font-weight:700; font-size:13px; background:' + (av.activo ? '#dcfce7; color:#166534' : '#f1f5f9; color:#475569') + ';">' + (av.activo ? 'Activo' : 'Apagado') + '</span>' +
-        '<span style="flex:1;"></span>' +
-        '<input type="tel" class="vv-in" id="bcVvTel" placeholder="Teléfono de prueba" aria-label="Teléfono de prueba" value="' + esc(av.telefono_prueba || '') + '" style="min-width:200px;">' +
-        '<button type="button" class="btn btn-light" style="min-height:48px;" data-a="telGuardar">Guardar</button>' +
-        '<button type="button" class="btn btn-light" style="min-height:48px;" data-a="prueba"' + (av.telefono_prueba ? '' : ' disabled') + '><i class="ti ti-brand-whatsapp"></i> Enviar prueba</button>' +
-        '<button type="button" class="btn ' + (av.activo ? 'btn-light' : 'btn-primary') + '" style="min-height:48px;" data-a="activar">' + (av.activo ? 'Apagar' : 'Activar') + '</button>' +
-        (st.avisoMsg ? '<span role="status" style="width:100%; font-size:13px; color:#334155;">' + esc(st.avisoMsg) + '</span>' : '') +
-      '</div>';
-    return cab + cuerpo + aviso;
+    return cab + cuerpo;
   }
   function nomVendCod(c) { return (st.datos && st.datos.vendedores[c]) || NOMBRES_IP[c] || 'Código ' + c; }
-  async function accionAviso(a) {
-    var cli = supabaseClient;
-    try {
-      if (a === 'telGuardar') {
-        var t = String((doc.getElementById('bcVvTel') || {}).value || '').replace(/\D/g, '');
-        if (t && t.length !== 10 && t.length !== 11) { st.avisoMsg = 'Número no válido'; pintar(); return; }
-        var r = await cli.from('metas_aviso_config').update({ telefono_prueba: t || null, actualizado_en: new Date().toISOString() }).eq('id', 1);
-        if (r.error) throw r.error; st.aviso.telefono_prueba = t; st.avisoMsg = 'Guardado';
-      }
-      if (a === 'prueba') {
-        st.avisoMsg = 'Enviando…'; pintar();
-        var rp = await cli.functions.invoke('metas-vendedoras-aviso', { body: { modo: 'prueba' } });
-        if (rp.error || !rp.data || !rp.data.ok) throw new Error((rp.data && rp.data.error) || 'sin respuesta');
-        var env = (rp.data.resultados || []).filter(function (x) { return x.estado === 'enviado'; }).length;
-        st.avisoMsg = env ? env + (env === 1 ? ' prueba enviada' : ' pruebas enviadas') : 'No se envió ninguna';
-      }
-      if (a === 'activar') {
-        var nuevo = !st.aviso.activo;
-        if (nuevo) {
-          var si = typeof confirmar === 'function' ? await confirmar('Cada vendedora recibirá su meta por WhatsApp al abrir su tienda.', { ok: 'Activar', peligro: false }) : false;
-          if (!si) return;
-        }
-        var ra = await cli.from('metas_aviso_config').update({ activo: nuevo, actualizado_en: new Date().toISOString() }).eq('id', 1);
-        if (ra.error) throw ra.error; st.aviso.activo = nuevo; st.avisoMsg = nuevo ? 'Aviso activado' : 'Aviso apagado';
-      }
-    } catch (e) { try { logError('Aviso de metas', e); } catch (_e) {} st.avisoMsg = 'No se pudo. Intente de nuevo.'; }
-    pintar();
-  }
 
   function enlazar(cont) {
     [].forEach.call(cont.querySelectorAll('[data-per]'), function (b) { b.addEventListener('click', function () { st.per = b.dataset.per; cargar(); }); });
@@ -250,7 +209,6 @@
       var a = b.dataset.a;
       if (a === 'recargar') cargar();
       if (a === 'imprimir') imprimir();
-      if (a === 'telGuardar' || a === 'prueba' || a === 'activar') accionAviso(a);
       if (a === 'fechas') {
         var d = (doc.getElementById('bcVvDesde') || {}).value, h = (doc.getElementById('bcVvHasta') || {}).value;
         if (!d || !h || d > h) { try { toast('Revise las fechas', 'error'); } catch (e) {} return; }
@@ -300,7 +258,7 @@
   }
   function visibilidad() { var b = doc.getElementById('menu-ventasVend'); if (b) b.style.display = esAdmin() ? '' : 'none'; }
   try { if (typeof AYUDAS !== 'undefined') AYUDAS.ventasVend = { titulo: 'Ventas por vendedora', html: '<ul style="padding-left:18px; margin:6px 0;"><li>Ventas de <b>Info Plus</b> por la <b>vendedora</b> de cada factura (no la cajera).</li><li><b>Venta neta</b> = venta − devoluciones. Cada devolución se resta a la vendedora de la factura original.</li><li><b>Ganancia</b> = venta − costo de Info Plus, menos lo devuelto.</li><li>Toque una vendedora para ver sus ventas por categoría y sucursal.</li><li>Datos de la copia de Info Plus (se actualiza cada hora), los mismos de Punto de equilibrio.</li><li>Máximo 3 meses por consulta.</li></ul>' };
-    AYUDAS.metasVend = { titulo: 'Metas de la quincena', html: '<ul style="padding-left:18px; margin:6px 0;"><li>Las metas se ponen en <b>Contabilidad → Punto de equilibrio</b> (meta del mes por tienda y % de cada vendedora).</li><li><b>Lleva</b>: lo vendido en la quincena hasta ayer, menos devoluciones.</li><li><b>Hoy necesita</b>: lo que falta ÷ días que quedan.</li><li><b>Aviso diario</b>: cada vendedora recibe por WhatsApp su meta al abrir su tienda, desde el número de la tienda. Necesita su teléfono en su ficha de empleado.</li><li><b>Enviar prueba</b> manda todos los mensajes de hoy solo al teléfono de prueba.</li></ul>' }; } catch (e) {}
+    AYUDAS.metasVend = { titulo: 'Metas de la quincena', html: '<ul style="padding-left:18px; margin:6px 0;"><li>Las metas se ponen en <b>Contabilidad → Punto de equilibrio</b> (meta del mes por tienda y % de cada vendedora).</li><li><b>Lleva</b>: lo vendido en la quincena hasta ayer, menos devoluciones.</li><li><b>Hoy necesita</b>: lo que falta ÷ días que quedan.</li></ul>' }; } catch (e) {}
   window.bcVentasVend = { cargar: cargar, pintar: pintar, calcular: calcular, rango: rango, _st: st };
   setInterval(function () { if (montar()) visibilidad(); }, 2000);
   if (montar()) visibilidad();
