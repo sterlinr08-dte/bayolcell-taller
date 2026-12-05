@@ -897,7 +897,7 @@
     '697': { nombre: 'Esther Reyes', vende: true },
     '750': { nombre: 'Loribel Ventura', vende: false },
     '249': { nombre: 'Loribel Ventura', vende: false },
-    '6': { nombre: 'Yves', vende: false }
+    '6': { nombre: 'Esterlin Espinal', vende: false }   // 05-dic-2026 dueño: «el código 6 soy yo» (antes decía Yves)
   };
   function vendedoresTienda(cod) {
     var mes = st.mes, ant = mesAnterior(mes), emps = {}, nombres = {};
