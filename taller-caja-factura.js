@@ -225,10 +225,32 @@
     p.className = 'bccf-pie';
     p.innerHTML = '<div class="bccf-tot"><span>Total a cobrar</span><b' + (d ? '>' + rd(total, true) : ' style="color:#cbd5e1">RD$ 0.00') + '</b></div>' +
       '<button type="button" class="bccf-pri" id="bccfFacturar" ' + (listo ? '' : 'disabled') + '><i class="ti ti-check"></i>Facturar<span class="bccf-kbd">Ctrl+Enter</span></button>' +
-      '<div class="bccf-nota"><i class="ti ti-info-circle"></i>Prueba: no se envía a Info Plus. El comprobante lo pone Info Plus.</div>';
-    document.getElementById('bccfFacturar').onclick = function () {
-      if (typeof toast === 'function') toast('Prueba: la factura no se envió a Info Plus. Se activará cuando el dueño lo apruebe.', 'info');
+      '<div class="bccf-nota"><i class="ti ti-info-circle"></i>El comprobante (NCF) lo pone Info Plus. Mientras el envío esté apagado, facture en Info Plus.</div>';
+    // 01-dic-2026 · Paso 2: el botón llama al envío real (infoplus-factura-enviar). El servidor lo tiene APAGADO hasta
+    // que Dagoberto confirme y el dueño apruebe la primera factura; mientras tanto contesta «apagado» y no guarda nada.
+    var bf = document.getElementById('bccfFacturar');
+    bf.onclick = function () {
+      if (bf.disabled || !ESTADO.ultimo || !ESTADO.ultimo.listo) return;
+      enviar(false);
     };
+    function enviar(confirmarRef) {
+      var cli = window.supabaseClient || (typeof supabaseClient !== 'undefined' ? supabaseClient : null);
+      if (!cli) return;
+      bf.disabled = true; var txt = bf.innerHTML; bf.innerHTML = '<span class="bccf-spin"></span>Enviando…';
+      var aviso = function (m, tipo) { if (typeof toast === 'function') toast(m, tipo); };
+      cli.functions.invoke('infoplus-factura-enviar', { body: { codprefactura: ESTADO.pref, forma: ESTADO.forma, imeis: ESTADO.imeis.slice(), pagos: ESTADO.pagos, confirmar_referencia: !!confirmarRef } })
+        .then(function (r) {
+          var leer = (r && r.data) ? Promise.resolve(r.data) : (r && r.error && r.error.context && typeof r.error.context.json === 'function' ? r.error.context.json() : Promise.resolve(null));
+          return leer.then(function (j) {
+            bf.innerHTML = txt;
+            if (j && j.ok && j.enviado) { aviso('Factura ' + (j.codfactura || '') + ' creada en Info Plus.', 'success'); cerrar(); return; }
+            if (j && j.confirmar === 'referencia') { if (window.confirm(j.error + '\n\n¿Es la misma transferencia?')) { enviar(true); return; } bf.disabled = false; return; }
+            aviso((j && j.error) || 'No se pudo enviar la factura.', j && j.apagado ? 'info' : 'error');
+            bf.disabled = !!(j && j.dudosa);
+            if (!(j && j.dudosa)) bf.disabled = false;
+          });
+        }, function () { bf.innerHTML = txt; bf.disabled = false; aviso('No se pudo conectar. Intente de nuevo.', 'error'); });
+    }
   }
 
   function pintar(d) {
