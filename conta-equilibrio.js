@@ -1197,11 +1197,13 @@
     cont.removeAttribute('aria-busy');
     if (st.cargaMsg) { cont.innerHTML = '<div class="pe-vacio pe-carga-msg" role="alert"><p>' + esc(st.cargaMsg) + '</p><button type="button" class="btn btn-blue" onclick="BayolEquilibrio.recargar()"><i class="ti ti-refresh"></i> Reintentar</button></div>'; return; }
     if (st.errorTabla) { cont.innerHTML = '<p class="pe-vacio">No se pudieron cargar los gastos guardados. Toque Actualizar.</p>'; return; }
-    var tabs = [{ k: 'general', t: 'General' }].concat(TIENDAS.map(function (t) { return { k: t.cod, t: t.nombre }; }), window.BayolVentas ? [{ k: 'ventas', t: 'Ventas' }] : [], [{ k: 'comunes', t: 'Gastos comunes' }]);
+    var tabs = [{ k: 'general', t: 'General' }].concat(TIENDAS.map(function (t) { return { k: t.cod, t: t.nombre }; }), window.BayolVentas ? [{ k: 'ventas', t: 'Ventas' }] : [], window.bcVentasVend ? [{ k: 'vendedoras', t: 'Vendedoras' }] : [], [{ k: 'comunes', t: 'Gastos comunes' }]);
     var c = calcular();
     var cuerpo;
     if (st.tab === 'general') cuerpo = '<div id="peResumen">' + htmlResumen(c.g, 'Todas las tiendas', true, c) + '</div>' + htmlTablaGeneral(c);
     else if (st.tab === 'ventas') cuerpo = '<div class="rv-wrap" id="rv_contenido"></div>';
+    // 05-dic-2026 (dueño: «mueve el módulo para punto de equilibrio»): Ventas por vendedora como pestaña (bc-ventas-vendedor.js).
+    else if (st.tab === 'vendedoras') cuerpo = '<div id="bcVvCont" style="margin-top:12px;"></div>';
     else if (st.tab === 'comunes') cuerpo = '<div class="pe-grid"><div>' + htmlGastos(0) + '</div><div id="peResumen">' + htmlResumen(c.g, 'Todas las tiendas', true, c) + '</div></div>';
     else {
       var x = c.tiendas.filter(function (y) { return y.t.cod === st.tab; })[0];
@@ -1210,12 +1212,13 @@
     cont.innerHTML =
       '<div class="pe-tabs" role="tablist">' + tabs.map(function (t) {
         return '<button role="tab" aria-selected="' + (st.tab === t.k) + '" class="pe-tab' + (st.tab === t.k ? ' on' : '') + '" onclick="BayolEquilibrio.tab(' + (typeof t.k === 'number' ? t.k : '\'' + t.k + '\'') + ')">' + esc(t.t) + '</button>';
-      }).join('') + '</div>' + (window.BayolCaptura ? '<div id="pcAvance">' + window.BayolCaptura.avance() + '</div>' : '') + cuerpo +
-      (st.tab === 'ventas' ? '' : '<div class="pe-pie"><span id="peEstado">' + (st.sucio ? 'Cambios sin guardar' : '') + '</span>' +
+      }).join('') + '</div>' + (window.BayolCaptura && st.tab !== 'vendedoras' ? '<div id="pcAvance">' + window.BayolCaptura.avance() + '</div>' : '') + cuerpo +
+      (st.tab === 'ventas' || st.tab === 'vendedoras' ? '' : '<div class="pe-pie"><span id="peEstado">' + (st.sucio ? 'Cambios sin guardar' : '') + '</span>' +
         '<button class="btn btn-light" onclick="BayolEquilibrio.copiar()"><i class="ti ti-copy"></i> Copiar del mes anterior</button>' +
         '<button id="peBtnGuardar" class="btn btn-blue" onclick="BayolEquilibrio.guardar()"><i class="ti ti-device-floppy"></i> Guardar gastos del mes</button>' +
       '</div>');
     if (st.tab === 'ventas' && window.BayolVentas) window.BayolVentas.montar($('rv_contenido'), st.mes, metasMes());
+    if (st.tab === 'vendedoras' && window.bcVentasVend) window.bcVentasVend.abrir();
     if (st.vendSheet && $('peVendSheet')) hojaVend(st.vendSheet);
     if (st.animar) { st.animar = false; animarEntrada(cont); }
   }
@@ -1719,7 +1722,7 @@
   }
 
   window.BayolEquilibrio = {
-    tab: function (k) { if (k === 'ventas' && !window.BayolVentas) k = 'general'; if (k !== 'general' && k !== 'comunes' && k !== 'ventas' && !TIENDAS.some(function (t) { return t.cod === k; })) return; st.tab = k; st.animar = true; pintar(); },
+    tab: function (k) { if (k === 'ventas' && !window.BayolVentas) k = 'general'; if (k === 'vendedoras' && !window.bcVentasVend) k = 'general'; if (k !== 'general' && k !== 'comunes' && k !== 'ventas' && k !== 'vendedoras' && !TIENDAS.some(function (t) { return t.cod === k; })) return; st.tab = k; st.animar = true; pintar(); },
     mes: function (v) {
       if (!v || st.guardando) return;
       if (window.BayolCaptura && window.BayolCaptura.ocupado()) { aviso('Espere al comprobante.', 'error'); return; }
