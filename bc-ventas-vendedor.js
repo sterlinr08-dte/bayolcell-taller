@@ -18,7 +18,7 @@
   var st = { datos: null, cargando: false, error: '', per: 'mes', desde: '', hasta: '', suc: '', cat: '', abierto: {}, metas: null };
   var SUCS = { '1': 'Santiago', '4': 'Moca', '7': 'Navarrete' };
   // Nombres de respaldo (dueño, 07-nov-2026; los mismos de conta-equilibrio.js) cuando el código no está enlazado a un empleado.
-  var NOMBRES_IP = { '697': 'Esther Reyes', '750': 'Loribel Ventura', '249': 'Loribel Ventura', '6': 'Yves' };
+  var NOMBRES_IP = { '697': 'Esther Reyes', '750': 'Loribel Ventura', '249': 'Loribel Ventura', '6': 'Esterlin Espinal' };
   var PER = [{ k: 'hoy', n: 'Hoy' }, { k: 'semana', n: 'Esta semana' }, { k: 'mes', n: 'Este mes' }, { k: 'mesant', n: 'Mes pasado' }];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
