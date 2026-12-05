@@ -22,6 +22,8 @@ function iso(s: string): string { const [y, m, d] = s.split("-").map(Number); re
 // ventas_diarias_vendedor): fecha = día de la devolución; tienda = almacén de la nota; vendedora y categoría = las de la
 // factura original; monto_venta = MontoItem (positivo); monto_costo = MontoItem − MargeBrutoItem.
 // Si api/notacredito falla, la copia de facturas sigue igual y NO se limpia nada ese día (para no borrar devoluciones).
+// v24 (05-dic-2026, dueño «Hacer desde la 4 hasta la 9» → punto 8): body.solo_devoluciones=true solo agrega las
+// devoluciones del rango; no toca ni borra las ventas (para meses viejos sin reescribir su historia).
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const json = (obj: unknown, status = 200) =>
@@ -80,7 +82,8 @@ Deno.serve(async (req: Request) => {
       row.monto_venta += precio * cant;
       row.monto_costo += costo;
     }
-    const filas = Array.from(mapa.values()).map((f) => ({ ...f, monto_venta: Math.round(f.monto_venta * 100) / 100, monto_costo: Math.round(f.monto_costo * 100) / 100 }));
+    const soloDev = body?.solo_devoluciones === true;
+    const filas = soloDev ? [] as any[] : Array.from(mapa.values()).map((f) => ({ ...f, monto_venta: Math.round(f.monto_venta * 100) / 100, monto_costo: Math.round(f.monto_costo * 100) / 100 }));
 
     // ---- Devoluciones (v23) ----
     let ncOk = true, ncN = 0;
@@ -141,7 +144,8 @@ Deno.serve(async (req: Request) => {
         if (lote.length < 1000) break;
       }
       const sobran = ex.filter((x) => !ids.has(x.id));
-      if (!filas.length) freno = "Info Plus devolvio 0 lineas";
+      if (soloDev) freno = "solo devoluciones (sin limpieza)";
+      else if (!filas.length) freno = "Info Plus devolvio 0 lineas";
       else if (!ncOk) freno = "no se pudieron leer las devoluciones";
       else if (ex.length && sobran.length > ex.length * 0.10) freno = `faltarian ${sobran.length} de ${ex.length} lineas (mas del 10 %)`;
       else if (sobran.length) {

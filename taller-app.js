@@ -18164,32 +18164,38 @@ async function _invImprimirHojaBlanco() {
     const porCod = {}; const sueltos = [];
     items.forEach(it => { if(it.codigo) (porCod[String(it.codigo)] = porCod[String(it.codigo)] || []).push(it.imei); else sueltos.push(it); });
     const conf = (cache.configTaller) || {};
-    const catTxt = _invCatSel === 'TODOS' ? 'Todas las categorías' : _invCatLbl(_invCatSel);
+    // 05-dic-2026 (dueño, con la hoja impresa: letra más grande, agrupar por modelo, sin 📱): el nombre de la categoría va
+    // sin emoji; los artículos van en orden de nombre y cada celular sale como un grupo (modelo · código · N equipos)
+    // con sus IMEI debajo, sin repetir el nombre en cada renglón.
+    const catTxt = (_invCatSel === 'TODOS' ? 'Todas las categorías' : String(_invCatLbl(_invCatSel) || '')).replace(/^[^\p{L}\p{N}]+/u, '').trim();
     const caja = '<td class="caja">&nbsp;</td>';
     let n = 0, nImei = 0;
-    const rows = arts.map(a => {
+    const artsOrden = arts.slice().sort((x, y) => String(x.descripcion || '').localeCompare(String(y.descripcion || ''), 'es', { numeric: true }));
+    const rows = artsOrden.map(a => {
         const desc = escapeHtml(a.descripcion || String(a.codigo)), cod = escapeHtml(String(a.codigo));
         const ims = _invEsCelular(a) ? (porCod[String(a.codigo)] || []).slice().sort() : [];
-        if(ims.length) return ims.map(im => { n++; nImei++; return `<tr><td class="n">${n}</td><td>${desc}</td><td class="c">${cod}</td><td class="imei">${escapeHtml(im)}</td>${caja}</tr>`; }).join('');
+        if(ims.length) return `<tr class="grupo"><td colspan="5">${desc} <span class="gris">· Cód. ${cod} · ${ims.length} ${ims.length === 1 ? 'equipo' : 'equipos'}</span></td></tr>` +
+            ims.map(im => { n++; nImei++; return `<tr><td class="n">${n}</td><td colspan="2" class="gris">&nbsp;</td><td class="imei">${escapeHtml(im)}</td>${caja}</tr>`; }).join('');
         n++;
         return `<tr><td class="n">${n}</td><td>${desc}</td><td class="c">${cod}</td><td class="imei">${_invEsCelular(a) && hayCel && !sinImei ? '<span class="gris">sin IMEI en Info Plus</span>' : ''}</td>${caja}</tr>`;
     }).join('');
     const filasSueltos = (_invCatSel === 'TODOS' || _invCatSel === 'CELULARES') ? sueltos.map(it => { n++; nImei++;
         return `<tr><td class="n">${n}</td><td>${escapeHtml(it.descripcion || 'Equipo')} <span class="gris">(sin código seguro)</span></td><td class="c">—</td><td class="imei">${escapeHtml(it.imei)}</td>${caja}</tr>`; }).join('') : '';
-    const extra = hayCel ? `<h3>IMEI que encontró y NO están en la lista</h3><table><tbody>${'<tr><td style="height:24px;">&nbsp;</td><td style="width:38%;">&nbsp;</td></tr>'.repeat(4)}</tbody></table>` : '';
+    const extra = hayCel ? `<h3>IMEI que encontró y NO están en la lista</h3><table><tbody>${'<tr><td style="height:30px;">&nbsp;</td><td style="width:38%;">&nbsp;</td></tr>'.repeat(4)}</tbody></table>` : '';
     const aviso = sinImei ? '<div class="aviso">Info Plus no respondió la lista de IMEI: esta hoja va sin IMEI. Intente imprimirla otra vez en unos minutos.</div>' : '';
     const fecha = new Date().toLocaleString('es-DO', { dateStyle: 'short', timeStyle: 'short' });
     try {
         w.document.open();
         w.document.write(`<html><head><meta charset="utf-8"><title>Hoja para contar — ${escapeHtml(_invAlmNombreHoja(_invSesion.almacen))}</title>
     <style>@page{size:letter;margin:12mm;}body{font-family:Segoe UI,Arial,sans-serif;margin:0;color:#0f172a;}
-    .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;}h1{font-size:19px;margin:0;}.alm{font-size:17px;font-weight:800;}
-    .sub{color:#334155;font-size:12px;margin:3px 0 0;}.meta{display:flex;gap:22px;flex-wrap:wrap;margin:10px 0 6px;font-size:12px;}
-    table{width:100%;border-collapse:collapse;margin-top:6px;}th,td{border-bottom:1px solid #cbd5e1;padding:5px 7px;font-size:11.5px;text-align:left;}
-    th{background:#e2e8f0;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}td.n{width:26px;color:#475569;}td.c{width:52px;}
-    td.imei{width:150px;font-family:Consolas,monospace;font-size:11.5px;}td.caja{width:70px;border:1.5px solid #475569;}.gris{color:#64748b;font-size:10.5px;font-family:Segoe UI,Arial,sans-serif;}
-    h3{font-size:13px;margin:16px 0 0;}.aviso{border:1.5px solid #b45309;color:#92400e;padding:7px 10px;border-radius:6px;font-size:12px;margin-top:8px;}
-    .pie{display:flex;justify-content:space-between;font-size:12px;margin-top:18px;}tr{page-break-inside:avoid;}</style></head><body>
+    .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;}h1{font-size:22px;margin:0;}.alm{font-size:20px;font-weight:800;}
+    .sub{color:#334155;font-size:14px;margin:4px 0 0;}.meta{display:flex;gap:22px;flex-wrap:wrap;margin:12px 0 8px;font-size:14px;}
+    table{width:100%;border-collapse:collapse;margin-top:6px;}th,td{border-bottom:1px solid #cbd5e1;padding:7px 8px;font-size:14px;text-align:left;}
+    th{background:#e2e8f0;font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}td.n{width:30px;color:#475569;}td.c{width:62px;}
+    td.imei{width:190px;font-family:Consolas,monospace;font-size:15px;letter-spacing:.3px;}td.caja{width:80px;border:1.5px solid #475569;}.gris{color:#64748b;font-size:12.5px;font-family:Segoe UI,Arial,sans-serif;}
+    tr.grupo td{background:#f1f5f9;font-weight:800;font-size:15px;padding-top:10px;border-bottom:1.5px solid #94a3b8;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    h3{font-size:15px;margin:18px 0 0;}.aviso{border:1.5px solid #b45309;color:#92400e;padding:8px 10px;border-radius:6px;font-size:14px;margin-top:8px;}
+    .pie{display:flex;justify-content:space-between;font-size:14px;margin-top:20px;}tr{page-break-inside:avoid;}</style></head><body>
     <div class="top"><h1>${escapeHtml(conf.nombre || 'BAYOL CELL')} — Conteo de inventario</h1><div class="alm">Almacén: ${escapeHtml(_invAlmNombreHoja(_invSesion.almacen).toUpperCase())}</div></div>
     <div class="sub">Categoría: <b>${escapeHtml(catTxt)}</b> · Impresa: ${escapeHtml(fecha)} · ${arts.length} artículo(s)${nImei ? ' · ' + nImei + ' IMEI' : ''}</div>
     <div class="meta"><div>Fecha del conteo: ____/____/______</div><div>Contado por: ______________________</div><div>Revisado por: ______________________</div></div>${aviso}
@@ -36622,8 +36628,27 @@ if(saved) {
     supabaseClient.auth.getSession().then(function(res){
         var hasSession = res && res.data && res.data.session;
         if(hasSession) {
-            try { sessionUser = JSON.parse(saved); startApp(); }
-            catch(e){ logError("Restaurar sesión local", e); localStorage.removeItem("bayol_session"); }
+            // 05-dic-2026 (caso Alejandro: CRM «No tiene ninguna línea» por una sucursal vieja guardada en el teléfono):
+            // al abrir se vuelven a leer de la base la ficha, el rol y los permisos del empleado. Si la base no responde
+            // en 4 s se sigue con lo guardado; si la cuenta está desactivada, se cierra la sesión.
+            let guardada = null;
+            try { guardada = JSON.parse(saved); }
+            catch(e){ logError("Restaurar sesión local", e); localStorage.removeItem("bayol_session"); return; }
+            const tipo = guardada && guardada._tipo === 'usuario' ? 'usuario' : 'tecnico';
+            const tabla = tipo === 'tecnico' ? 'tecnicos' : 'usuarios';
+            const conTope = (pr) => Promise.race([pr, new Promise((r) => setTimeout(() => r({ tope: true }), 4000))]);
+            conTope(guardada && guardada.id ? supabaseClient.from(tabla).select('*').eq('id', guardada.id).limit(1) : Promise.resolve({ tope: true }))
+                .then(async function(r){
+                    if(!r || r.tope || r.error || !r.data) { sessionUser = guardada; startApp(); return; }
+                    if(!r.data.length || r.data[0].activo === false) {
+                        try { await supabaseClient.auth.signOut(); } catch(e) {}
+                        localStorage.removeItem("bayol_session");
+                        toast("Su cuenta está desactivada. Contacte al administrador.", 'error');
+                        return;
+                    }
+                    await aplicarSesionDesdeFila(r.data[0], tipo);
+                })
+                .catch(function(e){ logError("Releer empleado", e); sessionUser = guardada; startApp(); });
         } else {
             // Sesión segura ausente/expirada: pedir inicio de sesión de nuevo.
             localStorage.removeItem("bayol_session");
