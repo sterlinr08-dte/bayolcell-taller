@@ -36622,8 +36622,27 @@ if(saved) {
     supabaseClient.auth.getSession().then(function(res){
         var hasSession = res && res.data && res.data.session;
         if(hasSession) {
-            try { sessionUser = JSON.parse(saved); startApp(); }
-            catch(e){ logError("Restaurar sesión local", e); localStorage.removeItem("bayol_session"); }
+            // 05-dic-2026 (caso Alejandro: CRM «No tiene ninguna línea» por una sucursal vieja guardada en el teléfono):
+            // al abrir se vuelven a leer de la base la ficha, el rol y los permisos del empleado. Si la base no responde
+            // en 4 s se sigue con lo guardado; si la cuenta está desactivada, se cierra la sesión.
+            let guardada = null;
+            try { guardada = JSON.parse(saved); }
+            catch(e){ logError("Restaurar sesión local", e); localStorage.removeItem("bayol_session"); return; }
+            const tipo = guardada && guardada._tipo === 'usuario' ? 'usuario' : 'tecnico';
+            const tabla = tipo === 'tecnico' ? 'tecnicos' : 'usuarios';
+            const conTope = (pr) => Promise.race([pr, new Promise((r) => setTimeout(() => r({ tope: true }), 4000))]);
+            conTope(guardada && guardada.id ? supabaseClient.from(tabla).select('*').eq('id', guardada.id).limit(1) : Promise.resolve({ tope: true }))
+                .then(async function(r){
+                    if(!r || r.tope || r.error || !r.data) { sessionUser = guardada; startApp(); return; }
+                    if(!r.data.length || r.data[0].activo === false) {
+                        try { await supabaseClient.auth.signOut(); } catch(e) {}
+                        localStorage.removeItem("bayol_session");
+                        toast("Su cuenta está desactivada. Contacte al administrador.", 'error');
+                        return;
+                    }
+                    await aplicarSesionDesdeFila(r.data[0], tipo);
+                })
+                .catch(function(e){ logError("Releer empleado", e); sessionUser = guardada; startApp(); });
         } else {
             // Sesión segura ausente/expirada: pedir inicio de sesión de nuevo.
             localStorage.removeItem("bayol_session");
