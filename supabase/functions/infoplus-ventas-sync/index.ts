@@ -16,6 +16,12 @@ function iso(s: string): string { const [y, m, d] = s.split("-").map(Number); re
 // (facturas anuladas o líneas corregidas), con respaldo en infoplus_ventas_borradas. Freno: no borra si Info Plus
 // devolvió 0 líneas o si faltarían más del 10 % de las líneas del rango. body.dias = días hacia atrás (por defecto 7).
 // v20 (07-nov-2026): exige el token de Vault (x-sync-token) y limita el rango a 62 días.
+// v23 (05-dic-2026, dueño «Sí, arréglala»): también copia las DEVOLUCIONES (api/notacredito). Antes casi nunca entraban
+// (dic 1–5: Info Plus tenía 6 por RD$ 9,700 y la copia 0), y Punto de equilibrio y las metas contaban de más.
+// Cada devolución se guarda como renglón «CN» + factura original (la convención que ya restan estado_mensual_cat y
+// ventas_diarias_vendedor): fecha = día de la devolución; tienda = almacén de la nota; vendedora y categoría = las de la
+// factura original; monto_venta = MontoItem (positivo); monto_costo = MontoItem − MargeBrutoItem.
+// Si api/notacredito falla, la copia de facturas sigue igual y NO se limpia nada ese día (para no borrar devoluciones).
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const json = (obj: unknown, status = 200) =>
@@ -76,6 +82,44 @@ Deno.serve(async (req: Request) => {
     }
     const filas = Array.from(mapa.values()).map((f) => ({ ...f, monto_venta: Math.round(f.monto_venta * 100) / 100, monto_costo: Math.round(f.monto_costo * 100) / 100 }));
 
+    // ---- Devoluciones (v23) ----
+    let ncOk = true, ncN = 0;
+    try {
+      const pedir = async (ruta: string, fechas: boolean) => {
+        const rr = await fetch(`https://apicliente.infoplusplatinum.com/api/${ruta}?basedatos=${encodeURIComponent(basedatos)}&clave=${encodeURIComponent(clave)}` + (fechas ? `&fechainicial=${encodeURIComponent(desde!)}&fechafinal=${encodeURIComponent(hasta!)}` : ""));
+        if (!rr.ok) throw new Error(ruta + " HTTP " + rr.status);
+        const jj: any = JSON.parse(await rr.text());
+        return (jj && (jj.data || jj.Data)) || (Array.isArray(jj) ? jj : []);
+      };
+      const [nc, alm] = await Promise.all([pedir("notacredito", true), pedir("almacen", false)]);
+      const codAlm = new Map<string, number>();
+      for (const a of alm) codAlm.set(String(a.descripcion ?? "").trim().toUpperCase(), Number(a.codalmacen));
+      // Vendedora, tienda y categoría de la factura original: primero lo que vino hoy, si no, la copia.
+      const orig = new Map<string, any>();
+      for (const f of filas) if (!orig.has(f.factura_id)) orig.set(f.factura_id, f);
+      const faltan = [...new Set(nc.map((x: any) => String(x.CodigoFactura ?? "").trim()).filter((id: string) => id && !orig.has(id)))];
+      for (let i = 0; i < faltan.length; i += 100) {
+        const lista = faltan.slice(i, i + 100).map((id) => '"' + id.replace(/"/g, '') + '"').join(",");
+        const q = await fetch(`${sbUrl}/rest/v1/infoplus_ventas?select=factura_id,codempleado,codlocalidad,categoria&factura_id=in.(${encodeURIComponent(lista)})`, { headers });
+        if (q.ok) for (const f of await q.json()) if (!orig.has(f.factura_id)) orig.set(f.factura_id, f);
+      }
+      const vistos = new Map<string, number>();
+      for (const x of nc) {
+        const fo = String(x.CodigoFactura ?? "").trim();
+        const fecha = String(x.Expiracion_FechaLLegadaDevolucion ?? "").slice(0, 10) || null;
+        if (!fo || !fecha) continue;
+        const base = `CN|${fo}|${fecha}`, n = (vistos.get(base) || 0) + 1; vistos.set(base, n);
+        const o = orig.get(fo) || {};
+        const monto = Math.round((Number(x.MontoItem) || 0) * 100) / 100;
+        const costo = Math.round(((Number(x.MontoItem) || 0) - (Number(x.MargeBrutoItem) || 0)) * 100) / 100;
+        filas.push({ id: `${base}|${n}`, factura_id: "CN" + fo, producto_id: null, fecha, cliente_cuenta: null, categoria: o.categoria ?? null,
+          cantidad: 1, monto_venta: monto, monto_costo: costo, direccion: null,
+          codlocalidad: codAlm.get(String(x.AlamcenDistribucion ?? "").trim().toUpperCase()) ?? (o.codlocalidad ?? null),
+          codempleado: o.codempleado ?? null, actualizado_en: ahora });
+        ncN++;
+      }
+    } catch (e) { ncOk = false; await log({ ok: false, desde, hasta, error: "devoluciones: " + String(e).replace(clave, "***").slice(0, 200) }); }
+
     let saved = 0;
     for (let i = 0; i < filas.length; i += 400) {
       const lote = filas.slice(i, i + 400);
@@ -98,6 +142,7 @@ Deno.serve(async (req: Request) => {
       }
       const sobran = ex.filter((x) => !ids.has(x.id));
       if (!filas.length) freno = "Info Plus devolvio 0 lineas";
+      else if (!ncOk) freno = "no se pudieron leer las devoluciones";
       else if (ex.length && sobran.length > ex.length * 0.10) freno = `faltarian ${sobran.length} de ${ex.length} lineas (mas del 10 %)`;
       else if (sobran.length) {
         for (let i = 0; i < sobran.length; i += 200) {
@@ -113,11 +158,11 @@ Deno.serve(async (req: Request) => {
       }
     } catch (e) { freno = "limpieza: " + String(e); }
 
-    const facturas = new Set(filas.map((f) => f.factura_id)).size;
-    const monto = Math.round(filas.reduce((s, f) => s + f.monto_venta, 0) * 100) / 100;
+    const facturas = new Set(filas.filter((f) => !String(f.factura_id).startsWith("CN")).map((f) => f.factura_id)).size;
+    const monto = Math.round(filas.reduce((s, f) => s + (String(f.factura_id).startsWith("CN") ? -f.monto_venta : f.monto_venta), 0) * 100) / 100;
     montoQuitado = Math.round(montoQuitado * 100) / 100;
     await log({ ok: true, desde, hasta, facturas, lineas: saved, monto, error: (quitadas ? `quitadas ${quitadas} lineas (${montoQuitado}) que ya no estan en Info Plus` : "") + (freno ? ` · sin limpieza: ${freno}` : "") || null });
-    return json({ ok: true, desde, hasta, facturas, lineas: saved, monto, quitadas, monto_quitado: montoQuitado, freno: freno || null });
+    return json({ ok: true, desde, hasta, facturas, lineas: saved, monto, devoluciones: ncN, quitadas, monto_quitado: montoQuitado, freno: freno || null });
   } catch (e) {
     await log({ ok: false, error: String(e) });
     return json({ ok: false, error: String(e) });
