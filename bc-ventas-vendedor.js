@@ -24,7 +24,8 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function rd(n) { try { return money(n); } catch (e) { return 'RD$ ' + Number(n || 0).toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); } }
   function pct(a, b) { return b ? (Math.round(a * 1000 / b) / 10).toLocaleString('es-DO') + '%' : '—'; }
-  function esAdmin() { try { return typeof isAdminUser === 'function' && isAdminUser(); } catch (e) { return false; } }
+  // Mismo permiso que Punto de equilibrio (conta-base.js: admin, dueño o «contabilidad_ver»).
+  function esAdmin() { try { return window.BayolConta && window.BayolConta.puede ? window.BayolConta.puede() : (typeof isAdminUser === 'function' && isAdminUser()); } catch (e) { return false; } }
   function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function fechaRD(f) { var p = String(f || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : f; }
   function rango(k, hoy) {
@@ -125,7 +126,7 @@
 
   function pintar() {
     var cont = doc.getElementById('bcVvCont'); if (!cont) return;
-    if (!esAdmin()) { cont.innerHTML = '<div class="card" style="padding:18px;">Solo administrador</div>'; return; }
+    if (!esAdmin()) { cont.innerHTML = '<div class="card" style="padding:18px;">Sin permiso</div>'; return; }
     if (!doc.getElementById('bcVvCss')) { var s = doc.createElement('style'); s.id = 'bcVvCss'; s.textContent = CSS; doc.head.appendChild(s); }
     var chips = PER.map(function (p) { return '<button type="button" class="vv-chip" data-per="' + p.k + '" aria-pressed="' + (st.per === p.k) + '">' + p.n + '</button>'; }).join('');
     var D = st.datos, sucs = D ? Object.keys(D.lineas.reduce(function (o, l) { o[l[4]] = 1; return o; }, {})).sort() : [];
@@ -257,27 +258,11 @@
     w.document.close();
   }
 
-  // ---------- menú y pantalla ----------
-  function montar() {
-    var ref = doc.getElementById('menu-cuentasPorPagar'), nomina = doc.getElementById('v-nomina');
-    if (!ref || !nomina) return false;
-    if (!doc.getElementById('v-ventasVend')) {
-      var v = doc.createElement('div'); v.id = 'v-ventasVend'; v.className = 'view';
-      v.innerHTML = '<div class="card" style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;"><h2 style="margin:0; font-size:18px;"><i class="ti ti-chart-bar" style="color:#0f766e;"></i> Ventas por vendedora <span class="nav-badge-admin">ADMIN</span></h2>' + (typeof _iAyuda === 'function' ? _iAyuda('ventasVend') : '') + '</div><div id="bcVvCont"></div>';
-      nomina.parentNode.insertBefore(v, nomina);
-    }
-    if (!doc.getElementById('menu-ventasVend')) {
-      var b = doc.createElement('button'); b.id = 'menu-ventasVend'; b.style.display = 'none';
-      b.innerHTML = '<i class="ti ti-chart-bar"></i> <span>Ventas por vendedora</span> <span class="nav-badge-admin">ADMIN</span>';
-      b.addEventListener('click', function () { try { nav('ventasVend', b); } catch (e) {} if (!st.datos && !st.cargando) cargar(); else pintar(); });
-      ref.parentNode.insertBefore(b, ref);
-    }
-    return true;
-  }
-  function visibilidad() { var b = doc.getElementById('menu-ventasVend'); if (b) b.style.display = esAdmin() ? '' : 'none'; }
+  // ---------- pestaña «Vendedoras» de Punto de equilibrio (dueño, 05-dic-2026: «mueve el módulo para punto de equilibrio»;
+  // la ven «los mismos de Contabilidad»). La monta conta-equilibrio.js: crea <div id="bcVvCont"> y llama a abrir().
+  // Ya no hay botón propio en el menú de Administración.
+  function abrir() { if (!st.datos && !st.cargando) cargar(); else pintar(); }
   try { if (typeof AYUDAS !== 'undefined') AYUDAS.ventasVend = { titulo: 'Ventas por vendedora', html: '<ul style="padding-left:18px; margin:6px 0;"><li>Ventas de <b>Info Plus</b> por la <b>vendedora</b> de cada factura (no la cajera).</li><li><b>Venta neta</b> = venta − devoluciones. Cada devolución se resta a la vendedora de la factura original.</li><li><b>Ganancia</b> = venta − costo de Info Plus, menos lo devuelto.</li><li>Toque una vendedora para ver sus ventas por categoría y sucursal.</li><li>Datos de la copia de Info Plus (se actualiza cada hora), los mismos de Punto de equilibrio.</li><li>Máximo 3 meses por consulta.</li></ul>' };
     AYUDAS.metasVend = { titulo: 'Metas de la quincena', html: '<ul style="padding-left:18px; margin:6px 0;"><li>Las metas se ponen en <b>Contabilidad → Punto de equilibrio</b> (meta del mes por tienda y % de cada vendedora).</li><li><b>Lleva</b>: lo vendido en la quincena hasta ayer, menos devoluciones.</li><li><b>Hoy necesita</b>: lo que falta ÷ días que quedan.</li></ul>' }; } catch (e) {}
-  window.bcVentasVend = { cargar: cargar, pintar: pintar, calcular: calcular, rango: rango, _st: st };
-  setInterval(function () { if (montar()) visibilidad(); }, 2000);
-  if (montar()) visibilidad();
+  window.bcVentasVend = { abrir: abrir, cargar: cargar, pintar: pintar, calcular: calcular, rango: rango, _st: st };
 })();

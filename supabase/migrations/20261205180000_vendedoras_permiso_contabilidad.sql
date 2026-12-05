@@ -1,0 +1,8 @@
+-- 05-dic-2026 · «Ventas por vendedora» pasa a pestaña de Punto de equilibrio y la ven «los mismos de Contabilidad» (dueño).
+-- ventas_vendedora_detalle y meta_vendedoras_hoy pasan de app_is_admin() a app_puede_contabilidad() (admin, dueño o
+-- permiso de Contabilidad), el mismo permiso de estado_mensual_cat y ventas_diarias_vendedor. meta_vendedoras_hoy sigue
+-- aceptando service_role. Resto de la lógica igual (20261205140000, 20261205143000).
+-- Aplicada así (mismo cuerpo, solo cambia la condición de permiso):
+-- do $$ declare r record; begin for r in select p.oid from pg_proc p where p.proname in ('ventas_vendedora_detalle','meta_vendedoras_hoy')
+--   and p.pronamespace = 'public'::regnamespace loop execute replace(pg_get_functiondef(r.oid), 'public.app_is_admin()', 'public.app_puede_contabilidad()');
+--   end loop; end $$;

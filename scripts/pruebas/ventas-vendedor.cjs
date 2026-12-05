@@ -24,10 +24,10 @@ let pass = 0, fail = 0; const ok = (c, t) => { c ? pass++ : fail++; console.log(
       if (fn === 'meta_vendedoras_hoy') return { data: window.__sinMetas ? [] : [
           { codlocalidad: 1, codempleado: '697', nombre: null, telefono: null, quincena: '1 al 15', meta: 60000, vendido: 38500, avance: 0.6417, ayer: 4200, quedan: 9, necesita_hoy: 2389 },
           { codlocalidad: 1, codempleado: '748', nombre: 'MICHELLE FELIPE BAEZ', telefono: '8091112222', quincena: '1 al 15', meta: 20000, vendido: 21000, avance: 1.05, ayer: 0, quedan: 9, necesita_hoy: 0 } ], error: null };
-      return { data: null, error: { message: 'rpc desconocida' } };
+      return { data: [], error: null };   // el resto de Punto de equilibrio: vacío
     };
     const tabla = (t) => { const q = { _t: t, select() { return q; }, not() { return q; }, eq() { return q; },
-      maybeSingle: async () => ({ data: t === 'metas_aviso_config' ? { activo: false, telefono_prueba: '' } : null, error: null }),
+      maybeSingle: async () => ({ data: null, error: null }), single: async () => ({ data: null, error: null }), in() { return q; }, gte() { return q; }, lt() { return q; }, lte() { return q; }, like() { return q; }, order() { return q; }, limit() { return q; }, upsert() { return q; },
       update(v) { window.__upd.push({ t, v }); return { eq: async () => ({ error: null }) }; },
       then(res) { return Promise.resolve({ data: t === 'tecnicos' ? [{ nombre: 'MICHELL FELIPE BAEZ', infoplus_codempleado: '748', activo: true }] : [], error: null }).then(res); } }; return q; };
     supabaseClient.from = tabla;
@@ -35,12 +35,13 @@ let pass = 0, fail = 0; const ok = (c, t) => { c ? pass++ : fail++; console.log(
     window.confirmar = async () => true;
   });
   await p.waitForTimeout(2200);
-  ok(await p.evaluate(() => { const b = document.getElementById('menu-ventasVend'); return b && getComputedStyle(b).display !== 'none' && !!document.getElementById('v-ventasVend'); }), `${nombre}: menú y pantalla montados para el admin`);
+  await p.evaluate(async () => { const w = (ms) => new Promise(r => setTimeout(r, ms)); try { nav('contabilidad'); } catch (e) {} await w(400); contaTab('equilibrio'); await w(1500); });
+  ok(await p.evaluate(() => [...document.querySelectorAll('#pe_contenido .pe-tab')].some(b => b.textContent.trim() === 'Vendedoras') && !document.getElementById('menu-ventasVend')), `${nombre}: «Vendedoras» es una pestaña de Punto de equilibrio y ya no está en el menú`);
   // fechas de los períodos (5-dic-2026 es sábado)
   const rg = await p.evaluate(() => { const f = new Date(2026, 11, 5); const r = bcVentasVend.rango; return [r('hoy', f), r('semana', f), r('mes', f), r('mesant', f)].map(x => x.join('/')); });
   ok(rg[0] === '2026-12-05/2026-12-05' && rg[1] === '2026-11-30/2026-12-05' && rg[2] === '2026-12-01/2026-12-05' && rg[3] === '2026-11-01/2026-11-30', `${nombre}: períodos hoy/semana/mes/mes pasado ${rg.join(' ')}`);
-  await p.evaluate(() => document.getElementById('menu-ventasVend').click()); await p.waitForTimeout(500);
-  const v = await p.evaluate(() => { const c = document.getElementById('bcVvCont'); return { t: c.innerText, fn: window.__fn, body: window.__bodies[0], act: document.getElementById('v-ventasVend').classList.contains('active'),
+  await p.evaluate(() => BayolEquilibrio.tab('vendedoras')); await p.waitForTimeout(600);
+  const v = await p.evaluate(() => { const c = document.getElementById('bcVvCont'); return { t: c.innerText, fn: window.__fn, body: window.__bodies[0], act: !!document.querySelector('#pe_contenido .pe-tab.on') && document.querySelector('#pe_contenido .pe-tab.on').textContent.trim() === 'Vendedoras',
     filas: [...c.querySelectorAll('tr.vv-fila')].map(x => x.innerText.replace(/\s+/g, ' ')), pie: (c.querySelector('tfoot') || {}).innerText || '',
     hs: [...c.querySelectorAll('[data-per],[data-a],tr.vv-fila')].map(x => x.getBoundingClientRect().height), ins: [...c.querySelectorAll('.vv-in')].map(x => [x.getBoundingClientRect().height, parseFloat(getComputedStyle(x).fontSize)]),
     sw: document.documentElement.scrollWidth, vw: innerWidth }; });
@@ -51,11 +52,11 @@ let pass = 0, fail = 0; const ok = (c, t) => { c ? pass++ : fail++; console.log(
   ok(/8,000\.00/.test(v.pie) && /2,400\.00/.test(v.pie) && /30%/.test(v.pie) && /\b3\b/.test(v.pie), `${nombre}: total neto 8,000, ganancia 2,400, 30%, 3 facturas · ${v.pie.replace(/\s+/g, ' ')}`);
   ok(v.hs.every(x => x >= 44) && v.ins.every(x => x[0] >= 48 && x[1] >= 16), `${nombre}: toques ≥ 44 px y campos 48 px / 16 px`);
   ok(v.sw <= v.vw + 1, `${nombre}: la página no se desborda (la tabla se desliza dentro de su caja)`);
-  if (OUT) await p.locator('#v-ventasVend').screenshot({ path: `${OUT}/ventas-${nombre}.png` }).catch(() => {});
+  if (OUT) await p.locator('#conta-equilibrio').screenshot({ path: `${OUT}/ventas-${nombre}.png` }).catch(() => {});
   await p.click('tr.vv-fila[data-v="697"]'); await p.waitForTimeout(150);
   const det = await p.evaluate(() => (document.querySelector('#bcVvCont tr.vv-det') || {}).innerText || '');
   ok(/Por categoría/.test(det) && /MOBILES/.test(det) && /5,000/.test(det) && /Santiago/i.test(det) && /Moca/i.test(det) && /3,250/.test(det), `${nombre}: al tocar Esther sale por categoría, sucursal y promedio`);
-  if (OUT && nombre === 'pc') await p.locator('#v-ventasVend').screenshot({ path: `${OUT}/ventas-pc-detalle.png` }).catch(() => {});
+  if (OUT && nombre === 'pc') await p.locator('#conta-equilibrio').screenshot({ path: `${OUT}/ventas-pc-detalle.png` }).catch(() => {});
   const fac = await p.evaluate(() => [...document.querySelectorAll('#bcVvCont .vv-fac tbody tr')].map(x => x.innerText.replace(/\s+/g, ' ')));
   ok(fac.length === 3 && /F2 devolución/.test(fac[0]) && /(−|-)RD\$ ?500|RD\$ ?-500/.test(fac[0]) && /^F2 02\/12\/2026 Moca/.test(fac[1]) && /^F1 01\/12\/2026 Santiago (Mobiles, Piezas|Piezas, Mobiles) RD\$ ?6,000\.00/.test(fac[2]) && /1,400\.00/.test(fac[2]), `${nombre}: lista de facturas de Esther (devolución arriba, F1 con 2 categorías) · ${fac.join(' | ')}`);
   ok(await p.evaluate(() => /Facturas · 2/.test(document.querySelector('#bcVvCont tr.vv-det').innerText)), `${nombre}: «Facturas · 2» (sin contar la devolución)`);
@@ -77,13 +78,15 @@ let pass = 0, fail = 0; const ok = (c, t) => { c ? pass++ : fail++; console.log(
   const mt = await p.evaluate(() => document.getElementById('bcVvCont').innerText);
   ok(/Metas de la quincena · 1 al 15/.test(mt) && /Esther Reyes/i.test(mt) && /64%/.test(mt) && /Cumplida/.test(mt) && /105%/.test(mt), `${nombre}: metas de la quincena (Esther 64 %; Michelle cumplida)`);
   ok(!/Aviso diario|Enviar prueba/.test(mt), `${nombre}: sin envío de WhatsApp en la pantalla (lo hace Muse)`);
-  if (OUT) await p.locator('#v-ventasVend').screenshot({ path: `${OUT}/ventas-${nombre}-metas.png` }).catch(() => {});
+  if (OUT) await p.locator('#conta-equilibrio').screenshot({ path: `${OUT}/ventas-${nombre}-metas.png` }).catch(() => {});
   await p.evaluate(() => { window.__sinMetas = true; }); await p.click('[data-per="mes"]'); await p.waitForTimeout(400);
   ok(await p.evaluate(() => /Sin metas este mes/.test(document.getElementById('bcVvCont').innerText)), `${nombre}: sin metas dice «Sin metas este mes»`);
   await p.evaluate(() => { window.__falla = true; }); await p.click('[data-per="hoy"]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => /No se pudo cargar/.test(document.getElementById('bcVvCont').innerText) && /Reintentar/.test(document.getElementById('bcVvCont').innerText) && !/RD\$ ?0\.00/.test(document.getElementById('bcVvCont').innerText)), `${nombre}: si falla dice «No se pudo cargar · Reintentar», no RD$ 0`);
-  await p.evaluate(() => { isAdminUser = () => false; }); await p.waitForTimeout(2300);
-  ok(await p.evaluate(() => getComputedStyle(document.getElementById('menu-ventasVend')).display === 'none'), `${nombre}: sin admin el menú se oculta`);
+  await p.evaluate(() => { isAdminUser = () => false; window.esDueno = () => false; window.tienePermiso = () => false; bcVentasVend.pintar(); });
+  ok(await p.evaluate(() => /Sin permiso/.test(document.getElementById('bcVvCont').innerText)), `${nombre}: sin permiso de Contabilidad no muestra datos`);
+  await p.evaluate(() => { window.tienePermiso = (k) => k === 'contabilidad_ver'; bcVentasVend.pintar(); });
+  ok(await p.evaluate(() => !/Sin permiso/.test(document.getElementById('bcVvCont').innerText)), `${nombre}: con permiso de Contabilidad (sin ser admin) sí la ve`);
   ok(errs.length === 0, `${nombre}: sin errores de JS ${errs.slice(0, 2).join(' | ')}`);
   await ctx.close();
  }
