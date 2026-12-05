@@ -42,12 +42,14 @@
   function calcular() {
     var D = st.datos; if (!D) return null;
     var por = {}, tot = { facturas: {}, venta: 0, costo: 0, dev: 0, devMargen: 0, devN: 0 };
-    function fila(v) { return por[v] || (por[v] = { v: v, facturas: {}, venta: 0, costo: 0, dev: 0, devMargen: 0, devN: 0, cats: {}, sucs: {} }); }
+    function fila(v) { return por[v] || (por[v] = { v: v, facturas: {}, venta: 0, costo: 0, dev: 0, devMargen: 0, devN: 0, cats: {}, sucs: {}, docs: {} }); }
     D.lineas.forEach(function (l) {
       if (st.suc && l[4] !== st.suc) return;
       if (st.cat && l[5] !== st.cat) return;
       var f = fila(l[2]); f.facturas[l[0]] = 1; f.venta += l[6]; f.costo += l[7];
       f.cats[l[5]] = (f.cats[l[5]] || 0) + l[6]; f.sucs[l[4]] = (f.sucs[l[4]] || 0) + l[6];
+      var dc = f.docs[l[0]] || (f.docs[l[0]] = { id: l[0], fecha: l[1], suc: l[4], cats: {}, venta: 0, costo: 0, dev: false });
+      dc.cats[l[5]] = 1; dc.venta += l[6]; dc.costo += l[7];
       tot.facturas[l[0]] = 1; tot.venta += l[6]; tot.costo += l[7];
     });
     var devOk = Array.isArray(D.devoluciones);
@@ -55,6 +57,8 @@
       if (st.suc && d.suc !== st.suc) return;
       if (st.cat && d.cat !== st.cat) return;
       var f = fila(d.vendedora); f.dev += d.monto; f.devMargen += d.margen; f.devN++;
+      var k = d.factura + '|' + d.fecha, dd = f.docs[k] || (f.docs[k] = { id: d.factura.replace(/^CN/, ''), fecha: d.fecha, suc: d.suc, cats: {}, venta: 0, costo: 0, dev: true });
+      if (d.cat) dd.cats[d.cat] = 1; dd.venta -= d.monto; dd.costo -= (d.monto - d.margen);
       tot.dev += d.monto; tot.devMargen += d.margen; tot.devN++;
     });
     var filas = Object.keys(por).map(function (k) {
@@ -112,10 +116,11 @@
     '#bcVvCont .vv-tabla th:nth-child(-n+2){text-align:left;}' +
     '#bcVvCont .vv-tabla td{padding:0 9px;height:48px;border-bottom:1px solid #eef2f7;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}' +
     '#bcVvCont .vv-tabla td:nth-child(-n+2){text-align:left;}' +
+    '#bcVvCont .vv-fac td,#bcVvCont .vv-fac th{height:40px;font-size:13.5px;}#bcVvCont .vv-fac td:nth-child(3),#bcVvCont .vv-fac th:nth-child(3){text-align:left;}' +
     '#bcVvCont .vv-fila{cursor:pointer;}#bcVvCont .vv-fila:hover td{background:#f8fafc;}' +
     '#bcVvCont .vv-fila:focus-visible{outline:2px solid #0f766e;outline-offset:-2px;}' +
     '#bcVvCont .vv-tabla tfoot td{font-weight:800;background:#f8fafc;border-top:2px solid #cbd5e1;}' +
-    '#bcVvCont .vv-det td{background:#fbfdff;height:auto;padding:10px 12px 14px;white-space:normal;text-align:left;}' +
+    '#bcVvCont .vv-det > td{background:#fbfdff;height:auto;padding:10px 12px 14px;white-space:normal;text-align:left;}' +
     '#bcVvCont .vv-barra{height:6px;border-radius:3px;background:#e2e8f0;overflow:hidden;width:44px;flex:none;}#bcVvCont .vv-barra i{display:block;height:100%;background:#0f766e;}';
 
   function pintar() {
@@ -156,7 +161,7 @@
           '<div><div style="font-weight:800; margin-bottom:4px;">Por categoría</div>' + lista(f.cats, function (k) { return k; }) + '</div>' +
           '<div><div style="font-weight:800; margin-bottom:4px;">Por sucursal</div>' + lista(f.sucs, function (k) { return titulo(nomSuc(k)); }) + '</div>' +
           '<div><div style="font-weight:800; margin-bottom:4px;">Promedio</div><div style="padding:4px 0;">Por factura: <b>' + rd(f.ticket) + '</b></div>' + (f.devN ? '<div style="padding:4px 0;">Devoluciones: <b>' + f.devN + '</b> · ' + rd(f.dev) + '</div>' : '') + '</div>' +
-        '</div></td></tr>';
+        '</div>' + tablaFacturas(f) + '</td></tr>';
       }
       return '<tr class="vv-fila" tabindex="0" role="button" aria-expanded="' + ab + '" data-v="' + esc(f.v) + '">' +
         '<td style="color:#64748b; width:36px;">' + (i + 1) + '</td>' +
@@ -181,6 +186,19 @@
         : '<div class="card" style="padding:16px;">Sin ventas</div>') +
       htmlMetas();
     enlazar(cont);
+  }
+
+  // Lista de facturas de una vendedora (dueño, 05-dic-2026: «Sí, agrégala»). Devoluciones en rojo y en negativo.
+  function rdS(n) { return n < 0 ? '−' + rd(-n) : rd(n); }
+  function tablaFacturas(f) {
+    var docs = Object.keys(f.docs).map(function (k) { return f.docs[k]; }).sort(function (a, b) { return a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : (a.id < b.id ? 1 : -1); });
+    if (!docs.length) return '';
+    var filas = docs.map(function (d) {
+      return '<tr' + (d.dev ? ' style="color:#b91c1c;"' : '') + '><td>' + esc(d.id) + (d.dev ? ' <span style="font-size:12px; font-weight:700;">devolución</span>' : '') + '</td><td>' + esc(fechaRD(d.fecha)) + '</td><td>' + esc(titulo(nomSuc(d.suc))) + '</td>' +
+        '<td style="text-align:left; white-space:normal;">' + esc(Object.keys(d.cats).map(titulo).join(', ')) + '</td><td>' + rdS(d.venta) + '</td><td style="color:' + (d.dev ? '#b91c1c' : '#166534') + ';">' + rdS(d.venta - d.costo) + '</td></tr>';
+    }).join('');
+    return '<div style="margin-top:14px; font-weight:800;">Facturas · ' + docs.filter(function (d) { return !d.dev; }).length + '</div>' +
+      '<div style="max-height:420px; overflow:auto; border:1px solid #e2e8f0; border-radius:10px; margin-top:6px; background:#fff;"><table class="vv-tabla vv-fac" style="min-width:720px;"><thead><tr><th>Factura</th><th>Fecha</th><th>Tienda</th><th style="text-align:left;">Qué</th><th>Venta</th><th>Ganancia</th></tr></thead><tbody>' + filas + '</tbody></table></div>';
   }
 
   // ---------- metas de la quincena (05-dic-2026). El aviso por WhatsApp lo hace Muse (dueño): aquí solo se ven. ----------
