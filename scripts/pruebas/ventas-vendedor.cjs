@@ -77,6 +77,9 @@ let pass = 0, fail = 0; const ok = (c, t) => { c ? pass++ : fail++; console.log(
   await p.click('[data-per="mes"]'); await p.waitForTimeout(400);
   const mt = await p.evaluate(() => document.getElementById('bcVvCont').innerText);
   ok(/Metas de la quincena · 1 al 15/.test(mt) && /Esther Reyes/i.test(mt) && /64%/.test(mt) && /Cumplida/.test(mt) && /105%/.test(mt), `${nombre}: metas de la quincena (Esther 64 %; Michelle cumplida)`);
+  await p.click('[data-meta="4"]'); await p.waitForTimeout(600);
+  ok(await p.evaluate(() => { const on = document.querySelector('#pe_contenido .pe-tab.on'); return on && on.textContent.trim() === 'Moca' && !!document.querySelector('#conta-equilibrio .pe-meta-f input'); }), `${nombre}: «Poner metas · Moca» lleva a la pestaña Moca con el campo de la meta`);
+  await p.evaluate(() => BayolEquilibrio.tab('vendedoras')); await p.waitForTimeout(500);
   ok(!/Aviso diario|Enviar prueba/.test(mt), `${nombre}: sin envío de WhatsApp en la pantalla (lo hace Muse)`);
   if (OUT) await p.locator('#conta-equilibrio').screenshot({ path: `${OUT}/ventas-${nombre}-metas.png` }).catch(() => {});
   await p.evaluate(() => { window.__sinMetas = true; }); await p.click('[data-per="mes"]'); await p.waitForTimeout(400);

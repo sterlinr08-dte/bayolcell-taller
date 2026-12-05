@@ -35,3 +35,9 @@ Por decisión del dueño, la meta queda **fija y la pone él a mano**. El sistem
 - `ventas-vendedor.cjs`: **48 PASS** a 1280 y a 390 px. Ahora entra por Contabilidad → Punto de equilibrio → Vendedoras, comprueba que ya no está en el menú y que la ve quien tiene permiso de Contabilidad sin ser administrador.
 - `equilibrio-mejoras` y `equilibrio-demora`: «Todo bien».
 - Captura: `docs/bitacora/img/pe-pestana-vendedoras.png`.
+
+## Agregado (dueño: «Agrégalo y publícalo»)
+- En «Metas de la quincena» van los botones **Poner metas · Santiago · Moca · Navarrete**. Cada uno lleva a la pestaña de esa tienda y pone el cursor en el campo «Meta de venta del mes». La meta se guarda con «Guardar gastos del mes».
+- Versión: `bc-ventas-vendedor.js?v=20261205-vv7`.
+- `ventas-vendedor.cjs`: 50 PASS.
+- La única prueba que falló en GitHub (webkit, tablero de IA, subir carpeta de fotos) pasó al repetirla. Este PR no toca ese módulo.

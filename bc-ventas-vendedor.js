@@ -205,7 +205,9 @@
   // ---------- metas de la quincena (05-dic-2026). El aviso por WhatsApp lo hace Muse (dueño): aquí solo se ven. ----------
   function htmlMetas() {
     if (st.metas == null) return '';
-    var cab = '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:18px 0 8px;"><h3 style="margin:0; font-size:16px;">Metas de la quincena' + (st.metas[0] ? ' · ' + esc(st.metas[0].quincena) : '') + '</h3>' + (typeof _iAyuda === 'function' ? _iAyuda('metasVend') : '') + '</div>';
+    var cab = '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:18px 0 8px;"><h3 style="margin:0; font-size:16px;">Metas de la quincena' + (st.metas[0] ? ' · ' + esc(st.metas[0].quincena) : '') + '</h3><span style="display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px;">' +
+      (window.BayolEquilibrio ? '<span style="font-size:13px; color:#475569; font-weight:700;">Poner metas</span>' + ['1', '4', '7'].map(function (c) { return '<button type="button" class="vv-chip" data-meta="' + c + '">' + SUCS[c] + '</button>'; }).join('') : '') +
+      (typeof _iAyuda === 'function' ? _iAyuda('metasVend') : '') + '</span></div>';
     var cuerpo;
     if (!st.metas.length) cuerpo = '<div class="card" style="padding:16px;">Sin metas este mes</div>';
     else {
@@ -240,6 +242,11 @@
       tr.addEventListener('click', tog);
       tr.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
     });
+    // «Poner metas» (dueño, 05-dic-2026): lleva a la pestaña de la tienda en Punto de equilibrio, al campo de la meta.
+    [].forEach.call(cont.querySelectorAll('[data-meta]'), function (b) { b.addEventListener('click', function () {
+      try { window.BayolEquilibrio.tab(Number(b.dataset.meta)); } catch (e) { return; }
+      setTimeout(function () { var i = doc.querySelector('#conta-equilibrio .pe-meta-f input'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 350);
+    }); });
     var ss = cont.querySelector('#bcVvSuc'); if (ss) ss.addEventListener('change', function () { st.suc = ss.value; pintar(); });
     var sc = cont.querySelector('#bcVvCat'); if (sc) sc.addEventListener('change', function () { st.cat = sc.value; pintar(); });
   }
