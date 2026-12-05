@@ -39,6 +39,18 @@ const PLANTILLA_CUENTAS_V2 = {
     { type: "footer", text: "BAYOL CELL · Santiago, Moca y Navarrete" },
   ],
 };
+// 05-dic-2026 · Dueño: metas por vendedora con aviso diario por WhatsApp a la apertura de su tienda («Sí, hazlo así»).
+// «bayolcell_meta_vendedora» (a empleadas, no a clientes). Variables: 1 nombre, 2 meta de la quincena, 3 lo que lleva,
+// 4 % logrado, 5 lo vendido ayer, 6 lo que necesita hoy para ir al día. Montos ya formateados («RD$ 60,000»).
+const PLANTILLA_META_VENDEDORA = {
+  name: "bayolcell_meta_vendedora",
+  category: "UTILITY",
+  language: "es",
+  components: [
+    { type: "body", text: "Buenos días, {{1}}. Meta de la quincena: {{2}}. Lleva {{3}} ({{4}}). Ayer vendió {{5}}. Hoy necesita {{6}} para ir al día.", example: { body_text: [["Esther", "RD$ 60,000", "RD$ 38,500", "64 %", "RD$ 4,200", "RD$ 3,600"]] } },
+    { type: "footer", text: "BAYOL CELL · Metas de venta" },
+  ],
+};
 const PLANTILLA = {
   name: "bayolcell_seguimiento_consulta",
   category: "UTILITY",
@@ -61,7 +73,7 @@ Deno.serve(async (req) => {
   if (!ok) return json({ ok: false, error: "No autorizado." }, 401);
   const body = await req.json().catch(() => ({}));
   const cual = String(body?.cual ?? "seguimiento");
-  const plantilla = cual === "prefactura" ? PLANTILLA_PREFACTURA : cual === "cuentas" ? PLANTILLA_CUENTAS : cual === "cuentas_v2" ? PLANTILLA_CUENTAS_V2 : PLANTILLA;
+  const plantilla = cual === "meta_vendedora" ? PLANTILLA_META_VENDEDORA : cual === "prefactura" ? PLANTILLA_PREFACTURA : cual === "cuentas" ? PLANTILLA_CUENTAS : cual === "cuentas_v2" ? PLANTILLA_CUENTAS_V2 : PLANTILLA;
   const KEY = (Deno.env.get("ZERNIO_API_KEY") || "").trim();
   const { data: lineas } = await db.from("whatsapp_lineas").select("nombre, whatsapp_numero, zernio_account_id").eq("activo", true);
   const cuentas = [...new Map((lineas || []).filter((l: any) => l.zernio_account_id).map((l: any) => [l.zernio_account_id, `${l.nombre} ${l.whatsapp_numero || ""}`.trim()])).entries()];
