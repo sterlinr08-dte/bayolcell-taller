@@ -15,7 +15,7 @@
   'use strict';
   try { if (localStorage.getItem('bc_ventas_off') === '1') return; } catch (e) {}
   var doc = document;
-  var st = { datos: null, cargando: false, error: '', per: 'mes', desde: '', hasta: '', suc: '', cat: '', abierto: {}, metas: null };
+  var st = { datos: null, cargando: false, error: '', per: 'mes', desde: '', hasta: '', suc: '', cat: '', abierto: {}, metas: null, com: null };
   var SUCS = { '1': 'Santiago', '4': 'Moca', '7': 'Navarrete' };
   // Nombres de respaldo (dueño, 07-nov-2026; los mismos de conta-equilibrio.js) cuando el código no está enlazado a un empleado.
   var NOMBRES_IP = { '697': 'Esther Reyes', '750': 'Loribel Ventura', '249': 'Loribel Ventura', '6': 'Esterlin Espinal' };
@@ -87,6 +87,7 @@
     }
     st.cargando = false; pintar();
     cargarMetas();
+    cargarComision();
   }
   // Filas del RPC → forma de la pantalla. Las «CN» (devoluciones) vienen en negativo.
   function armar(rows, tecs, desde, hasta) {
@@ -101,6 +102,70 @@
     return { desde: desde, hasta: hasta, vendedores: vend, sucursales: SUCS, lineas: lineas, devoluciones: dev };
   }
   // Metas de la quincena en curso (Punto de equilibrio). Si falla, solo se oculta esa parte.
+  // ---------- comisión (dueño, 05/06-dic-2026) ----------
+  // Base = ventas al contado (facturas CO) − sus devoluciones (CN de una CO) + ingresos (cobros de ventas a crédito,
+  // api/ingreso) de la vendedora que VENDIÓ. El % lo pone el dueño a mano por mes (tabla vendedoras_comision).
+  // No usa los filtros de tienda ni categoría: los cobros de Info Plus no traen tienda.
+  function mesDe(f) { return String(f || '').slice(0, 7) + '-01'; }
+  async function cargarComision() {
+    var desde = st.desde, hasta = st.hasta;
+    st.com = { cargando: true, cobros: null, error: '', pct: null, mes: mesDe(desde), msg: '' }; pintar();
+    try {
+      var r = await Promise.all([
+        supabaseClient.functions.invoke('infoplus-ingresos', { body: { desde: desde, hasta: hasta } }),
+        supabaseClient.from('vendedoras_comision').select('pct').eq('mes', mesDe(desde)).maybeSingle()
+      ]);
+      if (desde !== st.desde || hasta !== st.hasta) return;   // cambió el período mientras cargaba
+      if (r[0].error || !r[0].data || !r[0].data.ok) st.com.error = 'Info Plus no respondió.'; else st.com.cobros = r[0].data.cobros || [];
+      st.com.pct = r[1] && !r[1].error && r[1].data ? Number(r[1].data.pct) : null;
+    } catch (e) { try { logError('Comisión vendedoras', e); } catch (_e) {} st.com.error = 'No se pudo cargar.'; }
+    st.com.cargando = false; pintar();
+  }
+  function calcularComision() {
+    var D = st.datos, C = st.com; if (!D || !C) return null;
+    var por = {}; function f(v) { return por[v] || (por[v] = { v: v, contado: 0, devCont: 0, ingresos: 0, nIng: 0 }); }
+    D.lineas.forEach(function (l) { if (/^CO/.test(l[0])) f(l[2]).contado += l[6]; });
+    (D.devoluciones || []).forEach(function (d) { if (/^CNCO/.test(d.factura)) f(d.vendedora).devCont += d.monto; });
+    (C.cobros || []).forEach(function (c) { var x = f(c.vendedora); x.ingresos += c.monto; x.nIng++; });
+    var pct = C.pct, filas = Object.keys(por).map(function (k) { var x = por[k]; x.base = x.contado - x.devCont + x.ingresos; x.com = pct != null ? x.base * pct / 100 : null; return x; })
+      .filter(function (x) { return Math.abs(x.base) > 0.005 || x.contado || x.ingresos; })
+      .sort(function (a, b) { return b.base - a.base; });
+    var tot = filas.reduce(function (t, x) { t.contado += x.contado; t.devCont += x.devCont; t.ingresos += x.ingresos; t.base += x.base; t.com += x.com || 0; return t; }, { contado: 0, devCont: 0, ingresos: 0, base: 0, com: 0 });
+    return { filas: filas, tot: tot, pct: pct };
+  }
+  function htmlComision() {
+    var C = st.com; if (!C || !st.datos) return '';
+    var nomMes = new Date(C.mes + 'T12:00:00').toLocaleDateString('es-DO', { month: 'long', year: 'numeric' });
+    var cab = '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin:18px 0 8px;"><h3 style="margin:0; font-size:16px;">Comisión · ' + esc(nomMes) + '</h3>' +
+      '<span style="display:inline-flex; align-items:center; gap:8px;"><input type="text" inputmode="decimal" class="vv-in" id="bcVvPct" aria-label="Porcentaje de comisión" placeholder="%" value="' + (C.pct != null ? esc(String(C.pct)) : '') + '" style="width:110px !important;">' +
+      '<span style="font-weight:700;">%</span><button type="button" class="btn btn-light" style="min-height:48px;" data-a="pctGuardar">Guardar</button>' +
+      (typeof _iAyuda === 'function' ? _iAyuda('comisionVend') : '') + '</span></div>' + (C.msg ? '<div role="status" style="font-size:13px; color:#334155; margin:-2px 0 8px;">' + esc(C.msg) + '</div>' : '');
+    if (C.cargando) return cab + '<div class="card" style="padding:16px; color:#475569;">Cargando cobros…</div>';
+    if (C.error) return cab + '<div class="card" style="padding:16px;">' + esc(C.error) + ' <button type="button" class="btn btn-light" style="min-height:44px;" data-a="comRecargar">Reintentar</button></div>';
+    var c = calcularComision();
+    if (!c.filas.length) return cab + '<div class="card" style="padding:16px;">Sin ventas al contado ni cobros</div>';
+    var filas = c.filas.map(function (x) {
+      return '<tr><td><b>' + esc(titulo(nomVend(x.v))) + '</b></td><td>' + rd(x.contado) + '</td><td style="color:' + (x.devCont ? '#b91c1c' : '#94a3b8') + ';">' + (x.devCont ? '−' + rd(x.devCont) : '—') + '</td>' +
+        '<td>' + rd(x.ingresos) + (x.nIng ? ' <span style="color:#64748b; font-size:12.5px;">(' + x.nIng + ')</span>' : '') + '</td><td><b>' + rd(x.base) + '</b></td>' +
+        '<td style="color:#166534; font-weight:800;">' + (x.com != null ? rd(x.com) : '—') + '</td></tr>';
+    }).join('');
+    var t = c.tot;
+    return cab + '<div class="card" style="padding:0; overflow:auto;"><table class="vv-tabla vv-com" style="min-width:860px;"><thead><tr><th>Vendedora</th><th>Contado</th><th>Devol. contado</th><th>Ingresos (cobros)</th><th>Base</th><th>Comisión</th></tr></thead><tbody>' + filas + '</tbody>' +
+      '<tfoot><tr><td>Total</td><td>' + rd(t.contado) + '</td><td style="color:#b91c1c;">' + (t.devCont ? '−' + rd(t.devCont) : '—') + '</td><td>' + rd(t.ingresos) + '</td><td>' + rd(t.base) + '</td><td style="color:#166534;">' + (c.pct != null ? rd(t.com) : '—') + '</td></tr></tfoot></table></div>' +
+      (c.pct == null ? '<div style="font-size:13px; color:#b45309; margin-top:6px;">Ponga el % del mes</div>' : '');
+  }
+  async function guardarPct() {
+    var el = doc.getElementById('bcVvPct'); if (!el || !st.com) return;
+    var v = String(el.value || '').replace(',', '.').replace('%', '').trim(), n = Number(v);
+    if (v === '' || !isFinite(n) || n < 0 || n > 100) { st.com.msg = 'Porcentaje no válido'; pintar(); return; }
+    try {
+      var r = await supabaseClient.from('vendedoras_comision').upsert({ mes: st.com.mes, pct: n, actualizado_en: new Date().toISOString() }, { onConflict: 'mes' });
+      if (r && r.error) throw r.error;
+      st.com.pct = n; st.com.msg = 'Guardado';
+    } catch (e) { try { logError('Guardar % comisión', e); } catch (_e) {} st.com.msg = 'No se pudo guardar'; }
+    pintar();
+  }
+
   async function cargarMetas() {
     try {
       var r = await supabaseClient.rpc('meta_vendedoras_hoy', {});
@@ -185,7 +250,7 @@
         '<div class="card" style="padding:0; overflow:auto;"><table class="vv-tabla"><thead><tr><th>#</th><th>Vendedora</th><th>Facturas</th><th>Venta</th><th>Devol.</th><th>Venta neta</th><th>Costo</th><th>Ganancia</th><th>Margen</th><th>Prom. factura</th><th>Del total</th></tr></thead><tbody>' + filas + '</tbody>' +
         '<tfoot><tr><td></td><td>Total</td><td>' + t.nFact + '</td><td>' + rd(t.venta) + '</td><td style="color:#b91c1c;">' + (c.devOk && t.dev ? '−' + rd(t.dev) : '—') + '</td><td>' + rd(t.neta) + '</td><td>' + rd(t.costo) + '</td><td style="color:#166534;">' + rd(t.ganancia) + '</td><td>' + pct(t.ganancia, t.neta) + '</td><td>' + rd(t.nFact ? t.venta / t.nFact : 0) + '</td><td>100%</td></tr></tfoot></table></div>'
         : '<div class="card" style="padding:16px;">Sin ventas</div>') +
-      htmlMetas();
+      htmlComision() + htmlMetas();
     enlazar(cont);
   }
 
@@ -247,6 +312,9 @@
       try { window.BayolEquilibrio.tab(Number(b.dataset.meta)); } catch (e) { return; }
       setTimeout(function () { var i = doc.querySelector('#conta-equilibrio .pe-meta-f input'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 350);
     }); });
+    var gp = cont.querySelector('[data-a="pctGuardar"]'); if (gp) gp.addEventListener('click', guardarPct);
+    var cr = cont.querySelector('[data-a="comRecargar"]'); if (cr) cr.addEventListener('click', cargarComision);
+    var ip = cont.querySelector('#bcVvPct'); if (ip) ip.addEventListener('keydown', function (e) { if (e.key === 'Enter') guardarPct(); });
     var ss = cont.querySelector('#bcVvSuc'); if (ss) ss.addEventListener('change', function () { st.suc = ss.value; pintar(); });
     var sc = cont.querySelector('#bcVvCat'); if (sc) sc.addEventListener('change', function () { st.cat = sc.value; pintar(); });
   }
@@ -270,6 +338,7 @@
   // Ya no hay botón propio en el menú de Administración.
   function abrir() { if (!st.datos && !st.cargando) cargar(); else pintar(); }
   try { if (typeof AYUDAS !== 'undefined') AYUDAS.ventasVend = { titulo: 'Ventas por vendedora', html: '<ul style="padding-left:18px; margin:6px 0;"><li>Ventas de <b>Info Plus</b> por la <b>vendedora</b> de cada factura (no la cajera).</li><li><b>Venta neta</b> = venta − devoluciones. Cada devolución se resta a la vendedora de la factura original.</li><li><b>Ganancia</b> = venta − costo de Info Plus, menos lo devuelto.</li><li>Toque una vendedora para ver sus ventas por categoría y sucursal.</li><li>Datos de la copia de Info Plus (se actualiza cada hora), los mismos de Punto de equilibrio.</li><li>Máximo 3 meses por consulta.</li></ul>' };
+    AYUDAS.comisionVend = { titulo: 'Comisión', html: '<ul style="padding-left:18px; margin:6px 0;"><li><b>Base</b> = ventas al contado − sus devoluciones + <b>ingresos</b> (cobros de ventas a crédito).</li><li>Cada cobro cuenta para la vendedora que <b>vendió</b>, no para la que cobró.</li><li>El % lo pone usted por mes y se guarda.</li><li>No usa los filtros de tienda ni categoría: los cobros de Info Plus no traen tienda.</li><li>Cobros leídos de Info Plus (solo lectura).</li></ul>' };
     AYUDAS.metasVend = { titulo: 'Metas de la quincena', html: '<ul style="padding-left:18px; margin:6px 0;"><li>Las metas se ponen en <b>Contabilidad → Punto de equilibrio</b> (meta del mes por tienda y % de cada vendedora).</li><li><b>Lleva</b>: lo vendido en la quincena hasta ayer, menos devoluciones.</li><li><b>Hoy necesita</b>: lo que falta ÷ días que quedan.</li></ul>' }; } catch (e) {}
   window.bcVentasVend = { abrir: abrir, cargar: cargar, pintar: pintar, calcular: calcular, rango: rango, _st: st };
 })();
