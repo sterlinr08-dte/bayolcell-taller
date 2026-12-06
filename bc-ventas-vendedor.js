@@ -70,25 +70,35 @@
     return { filas: filas, tot: tot, devOk: devOk };
   }
 
+  // 06-dic-2026 (dueño: cruce de fechas). Cada consulta guarda SUS fechas y un turno; solo la más reciente puede cambiar
+  // los datos, el error y el «Cargando». Antes, si se pedía noviembre y enseguida diciembre, la respuesta vieja de noviembre
+  // llegaba después y se guardaba con las fechas de la pantalla (diciembre): cifras de noviembre bajo un encabezado de diciembre.
+  var turno = 0;
   async function cargar() {
     if (st.per !== 'fechas') { var r0 = rango(st.per); st.desde = r0[0]; st.hasta = r0[1]; }
+    var desde = st.desde, hasta = st.hasta, mio = ++turno;
     st.cargando = true; st.error = ''; pintar();
+    var datos = null, error = '';
     try {
       var cli = supabaseClient;
       var res = await Promise.all([
-        cli.rpc('ventas_vendedora_detalle', { p_ini: st.desde, p_fin: st.hasta }),
+        cli.rpc('ventas_vendedora_detalle', { p_ini: desde, p_fin: hasta }),
         cli.from('tecnicos').select('nombre,infoplus_codempleado,activo').not('infoplus_codempleado', 'is', null)
       ]);
       if (res[0].error) throw res[0].error;
-      st.datos = armar(res[0].data || [], (res[1] && !res[1].error && res[1].data) || [], st.desde, st.hasta); st.abierto = {};
+      datos = armar(res[0].data || [], (res[1] && !res[1].error && res[1].data) || [], desde, hasta);
     } catch (e) {
       try { logError('Ventas por vendedora', e); } catch (_e) {}
-      st.error = 'No se pudo cargar.'; st.datos = null;
+      error = 'No se pudo cargar.';
     }
+    if (mio !== turno) return;   // llegó una consulta más nueva: esta (vieja) no toca nada, ni con datos ni con error
+    if (datos) { st.datos = datos; st.abierto = {}; } else { st.error = error; st.datos = null; }
     st.cargando = false; pintar();
     cargarMetas();
-    cargarComision();
+    cargarComision(mio);
   }
+  // Las cifras en pantalla son del período elegido y no hay otra consulta en camino.
+  function cifrasAlDia() { var D = st.datos; return !!D && !st.cargando && D.desde === st.desde && D.hasta === st.hasta; }
   // Filas del RPC → forma de la pantalla. Las «CN» (devoluciones) vienen en negativo.
   function armar(rows, tecs, desde, hasta) {
     var vend = {}; Object.keys(NOMBRES_IP).forEach(function (k) { vend[k] = NOMBRES_IP[k]; });
@@ -107,15 +117,16 @@
   // api/ingreso) de la vendedora que VENDIÓ. El % lo pone el dueño a mano por mes (tabla vendedoras_comision).
   // No usa los filtros de tienda ni categoría: los cobros de Info Plus no traen tienda.
   function mesDe(f) { return String(f || '').slice(0, 7) + '-01'; }
-  async function cargarComision() {
-    var desde = st.desde, hasta = st.hasta;
+  async function cargarComision(mio) {
+    if (mio == null) mio = turno;
+    var desde = st.datos ? st.datos.desde : st.desde, hasta = st.datos ? st.datos.hasta : st.hasta;
     st.com = { cargando: true, cobros: null, error: '', pct: null, mes: mesDe(desde), msg: '' }; pintar();
     try {
       var r = await Promise.all([
         supabaseClient.functions.invoke('infoplus-ingresos', { body: { desde: desde, hasta: hasta } }),
         supabaseClient.from('vendedoras_comision').select('pct').eq('mes', mesDe(desde)).maybeSingle()
       ]);
-      if (desde !== st.desde || hasta !== st.hasta) return;   // cambió el período mientras cargaba
+      if (mio !== turno || desde !== st.desde || hasta !== st.hasta) return;   // cambió el período mientras cargaba
       if (r[0].error || !r[0].data || !r[0].data.ok) st.com.error = 'Info Plus no respondió.'; else st.com.cobros = r[0].data.cobros || [];
       st.com.pct = r[1] && !r[1].error && r[1].data ? Number(r[1].data.pct) : null;
     } catch (e) { try { logError('Comisión vendedoras', e); } catch (_e) {} st.com.error = 'No se pudo cargar.'; }
@@ -210,7 +221,7 @@
         '<span style="flex:1;"></span>' +
         '<span style="font-size:13px; color:#475569;">' + (D ? 'Info Plus · ' + esc(fechaRD(D.desde)) + (D.desde !== D.hasta ? ' a ' + esc(fechaRD(D.hasta)) : '') : '') + '</span>' +
         '<button type="button" class="btn btn-light" style="min-height:44px;" data-a="recargar"' + (st.cargando ? ' disabled' : '') + '><i class="ti ti-refresh"></i> ' + (st.cargando ? 'Cargando…' : 'Actualizar') + '</button>' +
-        '<button type="button" class="btn btn-light" style="min-height:44px;" data-a="imprimir"' + (D ? '' : ' disabled') + '><i class="ti ti-printer"></i> Imprimir</button>' +
+        '<button type="button" class="btn btn-light" style="min-height:44px;" data-a="imprimir"' + (cifrasAlDia() ? '' : ' disabled') + '><i class="ti ti-printer"></i> Imprimir</button>' +
       '</div>';
     if (st.cargando && !D) { cont.innerHTML = barra + '<div class="card" style="padding:24px; text-align:center; color:#475569;">Cargando…</div>'; enlazar(cont); return; }
     if (st.error && !D) { cont.innerHTML = barra + '<div class="card" style="padding:18px;">' + esc(st.error) + ' <button type="button" class="btn btn-light" style="min-height:44px;" data-a="recargar">Reintentar</button></div>'; enlazar(cont); return; }
@@ -313,13 +324,14 @@
       setTimeout(function () { var i = doc.querySelector('#conta-equilibrio .pe-meta-f input'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 350);
     }); });
     var gp = cont.querySelector('[data-a="pctGuardar"]'); if (gp) gp.addEventListener('click', guardarPct);
-    var cr = cont.querySelector('[data-a="comRecargar"]'); if (cr) cr.addEventListener('click', cargarComision);
+    var cr = cont.querySelector('[data-a="comRecargar"]'); if (cr) cr.addEventListener('click', function () { cargarComision(); });
     var ip = cont.querySelector('#bcVvPct'); if (ip) ip.addEventListener('keydown', function (e) { if (e.key === 'Enter') guardarPct(); });
     var ss = cont.querySelector('#bcVvSuc'); if (ss) ss.addEventListener('change', function () { st.suc = ss.value; pintar(); });
     var sc = cont.querySelector('#bcVvCat'); if (sc) sc.addEventListener('change', function () { st.cat = sc.value; pintar(); });
   }
 
   function imprimir() {
+    if (!cifrasAlDia()) { try { toast('Espere a que cargue el período', 'error'); } catch (e) {} return; }
     var c = calcular(); if (!c || !c.filas.length) { try { toast('Nada que imprimir', 'error'); } catch (e) {} return; }
     var w = window.open('', '_blank'); if (!w) { try { toast('Permita ventanas emergentes', 'error'); } catch (e) {} return; }
     var cfg = (typeof cache !== 'undefined' && cache.configTaller) || {}, t = c.tot, D = st.datos;

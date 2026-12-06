@@ -95,6 +95,7 @@ listas y sincronización.
 - `whatsapp-ia-responder` v32 (Haiku 5.5): usted, «Buenas, a la orden», estimado/a solo si el nombre lo deja claro, sin «mi amor», casi sin emojis. Saludo lee al cliente; formulario solo si el último mensaje lo pide. Aprende de `whatsapp_ia_ejemplos` (42 + correcciones). Seguimientos prendidos hasta el 24-oct (tope 400/día); el 25-oct se apagan (tope 150).
 
 ## 6. Pendientes y esperas
+- **Vendedoras: cruce de fechas (6-dic, PR por publicar):** solo la consulta más reciente actualiza datos/error/cargando; los datos llevan sus propias fechas; «Imprimir» apagado hasta que las cifras sean del período. `vv-cruce-fechas.cjs` 32 PASS (la versión vieja falla). Bit. 2026-12-06-1230.
 - **Probador de teléfonos propio + letra 13 px (6-dic, PR #442):** dueño «Omítelo» (mobile-agent-testers) → luego «haz una copia y hazlo tú». `scripts/pruebas/probador-movil.cjs` recorre 32 pantallas × 4 equipos (iPhone simulado en Chrome, datos de prueba). `bc-letra-min.css` sube controles de 11.5–12.5 px a 13 px (236 → 0). Pendiente: los de 10–11 px, con datos reales. Bit. 2026-12-06-1135.
 - 6-dic: el dueño mandó el repo `pierridotite/mobile-agent-testers` (probar en teléfonos con IA, US$0.15–0.55 por teléfono). Decisión: «Omítelo». No se instala.
 - **Comisión de vendedoras (6-dic, PR por publicar):** en Punto de equilibrio → Vendedoras. Base = contado (CO) − devoluciones de contado + ingresos (cobros `api/ingreso`, a la vendedora que VENDIÓ). % manual por mes (`vendedoras_comision`). Edge `infoplus-ingresos`. Bit. 2026-12-06-0900.
