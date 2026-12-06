@@ -71,15 +71,24 @@ const DIARIO = [11, 22, 33].map((e, i) => ({ fecha: mes + '-01', codlocalidad: 1
     // Navarrete completo: sin recuadro ni «provisional»
     r = await ev(async () => { document.querySelectorAll('#pe_contenido .pe-tab')[3].click(); await w(300); return { falta: !!document.querySelector('#peResumen .pe-falta'), prov: !!document.querySelector('#peResumen .pe-prov') }; });
     c('Navarrete con todo anotado: sin «Falta anotar»', !r.falta && !r.prov, r);
-    // 4. Metas de vendedores: 92 + 40 + 0 = 132 % → «Cuadrar a 100 %»; cambiar una ajusta las demás
+    // 4. Metas de vendedores (dueño, 06-dic-2026, opción A): no tienen que sumar 100 %; entre todas deben cubrir los gastos.
+    //    Las guardadas suman 132 % (92 + 40 + 0): sin «Cuadrar a 100 %»; cambiar una no mueve las demás.
     r = await ev(async () => { document.querySelectorAll('#pe_contenido .pe-tab')[1].click(); await w(300);
-      const btn = document.querySelector('#peResumen .pe-cuadrar'); const hay = !!btn; const alto = btn ? btn.getBoundingClientRect().height : 0; btn && btn.click(); await w(200);
-      const v1 = BayolEquilibrio._estado().filas[1].variables.vend_pct, s1 = Object.values(v1).reduce((a, b) => a + b, 0);
-      BayolEquilibrio._vp(1, '11', 50); await w(100); const v2 = BayolEquilibrio._estado().filas[1].variables.vend_pct, s2 = Object.values(v2).reduce((a, b) => a + b, 0);
-      return { hay, alto, s1: Math.round(s1 * 100) / 100, s2: Math.round(s2 * 100) / 100, v2, sigue: !!document.querySelector('#peResumen .pe-cuadrar') }; });
-    c('aviso con «Cuadrar a 100 %» (≥ 44 px)', r.hay && r.alto >= 44, r.alto);
-    c('cuadrar deja 100 %', Math.abs(r.s1 - 100) < 0.01, r.s1);
-    c('cambiar una meta: las demás se ajustan a 100 %', Math.abs(r.s2 - 100) < 0.01 && r.v2[11] === 50 && !r.sigue, r);
+      const cuadrar = /Cuadrar a 100/.test(document.getElementById('peResumen').innerText);
+      BayolEquilibrio._vp(1, '11', 300); BayolEquilibrio._vp(1, '22', 300); await w(150);
+      const v1 = { ...BayolEquilibrio._estado().filas[1].variables.vend_pct }, alerta1 = !!document.querySelector('#peResumen .pe-per .pe-alerta');
+      BayolEquilibrio._vs(1); await w(300); const hoja1 = (document.querySelector('#peVendSheet') || {}).innerText || ''; BayolEquilibrio._vc(); await w(300);
+      BayolEquilibrio._vp(1, '11', 5); await w(100); const v2 = { ...BayolEquilibrio._estado().filas[1].variables.vend_pct };
+      BayolEquilibrio._vp(1, '22', 5); await w(150);
+      const al = document.querySelector('#peResumen .pe-per .pe-alerta'), alerta2 = al ? al.innerText : '';
+      BayolEquilibrio._vs(1); await w(300); const hoja2 = (document.querySelector('#peVendSheet') || {}).innerText || ''; BayolEquilibrio._vc(); await w(300);
+      return { cuadrar, v1, alerta1, hoja1, v2, alerta2, hoja2 }; });
+    c('sin «Cuadrar a 100 %» aunque sumen 132 %', !r.cuadrar, r.cuadrar);
+    c('se aceptan metas de más de 100 % (300 + 300)', r.v1[11] === 300 && r.v1[22] === 300, r.v1);
+    c('cambiar una meta no mueve las demás', r.v2[11] === 5 && r.v2[22] === 300 && r.v2[33] === 0, r.v2);
+    c('metas altas: «Entre todas» RD$6,000,000 y «Cubren los gastos», sin aviso', !r.alerta1 && /Entre todas: RD\$\s?6,000,000/.test(r.hoja1) && /Cubren los gastos/.test(r.hoja1), r.hoja1.slice(0, 200));
+    c('metas bajas (5 + 5): aviso «Entre todas no cubren los gastos» y «Faltan» en la hoja', /Entre todas no cubren los gastos: faltan RD\$\s?[\d,.]+/.test(r.alerta2) && /Faltan RD\$\s?[\d,.]+ para los gastos/.test(r.hoja2), { a: r.alerta2, h: r.hoja2.slice(0, 200) });
+    if (SHOTS) { await ev(async () => { BayolEquilibrio._vp(1, '11', 92); BayolEquilibrio._vp(1, '22', 40); await w(100); BayolEquilibrio._vs(1); await w(400); }); await p.screenshot({ path: `${SHOTS}/metas-hoja-${W}.png` }); await ev(async () => { BayolEquilibrio._vc(); await w(300); }); }
     // 5. Vista compacta: 4 cifras arriba, resto plegado; sin scroll horizontal
     r = await ev(() => { const k4 = document.querySelectorAll('#peResumen .pe-kpis4 .pe-kpi').length, mas = document.querySelector('#peResumen details.pe-mas');
       const e = document.documentElement; return { k4, mas: !!mas, abierto: mas && mas.open, sw: e.scrollWidth - e.clientWidth }; });

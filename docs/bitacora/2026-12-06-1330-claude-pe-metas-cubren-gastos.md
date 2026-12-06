@@ -1,0 +1,28 @@
+# Metas de vendedoras: ya no tienen que sumar 100 %; entre todas deben cubrir los gastos
+
+## Pedido del dueño (06-dic-2026)
+> «Yo lo que necesito que dices el 100% de Santiago es que todas contribuyan con los gastos.»
+
+Se le dieron 3 opciones (A: él pone las metas y el sistema revisa los gastos; B: según lo vendido; C: partes iguales). Eligió **A**.
+
+## Diagnóstico
+- Santiago, noviembre: meta de la tienda RD$3.8M; metas guardadas Esther RD$3.5M (92.1 %) y Michelle RD$1.5M (39.5 %) → suma 131.6 %.
+  El sistema pedía «Cuadrar a 100 %» y, al cambiar una meta, movía las demás para que sumaran 100 %.
+- El cálculo que lee la pantalla de Vendedoras (`meta_vendedoras_hoy`) usa el % guardado de cada una sin dividir entre la suma: ya acepta más de 100 %. **Sin cambios en la base.**
+
+## Cambio (`conta-equilibrio.js`, `?v=20261206-pe34`)
+- Nueva función `cubreGastos(x, lista)`: suma de las metas del mes de las vendedoras contra el punto de equilibrio de la tienda (`x.pe`, «Debe vender»).
+- Ranking «Meta por vendedor»: si entre todas no cubren, aviso «Entre todas no cubren los gastos: faltan RD$… al mes.» (antes: «Las metas suman X % · Cuadrar a 100 %»).
+- Hoja «Metas de …»: «Meta de la tienda · Entre todas: RD$… · Cubren los gastos (RD$…)» o «Faltan RD$… para los gastos».
+- Cambiar una meta ya no mueve las demás, y se permite más de 100 % por vendedora.
+- Quitados: `cuadrarVend`, `cuadrarTodos`, `_vk` y el CSS `.pe-cuadrar`. «Repartir según el mes anterior» sigue igual.
+- Vale para las 3 tiendas.
+
+## Pruebas
+- `equilibrio-mejoras.cjs` (sección 4 reescrita): a 390 y 1280 px, **Todo bien**: sin «Cuadrar», 300 % + 300 % aceptado, cambiar una no mueve las demás, metas altas → «Cubren», 5 % + 5 % → aviso y «Faltan».
+- `equilibrio-demora.cjs`: Todo bien.
+- No hay botones nuevos (tamaños sin cambio).
+
+## Riesgos / pendiente
+- Las metas de diciembre siguen sin ponerse (el dueño).
+- Yeilin (877, cajera) sigue en la lista con 0 %; no cuenta.
