@@ -473,11 +473,20 @@
     else if (k === 'capital') { c.variables.capital = num(v); st.sucio = true; refrescarCalculo(); return; }
     st.sucio = true; pintar();
   }
-  function editMeta(cod, v) { var f = fila(cod); f.variables = f.variables || {}; f.variables.meta = v === '' ? 0 : num(v); st.sucio = true; refrescarCalculo(); }
+  function editMeta(cod, v) { var f = fila(cod); f.variables = f.variables || {}; ponerMeta(f, v === '' ? 0 : num(v)); st.sucio = true; refrescarCalculo(); }
+  // Opción A (dueño, 06-dic-2026): la meta en pesos de cada vendedora no cambia si cambia la meta de la tienda.
+  // Los % guardados son de la meta de la tienda, así que se reescalan (la última meta > 0 queda de referencia).
+  function ponerMeta(f, nueva) {
+    var v = f.variables, ref = f._metaRef != null ? f._metaRef : num(v.meta);
+    if (v.vend_pct && ref > 0 && nueva > 0 && ref !== nueva)
+      Object.keys(v.vend_pct).forEach(function (k) { v.vend_pct[k] = Math.round(num(v.vend_pct[k]) * ref / nueva * 1e6) / 1e6; });
+    if (nueva > 0) f._metaRef = nueva;
+    v.meta = nueva;
+  }
   function usarMetaSugerida(cod) {
     var x = calcular().tiendas.filter(function (y) { return y.t.cod === cod; })[0];
     if (!x || !x.metaSug) { aviso('Anote primero los gastos para poder sugerir la meta.', 'error'); return; }
-    var f = fila(cod); f.variables = f.variables || {}; f.variables.meta = x.metaSug; st.sucio = true; pintar();
+    var f = fila(cod); f.variables = f.variables || {}; ponerMeta(f, x.metaSug); st.sucio = true; pintar();
   }
   function listaPrestamos() { var c = fila(0); c.variables = c.variables || {}; if (!Array.isArray(c.variables.prestamos)) c.variables.prestamos = []; return c.variables.prestamos; }
   function modoPrestamo(i, modo) {
@@ -943,11 +952,19 @@
       return '<div class="pe-cua" title="Hoy ' + esc(plata(hoy)) + ' de ' + esc(plata(necesita)) + '"><span>' + Array.from({ length: 6 }, function (_, k) { return '<i' + (k < llenos ? ' class="on"' : '') + '></i>'; }).join('') + '</span><small>Hoy ' + corto(hoy) + ' de ' + corto(necesita) + '</small></div>';
     };
   }
+  // Metas por vendedor (dueño, 06-dic-2026, opción A): cada una tiene su meta; no tienen que sumar 100 % de la meta de la tienda.
+  // Lo que importa es que entre todas cubran los gastos: la suma de las metas del mes contra el punto de equilibrio («Debe vender»).
+  // Base = la misma de la meta sugerida: gastos + cuota completa del préstamo si la hay (peCaja); si no, el equilibrio (pe).
+  function cubreGastos(x, lista) {
+    var suma = lista.reduce(function (s, e) { return s + e.pct; }, 0), total = (x.meta || 0) * suma / 100;
+    var base = x.peCaja != null ? x.peCaja : x.pe, nula = !(base > 0);
+    return { total: total, pe: nula ? null : base, nula: nula, ok: !nula && total >= base - 0.5, falta: nula ? 0 : Math.max(0, base - total) };
+  }
   function htmlVendedores(x) {
     if (!(x.meta > 0)) return '';
     var cuadros = cuadrosHoy(x.t.cod);
     var lista = vendedoresTienda(x.t.cod); if (!lista.length) return '';
-    var V = quincenaVista(x), q = V.q, suma = lista.reduce(function (s, e) { return s + e.pct; }, 0), ok = Math.abs(suma - 100) <= 0.5;
+    var V = quincenaVista(x), q = V.q, cg = cubreGastos(x, lista);
     var filas = lista.map(function (e) {
       var mt = q.meta * e.pct / 100, v = V.futura ? 0 : vendido([x.t.cod], st.mes + '-' + f2(q.d1), st.mes + '-' + f2(q.d2), e.cod);
       return { e: e, mt: mt, v: v, a: mt > 0 ? v / mt : null };
@@ -977,7 +994,8 @@
         var on = r === q; return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" onclick="BayolEquilibrio._vq(' + (i + 1) + ')">' + (i ? '2ª quincena · 16 al ' + r.d2 : '1ª quincena · 1 al 15') + '</button>';
       }).join('') + '</div>' +
       (V.futura || !V.quedan ? '' : '<p class="pe-leyenda"><s></s> dónde debería ir hoy para cumplir</p>') +
-      (ok ? '' : '<p class="pe-alerta">Las metas suman ' + (Math.round(suma * 10) / 10) + ' %. <button type="button" class="btn btn-light pe-cuadrar" onclick="BayolEquilibrio._vk(' + x.t.cod + ')">Cuadrar a 100 %</button></p>') +
+      (cg.nula ? '<p class="pe-nota">Aún no se puede saber si las metas cubren los gastos.</p>'
+        : cg.ok ? '' : '<p class="pe-alerta">Para pagar los gastos la tienda debe vender ' + plata(cg.pe) + '. Entre todas les faltan ' + plata(cg.falta) + ' al mes.</p>') +
       '<ol class="pe-rkl">' + html + '</ol>' +
       '<div class="pe-acc"><button class="btn btn-light" onclick="BayolEquilibrio._vs(' + x.t.cod + ')"><i class="ti ti-adjustments"></i> Editar metas</button></div>' +
       '<p class="pe-nota">Raya negra: donde debería ir hoy' + (x.t.domingo ? ' (con domingos)' : '') + '</p></section>';
@@ -985,9 +1003,11 @@
   // Hoja para editar las metas (% o pesos por mes) de los vendedores de una tienda.
   function htmlHojaVend(cod) {
     var x = calcular().tiendas.filter(function (y) { return y.t.cod === cod; })[0]; if (!x) return '';
-    var lista = vendedoresTienda(cod), suma = lista.reduce(function (s, e) { return s + e.pct; }, 0), ok = Math.abs(suma - 100) <= 0.5;
+    var lista = vendedoresTienda(cod), cg = cubreGastos(x, lista);
     return '<div class="pe-sh-h"><b>Metas de ' + esc(x.t.nombre) + '</b><button type="button" aria-label="Cerrar" onclick="BayolEquilibrio._vc()"><i class="ti ti-x"></i></button></div>' +
-      '<p class="pe-sh-s">Meta del mes de la tienda: <b>' + plata(x.meta) + '</b> · <span class="pe-suma' + (ok ? '' : ' mal') + '">' + (ok ? 'Suma 100 %' : 'Suma ' + (Math.round(suma * 10) / 10) + ' %') + '</span>' + (ok ? '' : ' <button type="button" class="btn btn-light pe-cuadrar" onclick="BayolEquilibrio._vk(' + cod + ')">Cuadrar a 100 %</button>') + '</p>' +
+      '<p class="pe-sh-s">Meta de la tienda: <b>' + plata(x.meta) + '</b> · Entre todas: <b>' + plata(cg.total) + '</b>' +
+        (cg.nula ? ' · <span class="pe-suma">Aún no se puede saber si cubren los gastos</span>'
+          : ' · <span class="pe-suma' + (cg.ok ? '' : ' mal') + '">' + (cg.ok ? 'Cubren los gastos: la tienda debe vender ' + plata(cg.pe) : 'Faltan ' + plata(cg.falta) + ': la tienda debe vender ' + plata(cg.pe) + ' para pagar los gastos') + '</span>') + '</p>' +
       '<ul class="pe-vl">' + lista.map(function (e) {
         var nom = e.nombre ? String(e.nombre).toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); }) : 'Código ' + e.cod;
         return '<li class="pe-v"><div class="pe-v-h"><span class="pe-av' + (e.nombre ? '' : ' sin') + '" aria-hidden="true">' + esc(e.nombre ? nom.charAt(0) : String(e.cod).slice(0, 3)) + '</span>' +
@@ -997,7 +1017,7 @@
       }).join('') + '</ul>' +
       '<div class="pe-acc"><button class="btn btn-light" onclick="BayolEquilibrio._vr(' + cod + ')"><i class="ti ti-refresh"></i> Repartir según el mes anterior</button>' +
       '<button class="btn btn-blue" onclick="BayolEquilibrio._vc()">Listo</button></div>' +
-      '<p class="pe-nota">Escriba el % o la meta del mes en pesos; el otro se calcula solo. Se guarda con «Guardar gastos del mes».</p>';
+      '<p class="pe-nota">Escriba el % o la meta en pesos. No tienen que sumar 100 %: entre todas deben cubrir los gastos. Se guarda con «Guardar gastos del mes».</p>';
   }
   function hojaVend(cod) {
     st.vendSheet = cod;
@@ -1020,30 +1040,15 @@
   function editVendPct(cod, emp, v) {
     var f = fila(cod); f.variables = f.variables || {};
     if (!f.variables.vend_pct) { var o = {}; vendedoresTienda(cod).forEach(function (e) { o[e.cod] = e.pct; }); f.variables.vend_pct = o; }
-    // Cuadran solas (dueño, 30-nov-2026): el que se cambia queda fijo y los demás se ajustan en proporción para sumar 100 %.
-    f.variables.vend_pct = cuadrarVend(f.variables.vend_pct, String(emp), Math.min(100, num(v)));
+    // Opción A (dueño, 06-dic-2026): cambiar una meta no mueve las demás (antes se cuadraban solas a 100 %).
+    f.variables.vend_pct[String(emp)] = Math.max(0, Math.round(num(v) * 10000) / 10000);
     st.sucio = true; pintar();
-  }
-  function cuadrarVend(pcts, emp, nuevo) {
-    var o = {}, otros = Object.keys(pcts).filter(function (k) { return String(k) !== emp; });
-    var resto = Math.max(0, 100 - nuevo), sumaOtros = otros.reduce(function (s, k) { return s + num(pcts[k]); }, 0);
-    otros.forEach(function (k) { o[k] = sumaOtros > 0 ? num(pcts[k]) * resto / sumaOtros : (otros.length ? resto / otros.length : 0); });
-    o[emp] = nuevo;
-    Object.keys(o).forEach(function (k) { o[k] = Math.round(o[k] * 10000) / 10000; });
-    return o;
   }
   // Meta en pesos del vendedor (al mes): se guarda como % de la meta de la tienda.
   function editVendMonto(cod, emp, v) {
     var meta = num((fila(cod).variables || {}).meta);
     if (!meta) { aviso('Fije primero la meta del mes de la tienda.', 'error'); return; }
     editVendPct(cod, emp, Math.round(num(v) / meta * 1e6) / 1e4);
-  }
-  // Metas guardadas que no suman 100 %: se ajustan todas en proporción (un toque; se deshace con «Repartir según el mes anterior»).
-  function cuadrarTodos(cod) {
-    var f = fila(cod), lista = vendedoresTienda(cod), suma = lista.reduce(function (s, e) { return s + e.pct; }, 0), o = {};
-    if (!(suma > 0)) { repartirVend(cod); return; }
-    lista.forEach(function (e) { o[e.cod] = Math.round(e.pct * 100 / suma * 10000) / 10000; });
-    f.variables = f.variables || {}; f.variables.vend_pct = o; st.sucio = true; pintar();
   }
   function repartirVend(cod) { var f = fila(cod); if (f.variables) delete f.variables.vend_pct; st.sucio = true; pintar(); }
 
@@ -1632,8 +1637,6 @@
       '#conta-equilibrio .pe-mas>summary::before{content:\'+\';font-size:20px;color:#b04a29;width:14px}',
       '#conta-equilibrio .pe-mas[open]>summary::before{content:\'−\'}',
       '#conta-equilibrio .pe-mas[open]{padding-bottom:12px}',
-      '#conta-equilibrio .pe-cuadrar{min-height:44px;margin-left:6px;font-size:14px}',
-      '#conta-equilibrio .pe-sh .pe-cuadrar,#peVendSheet .pe-cuadrar{min-height:44px;font-size:14px}',
       '/* Gastos sin monto: solo concepto y monto; estado, comprobante y nota aparecen al escribir el monto */',
       '#conta-equilibrio .pe-compacto-g .pc-gasto:has(.pc-e-pendiente):not(:focus-within) .pc-controles{display:none}',
       '#conta-equilibrio .pe-compacto-g .pc-gasto{padding:8px 0}',
@@ -1746,7 +1749,7 @@
     _estado: function () { return st; },
     _pintar: pintar,
     _refrescar: refrescarCalculo,
-    _m: editMonto, _c: editConcepto, _a: agregarConcepto, _q: quitarConcepto, _v: editVar, _d: editDias, _r: editComun, _rp: editRepartoPct, _n: sugerirNomina, _pb: editPrestamo, _pm: modoPrestamo, _pa: agregarPrestamo, _pq: quitarPrestamo, _mt: editMeta, _ms: usarMetaSugerida, _mp: mesPaso, _ma: abrirMeses, _vp: editVendPct, _vq: function (n) { st.vendQ = n; st.animar = true; pintar(); }, _hoy: function (d) { st.hoyIdx = (st.hoyIdx || 0) + d; pintar(); }, _vs: hojaVend, _vc: cerrarHoja, _anim: animarEntrada, _vm: editVendMonto, _vr: repartirVend, _vk: cuadrarTodos, _fa: irAFalta, _tn: traerNomina, _mas: recordarMas
+    _m: editMonto, _c: editConcepto, _a: agregarConcepto, _q: quitarConcepto, _v: editVar, _d: editDias, _r: editComun, _rp: editRepartoPct, _n: sugerirNomina, _pb: editPrestamo, _pm: modoPrestamo, _pa: agregarPrestamo, _pq: quitarPrestamo, _mt: editMeta, _ms: usarMetaSugerida, _mp: mesPaso, _ma: abrirMeses, _vp: editVendPct, _vq: function (n) { st.vendQ = n; st.animar = true; pintar(); }, _hoy: function (d) { st.hoyIdx = (st.hoyIdx || 0) + d; pintar(); }, _vs: hojaVend, _vc: cerrarHoja, _anim: animarEntrada, _vm: editVendMonto, _vr: repartirVend, _cubre: cubreGastos, _fa: irAFalta, _tn: traerNomina, _mas: recordarMas
   };
 
   var avisoNeg = 0;

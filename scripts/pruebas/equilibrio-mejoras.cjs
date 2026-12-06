@@ -71,15 +71,33 @@ const DIARIO = [11, 22, 33].map((e, i) => ({ fecha: mes + '-01', codlocalidad: 1
     // Navarrete completo: sin recuadro ni «provisional»
     r = await ev(async () => { document.querySelectorAll('#pe_contenido .pe-tab')[3].click(); await w(300); return { falta: !!document.querySelector('#peResumen .pe-falta'), prov: !!document.querySelector('#peResumen .pe-prov') }; });
     c('Navarrete con todo anotado: sin «Falta anotar»', !r.falta && !r.prov, r);
-    // 4. Metas de vendedores: 92 + 40 + 0 = 132 % → «Cuadrar a 100 %»; cambiar una ajusta las demás
+    // 4. Metas de vendedores (dueño, 06-dic-2026, opción A): no tienen que sumar 100 %; entre todas deben cubrir los gastos.
+    //    Las guardadas suman 132 % (92 + 40 + 0): sin «Cuadrar a 100 %»; cambiar una no mueve las demás.
     r = await ev(async () => { document.querySelectorAll('#pe_contenido .pe-tab')[1].click(); await w(300);
-      const btn = document.querySelector('#peResumen .pe-cuadrar'); const hay = !!btn; const alto = btn ? btn.getBoundingClientRect().height : 0; btn && btn.click(); await w(200);
-      const v1 = BayolEquilibrio._estado().filas[1].variables.vend_pct, s1 = Object.values(v1).reduce((a, b) => a + b, 0);
-      BayolEquilibrio._vp(1, '11', 50); await w(100); const v2 = BayolEquilibrio._estado().filas[1].variables.vend_pct, s2 = Object.values(v2).reduce((a, b) => a + b, 0);
-      return { hay, alto, s1: Math.round(s1 * 100) / 100, s2: Math.round(s2 * 100) / 100, v2, sigue: !!document.querySelector('#peResumen .pe-cuadrar') }; });
-    c('aviso con «Cuadrar a 100 %» (≥ 44 px)', r.hay && r.alto >= 44, r.alto);
-    c('cuadrar deja 100 %', Math.abs(r.s1 - 100) < 0.01, r.s1);
-    c('cambiar una meta: las demás se ajustan a 100 %', Math.abs(r.s2 - 100) < 0.01 && r.v2[11] === 50 && !r.sigue, r);
+      const cuadrar = /Cuadrar a 100/.test(document.getElementById('peResumen').innerText);
+      BayolEquilibrio._vp(1, '11', 300); BayolEquilibrio._vp(1, '22', 300); await w(150);
+      const v1 = { ...BayolEquilibrio._estado().filas[1].variables.vend_pct }, alerta1 = !!document.querySelector('#peResumen .pe-per .pe-alerta');
+      BayolEquilibrio._vs(1); await w(300); const hoja1 = (document.querySelector('#peVendSheet') || {}).innerText || ''; BayolEquilibrio._vc(); await w(300);
+      BayolEquilibrio._vp(1, '11', 5); await w(100); const v2 = { ...BayolEquilibrio._estado().filas[1].variables.vend_pct };
+      BayolEquilibrio._vp(1, '22', 5); await w(150);
+      const al = document.querySelector('#peResumen .pe-per .pe-alerta'), alerta2 = al ? al.innerText : '';
+      BayolEquilibrio._vs(1); await w(300); const hoja2 = (document.querySelector('#peVendSheet') || {}).innerText || ''; BayolEquilibrio._vc(); await w(300);
+      return { cuadrar, v1, alerta1, hoja1, v2, alerta2, hoja2 }; });
+    c('sin «Cuadrar a 100 %» aunque sumen 132 %', !r.cuadrar, r.cuadrar);
+    c('se aceptan metas de más de 100 % (300 + 300)', r.v1[11] === 300 && r.v1[22] === 300, r.v1);
+    c('cambiar una meta no mueve las demás', r.v2[11] === 5 && r.v2[22] === 300 && r.v2[33] === 0, r.v2);
+    c('metas altas: «Entre todas» RD$6,000,000 y «Cubren los gastos», sin aviso', !r.alerta1 && /Entre todas: RD\$\s?6,000,000/.test(r.hoja1) && /Cubren los gastos: la tienda debe vender RD\$/.test(r.hoja1), r.hoja1.slice(0, 200));
+    c('metas bajas (5 + 5): aviso «Entre todas no cubren los gastos» y «Faltan» en la hoja', /Para pagar los gastos la tienda debe vender RD\$\s?[\d,.]+\. Entre todas les faltan RD\$\s?[\d,.]+ al mes/.test(r.alerta2) && /Faltan RD\$\s?[\d,.]+: la tienda debe vender RD\$\s?[\d,.]+ para pagar los gastos/.test(r.hoja2), { a: r.alerta2, h: r.hoja2.slice(0, 200) });
+    // La meta en pesos de cada vendedora no cambia al cambiar la meta de la tienda; sin equilibrio calculable, aviso neutro.
+    r = await ev(async () => { BayolEquilibrio._vm(1, '11', '920000'); BayolEquilibrio._vm(1, '22', '400000'); await w(100);
+      const pesos = () => { const f = BayolEquilibrio._estado().filas[1].variables; return [11, 22].map(k => Math.round(f.meta * f.vend_pct[k] / 100)); };
+      const a = pesos(); BayolEquilibrio._mt(1, '2000000'); await w(150); const b = pesos(); BayolEquilibrio._mt(1, ''); await w(100); BayolEquilibrio._mt(1, '1000000'); await w(150); const c2 = pesos();
+      const nula = BayolEquilibrio._cubre({ meta: 1000000, pe: null, peCaja: null }, [{ pct: 50 }]), caja = BayolEquilibrio._cubre({ meta: 1000000, pe: 400000, peCaja: 900000 }, [{ pct: 80 }]);
+      return { a, b, c2, nula, caja }; });
+    c('pesos de las vendedoras fijos al cambiar la meta de la tienda (1M → 2M → vacía → 1M)', JSON.stringify(r.a) === '[920000,400000]' && JSON.stringify(r.b) === '[920000,400000]' && JSON.stringify(r.c2) === '[920000,400000]', r);
+    c('sin equilibrio calculable: «aún no se puede saber», no aprueba', r.nula.nula && !r.nula.ok, r.nula);
+    c('con préstamo usa la misma base que la meta sugerida (peCaja)', r.caja.pe === 900000 && !r.caja.ok && r.caja.falta === 100000, r.caja);
+    if (SHOTS) { await ev(async () => { BayolEquilibrio._vp(1, '11', 92); BayolEquilibrio._vp(1, '22', 40); await w(100); BayolEquilibrio._vs(1); await w(400); }); await p.screenshot({ path: `${SHOTS}/metas-hoja-${W}.png` }); await ev(async () => { BayolEquilibrio._vc(); await w(300); }); }
     // 5. Vista compacta: 4 cifras arriba, resto plegado; sin scroll horizontal
     r = await ev(() => { const k4 = document.querySelectorAll('#peResumen .pe-kpis4 .pe-kpi').length, mas = document.querySelector('#peResumen details.pe-mas');
       const e = document.documentElement; return { k4, mas: !!mas, abierto: mas && mas.open, sw: e.scrollWidth - e.clientWidth }; });
