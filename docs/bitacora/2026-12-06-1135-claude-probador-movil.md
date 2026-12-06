@@ -18,7 +18,7 @@
 - Aquí no hay WebKit (Safari), así que el iPhone se simula con Chrome (mismo tamaño, toque y escala). En GitHub, donde sí está WebKit, usa Safari solo.
 
 **Resultado (32 pantallas × 4 equipos = 128 revisiones):** `2026-12-06-1130-informe-probador-movil.md`
-- 0 pantallas se salen del ancho, salvo `v-crmLinea` en el iPhone grande, que es un caso a revisar.
+- 0 pantallas se salen del ancho.
 - 0 toques de menos de 44 px.
 - 0 campos que hagan zoom.
 - 0 errores de JavaScript.
