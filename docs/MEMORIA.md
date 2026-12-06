@@ -289,6 +289,8 @@ listas y sincronización.
 
 - **Metas de vendedoras ya no suman 100 % (06-dic-2026, dueño: «que todas contribuyan con los gastos», opción A):** cada una tiene su meta; el aviso compara la suma contra el punto de equilibrio de la tienda. Cambiar una no mueve las demás. `conta-equilibrio.js` pe34, sin cambios en la base. Bit. 2026-12-06-1330.
 
+- **Error de Info Plus web «viewstate MAC failed» (06-dic-2026):** prefacturas en el iPhone; es del servidor de Info Plus (página vieja o servidores sin la misma `machineKey`). Remedio: cerrar y volver a entrar; si se repite, avisar a Dagoberto (machineKey igual y ocultar errores detallados). Bit. 2026-12-06-1015.
+
 ## 7. Errores a no repetir
 - **22-oct:** un `//` al final de una línea con varias sentencias rompió `taller-prefactura.js` y se publicó porque el `push` no iba encadenado con `&&` tras el chequeo de sintaxis. Siempre encadenar y parsear el archivo publicado.
 - **Clasificador de seguridad bloqueó** (no reintentar): una Edge **pública** que usa la clave de Info Plus; que Claude **la llame por su
