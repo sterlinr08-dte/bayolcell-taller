@@ -291,6 +291,8 @@ listas y sincronización.
 
 - **Error de Info Plus web «viewstate MAC failed» (06-dic-2026):** prefacturas en el iPhone; es del servidor de Info Plus (página vieja o servidores sin la misma `machineKey`). Remedio: cerrar y volver a entrar; si se repite, avisar a Dagoberto (machineKey igual y ocultar errores detallados). Bit. 2026-12-06-1015.
 
+- **Zernio para una empresa nueva (dueño, 06-dic-2026):** cuenta nueva de Zernio con su propia clave de API, **solo para que Muse automatice los mensajes**. No hay sistema nuestro para esa empresa; Claude no construye envíos ni plantillas ahí. La clave la pone el dueño directo en Muse (nunca en el chat ni en estos repos).
+
 ## 7. Errores a no repetir
 - **22-oct:** un `//` al final de una línea con varias sentencias rompió `taller-prefactura.js` y se publicó porque el `push` no iba encadenado con `&&` tras el chequeo de sintaxis. Siempre encadenar y parsear el archivo publicado.
 - **Clasificador de seguridad bloqueó** (no reintentar): una Edge **pública** que usa la clave de Info Plus; que Claude **la llame por su
