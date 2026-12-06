@@ -20,18 +20,24 @@ let pass = 0, fail = 0; const ok = (c, t) => { c ? pass++ : fail++; console.log(
           { factura: 'F1', fecha: '2026-12-01', codempleado: '697', codlocalidad: 1, categoria: 'MOBILES', venta: 5000, costo: 4000 },
           { factura: 'F2', fecha: '2026-12-02', codempleado: '697', codlocalidad: 4, categoria: 'PIEZAS', venta: 500, costo: 200 },
           { factura: 'F3', fecha: '2026-12-03', codempleado: '748', codlocalidad: 1, categoria: 'PIEZAS', venta: 2000, costo: 1000 },
-          { factura: 'CNF2', fecha: '2026-12-04', codempleado: '697', codlocalidad: 4, categoria: 'PIEZAS', venta: -500, costo: -200 } ], error: null }; }
+          { factura: 'CNF2', fecha: '2026-12-04', codempleado: '697', codlocalidad: 4, categoria: 'PIEZAS', venta: -500, costo: -200 } ].concat(window.__conCO ? [
+          { factura: 'CO100', fecha: '2026-12-02', codempleado: '697', codlocalidad: 1, categoria: 'PIEZAS', venta: 10000, costo: 6000 },
+          { factura: 'CR200', fecha: '2026-12-02', codempleado: '697', codlocalidad: 1, categoria: 'PIEZAS', venta: 7000, costo: 4000 },
+          { factura: 'CNCO100', fecha: '2026-12-03', codempleado: '697', codlocalidad: 1, categoria: 'PIEZAS', venta: -1000, costo: -600 },
+          { factura: 'CO300', fecha: '2026-12-03', codempleado: '748', codlocalidad: 1, categoria: 'MOBILES', venta: 5000, costo: 4000 } ] : []), error: null }; }
       if (fn === 'meta_vendedoras_hoy') return { data: window.__sinMetas ? [] : [
           { codlocalidad: 1, codempleado: '697', nombre: null, telefono: null, quincena: '1 al 15', meta: 60000, vendido: 38500, avance: 0.6417, ayer: 4200, quedan: 9, necesita_hoy: 2389 },
           { codlocalidad: 1, codempleado: '748', nombre: 'MICHELLE FELIPE BAEZ', telefono: '8091112222', quincena: '1 al 15', meta: 20000, vendido: 21000, avance: 1.05, ayer: 0, quedan: 9, necesita_hoy: 0 } ], error: null };
       return { data: [], error: null };   // el resto de Punto de equilibrio: vacío
     };
     const tabla = (t) => { const q = { _t: t, select() { return q; }, not() { return q; }, eq() { return q; },
-      maybeSingle: async () => ({ data: null, error: null }), single: async () => ({ data: null, error: null }), in() { return q; }, gte() { return q; }, lt() { return q; }, lte() { return q; }, like() { return q; }, order() { return q; }, limit() { return q; }, upsert() { return q; },
+      maybeSingle: async () => ({ data: t === 'vendedoras_comision' && window.__pct != null ? { pct: window.__pct } : null, error: null }), single: async () => ({ data: null, error: null }), in() { return q; }, gte() { return q; }, lt() { return q; }, lte() { return q; }, like() { return q; }, order() { return q; }, limit() { return q; }, upsert(v) { window.__upd.push({ t, v }); return Promise.resolve({ error: null }); },
       update(v) { window.__upd.push({ t, v }); return { eq: async () => ({ error: null }) }; },
       then(res) { return Promise.resolve({ data: t === 'tecnicos' ? [{ nombre: 'MICHELL FELIPE BAEZ', infoplus_codempleado: '748', activo: true }] : [], error: null }).then(res); } }; return q; };
     supabaseClient.from = tabla;
-    supabaseClient.functions = { invoke: async (fn, o) => { window.__inv = { fn, body: o && o.body }; return { data: { ok: true, resultados: [{ estado: 'enviado' }, { estado: 'enviado' }] }, error: null }; } };
+    supabaseClient.functions = { invoke: async (fn, o) => { window.__inv = { fn, body: o && o.body }; if (fn === 'infoplus-ingresos') return { data: { ok: true, cobros: window.__conCO ? [
+      { recibo: 'I1', fecha: '2026-12-02', vendedora: '697', cobradora: '748', monto: 3000 }, { recibo: 'I2', fecha: '2026-12-03', vendedora: '748', cobradora: '748', monto: 2000 }] : [] }, error: null };
+      return { data: { ok: true, resultados: [] }, error: null }; } };
     window.confirmar = async () => true;
   });
   await p.waitForTimeout(2200);
@@ -82,6 +88,16 @@ let pass = 0, fail = 0; const ok = (c, t) => { c ? pass++ : fail++; console.log(
   await p.evaluate(() => BayolEquilibrio.tab('vendedoras')); await p.waitForTimeout(500);
   ok(!/Aviso diario|Enviar prueba/.test(mt), `${nombre}: sin envío de WhatsApp en la pantalla (lo hace Muse)`);
   if (OUT) await p.locator('#conta-equilibrio').screenshot({ path: `${OUT}/ventas-${nombre}-metas.png` }).catch(() => {});
+  // comisión: contado (CO) − devoluciones de contado (CNCO) + cobros de la vendedora que vendió; % manual
+  await p.evaluate(() => { window.__conCO = true; }); await p.click('[data-per="mes"]'); await p.waitForTimeout(500);
+  const cm = await p.evaluate(() => { const t = document.getElementById('bcVvCont').innerText; const sec = document.querySelector('#bcVvCont table.vv-com'); return { t, filas: sec ? [...sec.querySelectorAll('tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')) : [] }; });
+  ok(/Comisión · diciembre de 2026/i.test(cm.t) && /Ponga el % del mes/.test(cm.t) && cm.filas.length === 2 && /Esther Reyes RD\$ ?10,000\.00 −RD\$ ?1,000\.00 RD\$ ?3,000\.00 \(1\) RD\$ ?12,000\.00 —/i.test(cm.filas[0]), `${nombre}: comisión sin %: Esther 10,000 − 1,000 + 3,000 = 12,000 (el crédito CR no cuenta) · ${cm.filas.join(" | ") || cm.t.slice(cm.t.indexOf("Comisión"), cm.t.indexOf("Comisión") + 600).replace(/\s+/g, " ")}`);
+  ok(/Michell Felipe Baez RD\$ ?5,000\.00 — RD\$ ?2,000\.00 \(1\) RD\$ ?7,000\.00/i.test(cm.filas[1] || ''), `${nombre}: Michell 5,000 + 2,000 de cobro = 7,000`);
+  await p.fill('#bcVvPct', '2'); await p.click('[data-a="pctGuardar"]'); await p.waitForTimeout(300);
+  const cm2 = await p.evaluate(() => { const sec = document.querySelector('#bcVvCont table.vv-com'); return { filas: [...sec.querySelectorAll('tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')), pie: sec.querySelector('tfoot').innerText.replace(/\s+/g, ' '), up: window.__upd.find(u => u.t === 'vendedoras_comision') }; });
+  ok(cm2.up && cm2.up.v.pct === 2 && /-12-01$/.test(cm2.up.v.mes) && /RD\$ ?240\.00$/.test(cm2.filas[0]) && /RD\$ ?140\.00$/.test(cm2.filas[1]) && /RD\$ ?380\.00$/.test(cm2.pie), `${nombre}: con 2 %: Esther 240, Michell 140, total 380 (guardado por mes)`);
+  if (OUT && nombre === 'pc') await p.locator('#conta-equilibrio').screenshot({ path: `${OUT}/ventas-pc-comision.png` }).catch(() => {});
+  await p.evaluate(() => { window.__conCO = false; });
   await p.evaluate(() => { window.__sinMetas = true; }); await p.click('[data-per="mes"]'); await p.waitForTimeout(400);
   ok(await p.evaluate(() => /Sin metas este mes/.test(document.getElementById('bcVvCont').innerText)), `${nombre}: sin metas dice «Sin metas este mes»`);
   await p.evaluate(() => { window.__falla = true; }); await p.click('[data-per="hoy"]'); await p.waitForTimeout(300);
