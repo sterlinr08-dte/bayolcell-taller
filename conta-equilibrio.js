@@ -473,11 +473,20 @@
     else if (k === 'capital') { c.variables.capital = num(v); st.sucio = true; refrescarCalculo(); return; }
     st.sucio = true; pintar();
   }
-  function editMeta(cod, v) { var f = fila(cod); f.variables = f.variables || {}; f.variables.meta = v === '' ? 0 : num(v); st.sucio = true; refrescarCalculo(); }
+  function editMeta(cod, v) { var f = fila(cod); f.variables = f.variables || {}; ponerMeta(f, v === '' ? 0 : num(v)); st.sucio = true; refrescarCalculo(); }
+  // Opción A (dueño, 06-dic-2026): la meta en pesos de cada vendedora no cambia si cambia la meta de la tienda.
+  // Los % guardados son de la meta de la tienda, así que se reescalan (la última meta > 0 queda de referencia).
+  function ponerMeta(f, nueva) {
+    var v = f.variables, ref = f._metaRef != null ? f._metaRef : num(v.meta);
+    if (v.vend_pct && ref > 0 && nueva > 0 && ref !== nueva)
+      Object.keys(v.vend_pct).forEach(function (k) { v.vend_pct[k] = Math.round(num(v.vend_pct[k]) * ref / nueva * 1e6) / 1e6; });
+    if (nueva > 0) f._metaRef = nueva;
+    v.meta = nueva;
+  }
   function usarMetaSugerida(cod) {
     var x = calcular().tiendas.filter(function (y) { return y.t.cod === cod; })[0];
     if (!x || !x.metaSug) { aviso('Anote primero los gastos para poder sugerir la meta.', 'error'); return; }
-    var f = fila(cod); f.variables = f.variables || {}; f.variables.meta = x.metaSug; st.sucio = true; pintar();
+    var f = fila(cod); f.variables = f.variables || {}; ponerMeta(f, x.metaSug); st.sucio = true; pintar();
   }
   function listaPrestamos() { var c = fila(0); c.variables = c.variables || {}; if (!Array.isArray(c.variables.prestamos)) c.variables.prestamos = []; return c.variables.prestamos; }
   function modoPrestamo(i, modo) {
@@ -945,9 +954,11 @@
   }
   // Metas por vendedor (dueño, 06-dic-2026, opción A): cada una tiene su meta; no tienen que sumar 100 % de la meta de la tienda.
   // Lo que importa es que entre todas cubran los gastos: la suma de las metas del mes contra el punto de equilibrio («Debe vender»).
+  // Base = la misma de la meta sugerida: gastos + cuota completa del préstamo si la hay (peCaja); si no, el equilibrio (pe).
   function cubreGastos(x, lista) {
     var suma = lista.reduce(function (s, e) { return s + e.pct; }, 0), total = (x.meta || 0) * suma / 100;
-    return { total: total, pe: x.pe, ok: x.pe == null || total >= x.pe - 0.5, falta: x.pe == null ? 0 : Math.max(0, x.pe - total) };
+    var base = x.peCaja != null ? x.peCaja : x.pe, nula = !(base > 0);
+    return { total: total, pe: nula ? null : base, nula: nula, ok: !nula && total >= base - 0.5, falta: nula ? 0 : Math.max(0, base - total) };
   }
   function htmlVendedores(x) {
     if (!(x.meta > 0)) return '';
@@ -983,7 +994,8 @@
         var on = r === q; return '<button type="button" role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" onclick="BayolEquilibrio._vq(' + (i + 1) + ')">' + (i ? '2ª quincena · 16 al ' + r.d2 : '1ª quincena · 1 al 15') + '</button>';
       }).join('') + '</div>' +
       (V.futura || !V.quedan ? '' : '<p class="pe-leyenda"><s></s> dónde debería ir hoy para cumplir</p>') +
-      (cg.ok ? '' : '<p class="pe-alerta">Entre todas no cubren los gastos: faltan ' + plata(cg.falta) + ' al mes.</p>') +
+      (cg.nula ? '<p class="pe-nota">Aún no se puede saber si las metas cubren los gastos.</p>'
+        : cg.ok ? '' : '<p class="pe-alerta">Para pagar los gastos la tienda debe vender ' + plata(cg.pe) + '. Entre todas les faltan ' + plata(cg.falta) + ' al mes.</p>') +
       '<ol class="pe-rkl">' + html + '</ol>' +
       '<div class="pe-acc"><button class="btn btn-light" onclick="BayolEquilibrio._vs(' + x.t.cod + ')"><i class="ti ti-adjustments"></i> Editar metas</button></div>' +
       '<p class="pe-nota">Raya negra: donde debería ir hoy' + (x.t.domingo ? ' (con domingos)' : '') + '</p></section>';
@@ -994,7 +1006,8 @@
     var lista = vendedoresTienda(cod), cg = cubreGastos(x, lista);
     return '<div class="pe-sh-h"><b>Metas de ' + esc(x.t.nombre) + '</b><button type="button" aria-label="Cerrar" onclick="BayolEquilibrio._vc()"><i class="ti ti-x"></i></button></div>' +
       '<p class="pe-sh-s">Meta de la tienda: <b>' + plata(x.meta) + '</b> · Entre todas: <b>' + plata(cg.total) + '</b>' +
-        (cg.pe == null ? '' : ' · <span class="pe-suma' + (cg.ok ? '' : ' mal') + '">' + (cg.ok ? 'Cubren los gastos (' + plata(cg.pe) + ')' : 'Faltan ' + plata(cg.falta) + ' para los gastos (' + plata(cg.pe) + ')') + '</span>') + '</p>' +
+        (cg.nula ? ' · <span class="pe-suma">Aún no se puede saber si cubren los gastos</span>'
+          : ' · <span class="pe-suma' + (cg.ok ? '' : ' mal') + '">' + (cg.ok ? 'Cubren los gastos: la tienda debe vender ' + plata(cg.pe) : 'Faltan ' + plata(cg.falta) + ': la tienda debe vender ' + plata(cg.pe) + ' para pagar los gastos') + '</span>') + '</p>' +
       '<ul class="pe-vl">' + lista.map(function (e) {
         var nom = e.nombre ? String(e.nombre).toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); }) : 'Código ' + e.cod;
         return '<li class="pe-v"><div class="pe-v-h"><span class="pe-av' + (e.nombre ? '' : ' sin') + '" aria-hidden="true">' + esc(e.nombre ? nom.charAt(0) : String(e.cod).slice(0, 3)) + '</span>' +
@@ -1736,7 +1749,7 @@
     _estado: function () { return st; },
     _pintar: pintar,
     _refrescar: refrescarCalculo,
-    _m: editMonto, _c: editConcepto, _a: agregarConcepto, _q: quitarConcepto, _v: editVar, _d: editDias, _r: editComun, _rp: editRepartoPct, _n: sugerirNomina, _pb: editPrestamo, _pm: modoPrestamo, _pa: agregarPrestamo, _pq: quitarPrestamo, _mt: editMeta, _ms: usarMetaSugerida, _mp: mesPaso, _ma: abrirMeses, _vp: editVendPct, _vq: function (n) { st.vendQ = n; st.animar = true; pintar(); }, _hoy: function (d) { st.hoyIdx = (st.hoyIdx || 0) + d; pintar(); }, _vs: hojaVend, _vc: cerrarHoja, _anim: animarEntrada, _vm: editVendMonto, _vr: repartirVend, _fa: irAFalta, _tn: traerNomina, _mas: recordarMas
+    _m: editMonto, _c: editConcepto, _a: agregarConcepto, _q: quitarConcepto, _v: editVar, _d: editDias, _r: editComun, _rp: editRepartoPct, _n: sugerirNomina, _pb: editPrestamo, _pm: modoPrestamo, _pa: agregarPrestamo, _pq: quitarPrestamo, _mt: editMeta, _ms: usarMetaSugerida, _mp: mesPaso, _ma: abrirMeses, _vp: editVendPct, _vq: function (n) { st.vendQ = n; st.animar = true; pintar(); }, _hoy: function (d) { st.hoyIdx = (st.hoyIdx || 0) + d; pintar(); }, _vs: hojaVend, _vc: cerrarHoja, _anim: animarEntrada, _vm: editVendMonto, _vr: repartirVend, _cubre: cubreGastos, _fa: irAFalta, _tn: traerNomina, _mas: recordarMas
   };
 
   var avisoNeg = 0;

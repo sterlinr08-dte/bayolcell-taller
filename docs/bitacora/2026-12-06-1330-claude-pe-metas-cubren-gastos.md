@@ -26,3 +26,14 @@ Se le dieron 3 opciones (A: él pone las metas y el sistema revisa los gastos; B
 ## Riesgos / pendiente
 - Las metas de diciembre siguen sin ponerse (el dueño).
 - Yeilin (877, cajera) sigue en la lista con 0 %; no cuenta.
+
+## Adición tras el asesor (misma entrega, antes de unir)
+- **Texto corregido:** el monto entre paréntesis no son los gastos (en la hoja salen RD$310K de gastos fijos), es lo que la tienda **debe vender** para pagarlos.
+  Ahora: «Cubren los gastos: la tienda debe vender RD$…» / «Faltan RD$…: la tienda debe vender RD$… para pagar los gastos».
+  Ranking: «Para pagar los gastos la tienda debe vender RD$…. Entre todas les faltan RD$… al mes.»
+- **Misma base que la meta sugerida:** si hay préstamo se usa `peCaja` (gastos + cuota completa); si no, `pe`.
+- **Sin equilibrio calculable** (sin ventas o sin margen): «Aún no se puede saber si las metas cubren los gastos», nunca verde.
+- **Los pesos de cada vendedora no cambian si cambia la meta de la tienda** (escribir otra, vaciarla o «Usar sugerida»): `ponerMeta()` reescala los % guardados.
+- Vale para las 3 tiendas. Con el reparto automático (suma 100 %), el aviso sale solo si la meta de la tienda queda por debajo de lo que debe vender.
+- Pruebas: `equilibrio-mejoras.cjs` con 3 casos más (pesos fijos 1M → 2M → vacía → 1M; sin equilibrio; con préstamo). **Todo bien** a 390 y 1280 px. Capturas revisadas en los dos anchos.
+- La cifra real de Santiago contra su punto de equilibrio no se verificó aquí: se ve en la pantalla.
