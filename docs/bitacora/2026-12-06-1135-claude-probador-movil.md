@@ -32,3 +32,10 @@
 - Probador antes del arreglo: 236 problemas. Después: **0**, en las 32 pantallas y los 4 equipos.
 - Las fotos no muestran nada descuadrado.
 - Se quita borrando el `<link>` en `taller.html`.
+
+## Ajuste antes de publicar (asesor, 06-dic-2026)
+- Se quitó `#app #v-crmLinea label`: era una suposición que no arreglaba nada, y como fija la letra en 13 px habría achicado etiquetas que hoy tienen 14–16 px.
+- Se quitaron los tamaños de 10, 10.5 y 11 px: el probador nunca vio un control así con los datos de prueba, así que no estaban comprobados. Quedan para una segunda pasada con datos reales.
+- Probador completo otra vez: **0 problemas** (128 revisiones).
+- Fotos del CRM revisadas en el iPhone SE y en la PC: bien.
+- Versión `bc-letra-min.css?v=20261206-l2`.
