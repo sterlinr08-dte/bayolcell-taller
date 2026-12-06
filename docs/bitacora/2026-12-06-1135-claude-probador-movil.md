@@ -25,3 +25,10 @@
 - **El único problema que se repite: botones con letra de 12 px** (la regla pide 13), puestos a mano (`style="font-size:12px"`) en `taller-app.js`. Pantallas: Mi trabajo, Atención, Estadísticas, Reportes, Mis reacondicionados (botones de período «Hoy, 15 días, 1 mes…»), Dashboard (filtros de órdenes), Contabilidad (pestañas), Reacondicionados (pestañas y botones), Inventario, Órdenes y Tickets.
 
 **Límite:** con datos de prueba, varias pantallas muestran pocos elementos. Lo que no se pinta no se revisa.
+
+## Arreglo de la letra (dueño: «Sí, súbelos»)
+- Hoja nueva `bc-letra-min.css?v=20261206-l1`, cargada en el `<head>` desde el primer pintado.
+- Sube a 13 px los controles (botones, pestañas, selectores) que tenían letra de 10 a 12.5 px puesta a mano, más las pestañas de Reacondicionados y los botones «Filtros» y «Buscar» del CRM. No toca textos ni etiquetas.
+- Probador antes del arreglo: 236 problemas. Después: **0**, en las 32 pantallas y los 4 equipos.
+- Las fotos no muestran nada descuadrado.
+- Se quita borrando el `<link>` en `taller.html`.
