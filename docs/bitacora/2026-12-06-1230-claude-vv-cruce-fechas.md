@@ -24,3 +24,13 @@
   - «Imprimir» queda apagado mientras carga y encendido al final.
 - **Con la versión publicada (vv8) la misma prueba falla** (7 FAIL en PC: pantalla, impreso e «Imprimir»). Así se confirma que la prueba reproduce el error.
 - `ventas-vendedor.cjs`: 56 PASS (sin cambios en cálculos).
+
+## Adición (misma entrega, antes de unir)
+- El asesor pidió probar también el **orden contrario**: noviembre contesta rápido mientras diciembre sigue cargando.
+  Se agregaron 2 casos («diciembre lento» con noviembre bien y con noviembre fallando), en PC y celular.
+  A mitad de camino se comprueba: sin 9,000, sin «No se pudo cargar», sigue «Cargando» e «Imprimir» apagado.
+- Resultado con el arreglo: **64 PASS · 0 FAIL** (`vv-cruce-fechas.cjs`) y **56 PASS** (`ventas-vendedor.cjs`).
+- Con la versión publicada (vv8): el caso de PC da 7 FAIL y la prueba se detiene por tiempo (`TimeoutError`), así que no llega al celular.
+  Corriendo solo los casos nuevos (`SOLO_LENTO=12`): **22 PASS · 10 FAIL**. La prueba reproduce el error en los dos órdenes.
+- Aviso de Imprimir acortado a «Cargando el período».
+- Mientras carga un período nuevo, se ven las cifras del anterior con sus propias fechas e «Imprimir» apagado (medio segundo aprox.). No es el error.

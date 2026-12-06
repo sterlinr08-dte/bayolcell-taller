@@ -331,7 +331,7 @@
   }
 
   function imprimir() {
-    if (!cifrasAlDia()) { try { toast('Espere a que cargue el período', 'error'); } catch (e) {} return; }
+    if (!cifrasAlDia()) { try { toast('Cargando el período', 'error'); } catch (e) {} return; }
     var c = calcular(); if (!c || !c.filas.length) { try { toast('Nada que imprimir', 'error'); } catch (e) {} return; }
     var w = window.open('', '_blank'); if (!w) { try { toast('Permita ventanas emergentes', 'error'); } catch (e) {} return; }
     var cfg = (typeof cache !== 'undefined' && cache.configTaller) || {}, t = c.tot, D = st.datos;
