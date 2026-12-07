@@ -295,6 +295,8 @@ listas y sincronización.
 
 - **Anuncio «batería inflada» (07-dic-2026):** reel vertical de 50 s al estilo del de Flash Móvil (referencia del dueño), hecho con HyperFrames: voz ElevenLabs «Alberto» (la «Pablo» de CapCut no está disponible aquí), música generada, subtítulos palabra por palabra, cierre con logo y WhatsApp de Santiago 809-707-2493, Moca 829-670-9694 y Navarrete 809-893-4412; promesas «mismo día» y «garantía» (elegidas por el dueño). Proyecto en el scratchpad de la sesión (no está en el repo).
 
+- **Acceso de Alejandro (07-dic-2026):** no podía entrar (clave distinta, `invalid_credentials`). Con OK del dueño: clave temporal + `debe_cambiar_clave`. No hay botón de «restablecer contraseña» para el administrador; hoy se hace por SQL (mismo cifrado de `app_cambiar_mi_clave`). Bit. 2026-12-07-1240.
+
 ## 7. Errores a no repetir
 - **22-oct:** un `//` al final de una línea con varias sentencias rompió `taller-prefactura.js` y se publicó porque el `push` no iba encadenado con `&&` tras el chequeo de sintaxis. Siempre encadenar y parsear el archivo publicado.
 - **Clasificador de seguridad bloqueó** (no reintentar): una Edge **pública** que usa la clave de Info Plus; que Claude **la llame por su
