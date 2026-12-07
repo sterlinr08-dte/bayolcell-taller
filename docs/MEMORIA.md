@@ -289,6 +289,19 @@ listas y sincronización.
 
 - **Metas de vendedoras ya no suman 100 % (06-dic-2026, dueño: «que todas contribuyan con los gastos», opción A):** cada una tiene su meta; el aviso compara la suma contra el punto de equilibrio de la tienda. Cambiar una no mueve las demás. `conta-equilibrio.js` pe34, sin cambios en la base. Bit. 2026-12-06-1330.
 
+- **Enlaces wa.me → chat interno (07-dic-2026):** en el CRM del taller, tocar un `https://wa.me/<número>` (los avisos de Muse) abre el chat de ese cliente aquí; si está en otra sucursal cambia de línea; si hay varios, menú para elegir; sin chat, abre WhatsApp. `_waAbrirChatInterno` en taller-app.js. Bit. 2026-12-07-2120.
+- **Error de Info Plus web «viewstate MAC failed» (06-dic-2026):** prefacturas en el iPhone; es del servidor de Info Plus (página vieja o servidores sin la misma `machineKey`). Remedio: cerrar y volver a entrar; si se repite, avisar a Dagoberto (machineKey igual y ocultar errores detallados). Bit. 2026-12-06-1015.
+
+- **Zernio para una empresa nueva (dueño, 06-dic-2026):** cuenta nueva de Zernio con su propia clave de API, **solo para que Muse automatice los mensajes**. No hay sistema nuestro para esa empresa; Claude no construye envíos ni plantillas ahí. La clave la pone el dueño directo en Muse (nunca en el chat ni en estos repos).
+
+- **Anuncio «batería inflada» (07-dic-2026):** reel vertical de 50 s al estilo del de Flash Móvil (referencia del dueño), hecho con HyperFrames: voz ElevenLabs «Alberto» (la «Pablo» de CapCut no está disponible aquí), música generada, subtítulos palabra por palabra, cierre con logo y WhatsApp de Santiago 809-707-2493, Moca 829-670-9694 y Navarrete 809-893-4412; promesas «mismo día» y «garantía» (elegidas por el dueño). Proyecto en el scratchpad de la sesión (no está en el repo).
+
+- **Acceso de Alejandro (07-dic-2026):** no podía entrar (clave distinta, `invalid_credentials`). Con OK del dueño: clave temporal + `debe_cambiar_clave`. No hay botón de «restablecer contraseña» para el administrador; hoy se hace por SQL (mismo cifrado de `app_cambiar_mi_clave`). Bit. 2026-12-07-1240.
+
+- **Proyección de pagos de diciembre 2026 (07-dic):** base = gastos reales de noviembre en Punto de equilibrio + regalía pascual calculada por `nomina_empleados` (salario × días trabajados en 2026 / 365). Regalía total RD$337,182 (Santiago 212,421 · Moca 35,077 · Navarrete 27,685 · común 62,000, de ellos 50,000 del dueño). Gastos de diciembre ≈ RD$936,693; total con regalía ≈ RD$1,273,875; más CxP vencidas RD$392,000 (JAN Comunicaciones 383,500 y COCO 8,500, desde agosto). Solo cálculo, nada guardado.
+
+- **Excel de gastos fijos (07-dic-2026):** `BayolCell-gastos-fijos-diciembre-2026.xlsx` (hojas Gastos fijos, Diciembre, Regalía, Pagos del correo, Supuestos; fórmulas vivas). Fuente: Punto de equilibrio oct/nov + 62 pagos del Gmail (Banreservas reenviados desde Hotmail, solo 11-nov a 6-dic; suscripciones desde ago). Mes ≈ RD$1.32 M (fijos 1.16 M) **incluida la cuota de préstamos RD$395,825 de octubre que no se anotó en noviembre** (corrige la proyección anterior de 1.27 M). Diciembre con regalía ≈ RD$1.66 M; con CxP vencidas ≈ RD$2.05 M. Por confirmar: préstamos, Jaime Lantigua RD$28,000 «pago de noviembre», Seguros Reservas RD$12,533. Aviso: una nota del correo «BAYOL CELL SRL» guarda contraseñas en texto plano.
+
 ## 7. Errores a no repetir
 - **22-oct:** un `//` al final de una línea con varias sentencias rompió `taller-prefactura.js` y se publicó porque el `push` no iba encadenado con `&&` tras el chequeo de sintaxis. Siempre encadenar y parsear el archivo publicado.
 - **Clasificador de seguridad bloqueó** (no reintentar): una Edge **pública** que usa la clave de Info Plus; que Claude **la llame por su

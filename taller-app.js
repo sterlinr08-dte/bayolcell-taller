@@ -34544,10 +34544,93 @@ function _waEnlazarTexto(escapado) {
     const re = /https?:\/\/(?:[^\s<&"']|&amp;)+/gi;
     let out = '', i = 0, m;
     while((m = re.exec(s))) {
-        out += _waEnlazarTelefonos(s.slice(i, m.index)) + linkifyText(m[0]);
+        out += _waEnlazarTelefonos(s.slice(i, m.index)) + _waEnlazarWaMe(m[0]);
         i = m.index + m[0].length;
     }
     return out + _waEnlazarTelefonos(s.slice(i));
+}
+// 07-dic-2026 (dueño): «cuando demos click al número me dirija ahí mismo en chat del taller al chat del cliente».
+// Un enlace https://wa.me/<número> dentro de un mensaje (los «Caso para tu seguimiento» de Muse) abre el chat de ese
+// cliente en el CRM del taller. Si no hay chat con ese número, se abre WhatsApp como antes.
+function _waEnlazarWaMe(url) {
+    const cola = (url.match(/(?:[.,;:!?]|&amp;)+$/) || [''])[0];
+    const limpio = cola ? url.slice(0, -cola.length) : url;
+    const m = limpio.match(/^https?:\/\/(?:api\.)?wa\.me\/\+?(\d{10,15})\/?$/i);
+    if(!m) return linkifyText(url);
+    const d = _waTelDigitos(m[1]);
+    return `<a href="${limpio}" class="wa-tel wa-me-int" data-tel="${d}" title="Abrir el chat de este cliente aquí" onclick="_waAbrirChatInterno(event, this.dataset.tel)">${limpio}</a>${cola}`;
+}
+let _waAbriendoInterno = false;
+async function _waAbrirChatInterno(ev, digitos, hiloElegido) {
+    if(ev) { ev.preventDefault(); ev.stopPropagation(); }
+    _waCerrarMenuTelefono();
+    const d = String(digitos || '').replace(/\D/g, ''); if(!d || _waAbriendoInterno) return;
+    _waAbriendoInterno = true;
+    try {
+        let h = null;
+        if(hiloElegido) h = hiloElegido;
+        else {
+            const { data, error } = await supabaseClient.from('whatsapp_hilos')
+                .select('id, linea_id, ultimo_mensaje_at, whatsapp_lineas(nombre)')
+                .in('telefono_e164', [d, '+' + d]).order('ultimo_mensaje_at', { ascending: false, nullsFirst: false }).limit(10);
+            if(error) throw error;
+            // Solo las líneas que este usuario tiene a la vista (los empleados «solo su sucursal» no ven las demás).
+            const visibles = new Set(_crmEstructura.flatMap(z => (z.lineas || []).map(l => String(l.id))));
+            const lista = (data || []).filter(x => !visibles.size || visibles.has(String(x.linea_id)));
+            if(!lista.length) {
+                toast('No veo un chat con ese número en sus líneas. Se abre WhatsApp.', 'info');
+                window.open('https://wa.me/' + d, '_blank', 'noopener');
+                return;
+            }
+            // El mismo cliente puede tener chat en varias sucursales (p. ej. Santiago y Navarrete): se pregunta cuál,
+            // con la línea abierta primero, en vez de adivinar.
+            if(lista.length > 1) {
+                lista.sort((x, y) => (String(y.linea_id) === String(_crmLineaActualId)) - (String(x.linea_id) === String(_crmLineaActualId)));
+                _waElegirChatInterno(ev, d, lista); return;
+            }
+            h = lista[0];
+        }
+        if(String(h.linea_id) !== String(_crmLineaActualId)) {
+            const sx = _crmEstructura.find(z => (z.lineas || []).some(l => String(l.id) === String(h.linea_id)));
+            if(!sx) { toast('Ese chat es de una línea que usted no tiene a la vista.', 'error'); return; }
+            const ln = (sx.lineas || []).find(l => String(l.id) === String(h.linea_id)) || {};
+            _crmLineaActualId = h.linea_id;
+            const sel = document.getElementById('crmSelSucursal'); if(sel) sel.value = sx.id;
+            if(document.getElementById('crmSelLinea')) _crmPoblarLineas(sx.id, true);
+            else seleccionarLineaCRM(h.linea_id, sx.nombre, ln.nombre || '');
+        }
+        let ok = false;
+        for(let i = 0; i < 40; i++) {
+            if(_waHilos.some(x => String(x.id) === String(h.id))) { ok = true; break; }
+            await new Promise(r => setTimeout(r, 150));
+        }
+        if(!ok) { toast('No encontré ese chat en esta línea. Puede estar asignado a otro compañero.', 'error'); return; }
+        await abrirHiloWhatsapp(h.id);
+    } catch(e) {
+        logError('_waAbrirChatInterno', e);
+        toast('No se pudo abrir el chat · Reintentar', 'error');
+    } finally { _waAbriendoInterno = false; }
+}
+// El mismo número tiene chat en varias líneas y ninguna es la abierta: se elige cuál.
+function _waElegirChatInterno(ev, d, lista) {
+    const menu = document.createElement('div');
+    menu.id = 'waTelMenu'; menu.className = 'wa-acciones-menu wa-tel-menu'; menu.setAttribute('role', 'menu');
+    window._waChatsInternos = lista;
+    const nombre = (x) => {
+        const aqui = String(x.linea_id) === String(_crmLineaActualId) ? ' (esta línea)' : '';
+        for(const z of _crmEstructura) { const l = (z.lineas || []).find(y => String(y.id) === String(x.linea_id)); if(l) return z.nombre + ' · ' + l.nombre + aqui; }
+        return (x.whatsapp_lineas && x.whatsapp_lineas.nombre) || 'Otra línea';
+    };
+    menu.innerHTML = `<div class="wa-tel-num">¿Qué chat abrir?</div>` + lista.map((x, i) =>
+        `<button type="button" onclick="_waAbrirChatInterno(null,'${d}',window._waChatsInternos[${i}])"><i class="ti ti-message-circle" style="color:#25D366;"></i> ${escapeHtml(nombre(x))}</button>`
+    ).join('') + `<button type="button" onclick="_waTelAccion('whatsapp','${d}')"><i class="ti ti-brand-whatsapp"></i> Abrir en WhatsApp</button>`;
+    document.body.appendChild(menu);
+    menu.style.display = 'flex';
+    const a = ev && ev.target && ev.target.getBoundingClientRect ? ev.target.getBoundingClientRect() : { left: 20, bottom: 80 };
+    const w = menu.offsetWidth || 240, hgt = menu.offsetHeight || 160;
+    menu.style.left = Math.max(8, Math.min(a.left, innerWidth - w - 8)) + 'px';
+    menu.style.top = (a.bottom + hgt + 8 > innerHeight ? Math.max(8, a.top - hgt - 6) : a.bottom + 6) + 'px';
+    setTimeout(() => document.addEventListener('click', function f(e) { if(!menu.contains(e.target)) { _waCerrarMenuTelefono(); document.removeEventListener('click', f, true); } }, true), 0);
 }
 function _waMenuTelefono(ev, digitos) {
     ev.preventDefault(); ev.stopPropagation();
