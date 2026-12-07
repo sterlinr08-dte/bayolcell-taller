@@ -293,6 +293,8 @@ listas y sincronización.
 
 - **Zernio para una empresa nueva (dueño, 06-dic-2026):** cuenta nueva de Zernio con su propia clave de API, **solo para que Muse automatice los mensajes**. No hay sistema nuestro para esa empresa; Claude no construye envíos ni plantillas ahí. La clave la pone el dueño directo en Muse (nunca en el chat ni en estos repos).
 
+- **Anuncio «batería inflada» (07-dic-2026):** reel vertical de 50 s al estilo del de Flash Móvil (referencia del dueño), hecho con HyperFrames: voz ElevenLabs «Alberto» (la «Pablo» de CapCut no está disponible aquí), música generada, subtítulos palabra por palabra, cierre con logo y WhatsApp de Santiago 809-707-2493, Moca 829-670-9694 y Navarrete 809-893-4412; promesas «mismo día» y «garantía» (elegidas por el dueño). Proyecto en el scratchpad de la sesión (no está en el repo).
+
 ## 7. Errores a no repetir
 - **22-oct:** un `//` al final de una línea con varias sentencias rompió `taller-prefactura.js` y se publicó porque el `push` no iba encadenado con `&&` tras el chequeo de sintaxis. Siempre encadenar y parsear el archivo publicado.
 - **Clasificador de seguridad bloqueó** (no reintentar): una Edge **pública** que usa la clave de Info Plus; que Claude **la llame por su
