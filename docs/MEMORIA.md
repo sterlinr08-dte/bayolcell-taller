@@ -297,6 +297,8 @@ listas y sincronización.
 
 - **Acceso de Alejandro (07-dic-2026):** no podía entrar (clave distinta, `invalid_credentials`). Con OK del dueño: clave temporal + `debe_cambiar_clave`. No hay botón de «restablecer contraseña» para el administrador; hoy se hace por SQL (mismo cifrado de `app_cambiar_mi_clave`). Bit. 2026-12-07-1240.
 
+- **Proyección de pagos de diciembre 2026 (07-dic):** base = gastos reales de noviembre en Punto de equilibrio + regalía pascual calculada por `nomina_empleados` (salario × días trabajados en 2026 / 365). Regalía total RD$337,182 (Santiago 212,421 · Moca 35,077 · Navarrete 27,685 · común 62,000, de ellos 50,000 del dueño). Gastos de diciembre ≈ RD$936,693; total con regalía ≈ RD$1,273,875; más CxP vencidas RD$392,000 (JAN Comunicaciones 383,500 y COCO 8,500, desde agosto). Solo cálculo, nada guardado.
+
 ## 7. Errores a no repetir
 - **22-oct:** un `//` al final de una línea con varias sentencias rompió `taller-prefactura.js` y se publicó porque el `push` no iba encadenado con `&&` tras el chequeo de sintaxis. Siempre encadenar y parsear el archivo publicado.
 - **Clasificador de seguridad bloqueó** (no reintentar): una Edge **pública** que usa la clave de Info Plus; que Claude **la llame por su
