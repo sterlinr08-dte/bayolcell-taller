@@ -299,6 +299,8 @@ listas y sincronización.
 
 - **Proyección de pagos de diciembre 2026 (07-dic):** base = gastos reales de noviembre en Punto de equilibrio + regalía pascual calculada por `nomina_empleados` (salario × días trabajados en 2026 / 365). Regalía total RD$337,182 (Santiago 212,421 · Moca 35,077 · Navarrete 27,685 · común 62,000, de ellos 50,000 del dueño). Gastos de diciembre ≈ RD$936,693; total con regalía ≈ RD$1,273,875; más CxP vencidas RD$392,000 (JAN Comunicaciones 383,500 y COCO 8,500, desde agosto). Solo cálculo, nada guardado.
 
+- **Excel de gastos fijos (07-dic-2026):** `BayolCell-gastos-fijos-diciembre-2026.xlsx` (hojas Gastos fijos, Diciembre, Regalía, Pagos del correo, Supuestos; fórmulas vivas). Fuente: Punto de equilibrio oct/nov + 62 pagos del Gmail (Banreservas reenviados desde Hotmail, solo 11-nov a 6-dic; suscripciones desde ago). Mes ≈ RD$1.32 M (fijos 1.16 M) **incluida la cuota de préstamos RD$395,825 de octubre que no se anotó en noviembre** (corrige la proyección anterior de 1.27 M). Diciembre con regalía ≈ RD$1.66 M; con CxP vencidas ≈ RD$2.05 M. Por confirmar: préstamos, Jaime Lantigua RD$28,000 «pago de noviembre», Seguros Reservas RD$12,533. Aviso: una nota del correo «BAYOL CELL SRL» guarda contraseñas en texto plano.
+
 ## 7. Errores a no repetir
 - **22-oct:** un `//` al final de una línea con varias sentencias rompió `taller-prefactura.js` y se publicó porque el `push` no iba encadenado con `&&` tras el chequeo de sintaxis. Siempre encadenar y parsear el archivo publicado.
 - **Clasificador de seguridad bloqueó** (no reintentar): una Edge **pública** que usa la clave de Info Plus; que Claude **la llame por su
