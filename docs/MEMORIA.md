@@ -289,6 +289,8 @@ listas y sincronización.
 
 - **Metas de vendedoras ya no suman 100 % (06-dic-2026, dueño: «que todas contribuyan con los gastos», opción A):** cada una tiene su meta; el aviso compara la suma contra el punto de equilibrio de la tienda. Cambiar una no mueve las demás. `conta-equilibrio.js` pe34, sin cambios en la base. Bit. 2026-12-06-1330.
 
+- **Enlaces wa.me → chat interno (07-dic-2026):** en el CRM del taller, tocar un `https://wa.me/<número>` (los avisos de Muse) abre el chat de ese cliente aquí; si está en otra sucursal cambia de línea; si hay varios, menú para elegir; sin chat, abre WhatsApp. `_waAbrirChatInterno` en taller-app.js. Bit. 2026-12-07-2120.
+
 ## 7. Errores a no repetir
 - **22-oct:** un `//` al final de una línea con varias sentencias rompió `taller-prefactura.js` y se publicó porque el `push` no iba encadenado con `&&` tras el chequeo de sintaxis. Siempre encadenar y parsear el archivo publicado.
 - **Clasificador de seguridad bloqueó** (no reintentar): una Edge **pública** que usa la clave de Info Plus; que Claude **la llame por su
