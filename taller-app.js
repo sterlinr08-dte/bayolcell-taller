@@ -34574,15 +34574,21 @@ async function _waAbrirChatInterno(ev, digitos, hiloElegido) {
                 .select('id, linea_id, ultimo_mensaje_at, whatsapp_lineas(nombre)')
                 .in('telefono_e164', [d, '+' + d]).order('ultimo_mensaje_at', { ascending: false, nullsFirst: false }).limit(10);
             if(error) throw error;
-            const lista = data || [];
+            // Solo las líneas que este usuario tiene a la vista (los empleados «solo su sucursal» no ven las demás).
+            const visibles = new Set(_crmEstructura.flatMap(z => (z.lineas || []).map(l => String(l.id))));
+            const lista = (data || []).filter(x => !visibles.size || visibles.has(String(x.linea_id)));
             if(!lista.length) {
-                toast('Ese número no tiene chat en el taller. Se abre WhatsApp.', 'info');
+                toast('No veo un chat con ese número en sus líneas. Se abre WhatsApp.', 'info');
                 window.open('https://wa.me/' + d, '_blank', 'noopener');
                 return;
             }
-            const enEsta = lista.find(x => String(x.linea_id) === String(_crmLineaActualId));
-            if(lista.length > 1 && !enEsta) { _waElegirChatInterno(ev, d, lista); return; }
-            h = enEsta || lista[0];
+            // El mismo cliente puede tener chat en varias sucursales (p. ej. Santiago y Navarrete): se pregunta cuál,
+            // con la línea abierta primero, en vez de adivinar.
+            if(lista.length > 1) {
+                lista.sort((x, y) => (String(y.linea_id) === String(_crmLineaActualId)) - (String(x.linea_id) === String(_crmLineaActualId)));
+                _waElegirChatInterno(ev, d, lista); return;
+            }
+            h = lista[0];
         }
         if(String(h.linea_id) !== String(_crmLineaActualId)) {
             const sx = _crmEstructura.find(z => (z.lineas || []).some(l => String(l.id) === String(h.linea_id)));
@@ -34611,7 +34617,8 @@ function _waElegirChatInterno(ev, d, lista) {
     menu.id = 'waTelMenu'; menu.className = 'wa-acciones-menu wa-tel-menu'; menu.setAttribute('role', 'menu');
     window._waChatsInternos = lista;
     const nombre = (x) => {
-        for(const z of _crmEstructura) { const l = (z.lineas || []).find(y => String(y.id) === String(x.linea_id)); if(l) return z.nombre + ' · ' + l.nombre; }
+        const aqui = String(x.linea_id) === String(_crmLineaActualId) ? ' (esta línea)' : '';
+        for(const z of _crmEstructura) { const l = (z.lineas || []).find(y => String(y.id) === String(x.linea_id)); if(l) return z.nombre + ' · ' + l.nombre + aqui; }
         return (x.whatsapp_lineas && x.whatsapp_lineas.nombre) || 'Otra línea';
     };
     menu.innerHTML = `<div class="wa-tel-num">¿Qué chat abrir?</div>` + lista.map((x, i) =>

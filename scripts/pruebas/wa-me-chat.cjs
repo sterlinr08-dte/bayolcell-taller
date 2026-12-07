@@ -18,8 +18,11 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
       { id: 'hOtra', linea_id: 'l3', telefono_e164: '18090000002', nombre_perfil: 'Cliente Navarrete', ultimo_mensaje_at: t(9) },
       { id: 'hDosA', linea_id: 'l2', telefono_e164: '18090000003', nombre_perfil: 'Dos A', ultimo_mensaje_at: t(3) },
       { id: 'hDosB', linea_id: 'l3', telefono_e164: '18090000003', nombre_perfil: 'Dos B', ultimo_mensaje_at: t(20) },
+      { id: 'hGiA', linea_id: 'l1', telefono_e164: '18090000004', nombre_perfil: 'Gisell Santiago', ultimo_mensaje_at: t(40) },
+      { id: 'hGiB', linea_id: 'l3', telefono_e164: '18090000004', nombre_perfil: 'Gisell Navarrete', ultimo_mensaje_at: t(2) },
+      { id: 'hOculta', linea_id: 'l9', telefono_e164: '18090000005', nombre_perfil: 'Línea no visible', ultimo_mensaje_at: t(2) },
     ];
-    __BD.tablas.whatsapp_mensajes = [{ id: 'm1', hilo_id: 'hAdm', direccion: 'in', cuerpo: 'Caso para tu seguimiento\n👉 Escríbele al cliente aquí: https://wa.me/18090000001\nOtro: https://wa.me/18090000002\nDoble: https://wa.me/18090000003\nSin chat: https://wa.me/18099999999.', creado_en: t(1), tipo_contenido: 'texto' }];
+    __BD.tablas.whatsapp_mensajes = [{ id: 'm1', hilo_id: 'hAdm', direccion: 'in', cuerpo: 'Caso para tu seguimiento\n👉 Escríbele al cliente aquí: https://wa.me/18090000001\nOtro: https://wa.me/18090000002\nDoble: https://wa.me/18090000003\nSin chat: https://wa.me/18099999999.\nGisell: https://wa.me/18090000004\nOculta: https://wa.me/18090000005', creado_en: t(1), tipo_contenido: 'texto' }];
     window.__abiertos = []; window.open = (u) => { __abiertos.push(u); return null; };
     nav('crmLinea'); await w(1200);
     _crmEstructura = [{ id: 'sSti', nombre: 'Santiago', lineas: [{ id: 'l1', nombre: 'Reparación', sucursal_id: 'sSti' }, { id: 'l2', nombre: 'Servicio al Cliente', sucursal_id: 'sSti' }] }, { id: 'sNav', nombre: 'Navarrete', lineas: [{ id: 'l3', nombre: 'Principal', sucursal_id: 'sNav' }] }];
@@ -30,7 +33,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
     const clic = async (tel) => { const a = [...document.querySelectorAll('a.wa-me-int')].find(x => x.dataset.tel === tel); a.click(); await w(200); for (let i = 0; i < 80 && _waAbriendoInterno; i++) await w(100); await w(300); };
     await clic('18090000001'); out.mismo = { hilo: _waHiloId, linea: _crmLineaActualId };
     await abrirHiloWhatsapp('hAdm'); await w(500);
-    window.__log=[]; const _a=abrirHiloWhatsapp; abrirHiloWhatsapp=async(id)=>{__log.push('abrir:'+id+'@'+_crmLineaActualId); return _a(id);}; const _t=toast; toast=(m,k)=>{__log.push('toast:'+m); return _t(m,k);}; await clic('18090000002'); out.otra = { hilo: _waHiloId, linea: _crmLineaActualId, log: __log.slice(), hilos: _waHilos.map(h=>h.id) };
+    await clic('18090000002'); out.otra = { hilo: _waHiloId, linea: _crmLineaActualId };
     seleccionarLineaCRM('l1', 'Santiago', 'Reparación'); await w(1200); await abrirHiloWhatsapp('hAdm'); await w(500);
     await clic('18090000003'); const menu = document.getElementById('waTelMenu');
     out.menu = menu ? [...menu.querySelectorAll('button')].map(b => b.textContent.trim()) : null;
@@ -39,14 +42,22 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
     out.dos = { hilo: _waHiloId, linea: _crmLineaActualId, menuCerrado: !document.getElementById('waTelMenu') };
     seleccionarLineaCRM('l1', 'Santiago', 'Reparación'); await w(1200); await abrirHiloWhatsapp('hAdm'); await w(500);
     await clic('18099999999'); out.sinChat = { abiertos: __abiertos.slice(), hilo: _waHiloId };
+    await clic('18090000004'); const m2 = document.getElementById('waTelMenu'); out.gisell = m2 ? [...m2.querySelectorAll('button')].map(b => b.textContent.trim()) : null;
+    if (m2) { m2.querySelectorAll('button')[1].click(); await w(200); for (let i = 0; i < 80 && _waAbriendoInterno; i++) await w(100); await w(300); }
+    out.gisellAbre = { hilo: _waHiloId, linea: _crmLineaActualId };
+    seleccionarLineaCRM('l1', 'Santiago', 'Reparación'); await w(1200); await abrirHiloWhatsapp('hAdm'); await w(500);
+    await clic('18090000005'); out.oculta = { abiertos: __abiertos.slice(-1), hilo: _waHiloId, linea: _crmLineaActualId };
     return out;
   });
-  ok(r.links === 4 && r.dataTel.join() === '18090000001,18090000002,18090000003,18099999999', `${W}: los 4 enlaces wa.me se marcan para abrir aquí (sin el punto final)`, r);
+  ok(r.links === 6 && r.dataTel.join() === '18090000001,18090000002,18090000003,18099999999,18090000004,18090000005', `${W}: los 6 enlaces wa.me se marcan para abrir aquí (sin el punto final)`, r);
   ok(r.mismo.hilo === 'hMismo' && r.mismo.linea === 'l1', `${W}: número con chat en la misma línea → abre ese chat`, r.mismo);
   ok(r.otra.hilo === 'hOtra' && r.otra.linea === 'l3', `${W}: chat en otra sucursal (Navarrete) → cambia de línea y lo abre`, r.otra);
   ok(r.menu && r.menu.length === 3 && /Santiago · Servicio al Cliente/.test(r.menu[0]) && /Navarrete · Principal/.test(r.menu[1]) && r.menuAlto >= 44, `${W}: mismo número en 2 líneas → menú para elegir (botones ≥ 44 px)`, { m: r.menu, a: r.menuAlto });
   ok(r.dos.hilo === 'hDosB' && r.dos.linea === 'l3' && r.dos.menuCerrado, `${W}: al elegir Navarrete abre ese chat y cierra el menú`, r.dos);
   ok(r.sinChat.abiertos.length === 1 && r.sinChat.abiertos[0] === 'https://wa.me/18099999999' && r.sinChat.hilo === 'hAdm', `${W}: número sin chat → abre WhatsApp como antes`, r.sinChat);
+  ok(r.gisell && r.gisell.length === 3 && /Santiago · Reparación \(esta línea\)/.test(r.gisell[0]) && /Navarrete · Principal/.test(r.gisell[1]), `${W}: chat en esta línea y en otra sucursal → pregunta, con «esta línea» primero`, r.gisell);
+  ok(r.gisellAbre.hilo === 'hGiB' && r.gisellAbre.linea === 'l3', `${W}: al elegir Navarrete abre el chat de Navarrete`, r.gisellAbre);
+  ok(r.oculta.abiertos[0] === 'https://wa.me/18090000005' && r.oculta.hilo === 'hAdm' && r.oculta.linea === 'l1', `${W}: chat solo en una línea que el usuario no ve → abre WhatsApp, no cambia de línea`, r.oculta);
   ok(!errs.length, `${W}: sin errores de JS`, errs);
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/wa-me-${W}.png` });
   await ctx.close(); }

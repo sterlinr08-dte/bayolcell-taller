@@ -17,3 +17,9 @@ Foto del chat «Administracion» con los «Caso para tu seguimiento» de Muse (t
 ## Pruebas
 - Nueva `scripts/pruebas/wa-me-chat.cjs` (390 y 1280 px): **Todo bien** — 4 enlaces marcados, misma línea, otra sucursal, menú para elegir, sin chat → WhatsApp, sin errores de JS.
 - `crm-editar-mensaje`, `crm-ortografia`, `solicitudes-crm`: pasan igual que en main.
+
+## Ajuste tras revisión (misma entrega)
+- El chat «Administracion» de Muse está en 5 líneas, y un cliente puede tener chat en varias sucursales (Gisell: Santiago · Reparación y Navarrete · Principal). Ahora, si el número tiene **más de un chat, siempre pregunta**, con «(esta línea)» primero; ya no abre en silencio el de la línea actual.
+- Solo cuenta las líneas que el usuario tiene a la vista (`_crmEstructura`); los empleados con «solo su sucursal» (política de `whatsapp_hilos`) reciben «No veo un chat con ese número en sus líneas. Se abre WhatsApp.»
+- Prueba con 3 casos más: **Todo bien** en 390 y 1280 px.
+- Quedan igual: teléfonos sueltos (menú de siempre; «Escribir por WhatsApp» abre WhatsApp), enlaces `wa.me` con `?text=` y el CRM con el modo rápido apagado.
