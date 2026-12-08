@@ -15681,6 +15681,29 @@ async function _infoplusAjustePieza(codarticulo, cantidad, precio, entrada, come
         return { ok: false, error: getFriendlyError(e) };
     }
 }
+// 08-dic-2026 · Cambia el artículo al que pertenece cada IMEI en Info Plus (POST /api/serie, método nuevo de Dagoberto).
+// Info Plus no deja entrar un IMEI en un artículo distinto del que tiene registrado: se cambia primero y después se hace la entrada.
+async function _infoplusCambiarArticuloSerie(imeis, codarticulo) {
+    const cod = parseInt(String(codarticulo == null ? '' : codarticulo).replace(/[^0-9]/g, ''), 10);
+    const lista = (imeis || []).map(x => String(x).replace(/\D/g, '')).filter(Boolean);
+    if(!cod || !lista.length) return { ok: false, error: 'Sin IMEI o artículo' };
+    try {
+        const { data, error } = await supabaseClient.functions.invoke('infoplus-serie-articulo', { body: { seriales: lista.map(n => ({ numero: n, codarticulo: cod })) } });
+        if(error) throw error;
+        if(data && data.ok) return { ok: true };
+        return { ok: false, error: (data && (data.error || data.respuesta?.message || (typeof data.respuesta === 'string' ? data.respuesta : JSON.stringify(data.respuesta)))) || 'Info Plus no cambió el artículo' };
+    } catch(e) { logError('Info Plus cambiar artículo de serie', e); return { ok: false, error: getFriendlyError(e) }; }
+}
+// Artículo con el que cada IMEI está registrado en Info Plus según la copia de las compras (infoplus_seriales). { imei: 'codigo' }
+async function _ipArticuloDeImeis(imeis) {
+    const out = {}; const lista = [...new Set((imeis || []).map(x => String(x).replace(/\D/g, '')).filter(Boolean))];
+    for(let i = 0; i < lista.length; i += 150) {
+        const { data, error } = await supabaseClient.from('infoplus_seriales').select('imei, codproducto').in('imei', lista.slice(i, i + 150));
+        if(error) throw error;
+        (data || []).forEach(r => { if(r.codproducto != null) out[String(r.imei)] = String(r.codproducto); });
+    }
+    return out;
+}
 // Refresca EN VIVO la existencia de un artículo en el caché (para que el taller quede sincronizado con Info Plus al instante).
 async function _refrescarExistenciaLive(codarticulo) {
     try {
@@ -16029,7 +16052,15 @@ async function _ajrEjecutarPasos() {
     if(!await confirmar(msg, { ok: 'Ajustar' })) return;
     _ajr.enviando = true; _ajrRender();
     const com = (_ajr.nota || '').trim() || 'Ajuste rápido';
+    let regArt = {};
+    try { regArt = await _ipArticuloDeImeis(items.filter(x => x.imeis && x.tipo === 'entrada').flatMap(x => x.imeis)); } catch(e) { logError('Ajuste: artículo de los IMEI', e); }
     for(const tipo of ['salida', 'entrada']) for(const it of items.filter(x => x.tipo === tipo)) {   // primero las salidas
+        // 08-dic-2026: si un IMEI que entra está registrado con otro artículo, primero se le cambia el artículo en Info Plus.
+        const otros = tipo === 'entrada' && it.imeis ? it.imeis.filter(n => regArt[n] && regArt[n] !== String(it.art.codigo)) : [];
+        if(otros.length) {
+            const c = await _infoplusCambiarArticuloSerie(otros, it.art.codigo);
+            if(!c.ok) { it.ok = false; it.error = 'No se pudo cambiar el artículo del IMEI en Info Plus: ' + (c.error || 'error'); continue; }
+        }
         const r = await _infoplusAjustePieza(it.art.codigo, it.cantidad, it.art.costo, tipo === 'entrada', com, alm, it.imeis);
         it.ok = !!(r && r.ok); it.error = it.ok ? '' : ((r && r.error) || 'Error');
     }
@@ -16061,7 +16092,8 @@ async function _ajrEjecutarPasos() {
 // Formato de Info Plus confirmado por Dagoberto: seriales [{numero, codarticulo}]. Solo administrador.
 // Orden de los dos pasos, para no perder el teléfono si el segundo falla:
 //   · si cambia el IMEI → primero ENTRA el correcto y después SALE el equivocado (nunca queda en cero);
-//   · si solo cambia el artículo → primero SALE (Info Plus no acepta el mismo IMEI dos veces) y después ENTRA.
+//   · si solo cambia el artículo → primero SALE (Info Plus no acepta el mismo IMEI dos veces), se le cambia el artículo al
+//     IMEI con POST /api/serie (08-dic-2026) y después ENTRA en el artículo nuevo.
 // Antes y después se revisa en Info Plus dónde está cada IMEI. Si el segundo paso falla, queda un botón para reintentarlo.
 let _cim = null;
 function abrirCorregirImei() {
@@ -16137,6 +16169,14 @@ async function _cimPaso(tipo, art, imei, com, reintentar) {
     const entrada = tipo === 'entrada';
     const paso = { txt: `${entrada ? 'Entrada' : 'Salida'} del IMEI ${imei} en ${_nombreAlmacen(_cim.alm)} · ${_cimNombreArt(art)}`, ok: null, tipo, art, imei, com };
     _cim.pasos.push(paso); _cimPintar();
+    // 08-dic-2026: mismo IMEI y otro artículo (la entrada que va después de la salida): primero se le cambia el artículo al
+    // IMEI en Info Plus (POST /api/serie); sin eso Info Plus rechaza la entrada y el teléfono queda fuera del inventario.
+    let cambiarArt = entrada && reintentar && String(art.codigo) !== String(_cim.artViejo.codigo);
+    if(entrada && !cambiarArt) { try { const reg = await _ipArticuloDeImeis([imei]); cambiarArt = !!(reg[imei] && reg[imei] !== String(art.codigo)); } catch(e) {} }
+    if(cambiarArt) {
+        const c = await _infoplusCambiarArticuloSerie([imei], art.codigo);
+        if(!c.ok) { paso.ok = false; paso.txt += ' — no se pudo cambiar el artículo del IMEI en Info Plus: ' + (c.error || 'error') + '. El IMEI no está en el inventario: toque «Reintentar».'; paso.reintentar = reintentar; _cimPintar(); return false; }
+    }
     const r = await _infoplusAjustePieza(art.codigo, 1, Number(_cim.artViejo.costo) || 0, entrada, com, _cim.alm, [imei]);
     if(!r.ok) { paso.ok = false; paso.txt += ' — Info Plus no lo hizo: ' + (r.error || 'error'); paso.reintentar = reintentar; _cimPintar(); return false; }
     const q = await _ipDondeEstanImei([imei], [String(_cim.alm)]);
