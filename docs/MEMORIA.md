@@ -302,6 +302,8 @@ listas y sincronización.
 
 - **Excel de gastos fijos (07-dic-2026):** `BayolCell-gastos-fijos-diciembre-2026.xlsx` (hojas Gastos fijos, Diciembre, Regalía, Pagos del correo, Supuestos; fórmulas vivas). Fuente: Punto de equilibrio oct/nov + 62 pagos del Gmail (Banreservas reenviados desde Hotmail, solo 11-nov a 6-dic; suscripciones desde ago). Mes ≈ RD$1.32 M (fijos 1.16 M) **incluida la cuota de préstamos RD$395,825 de octubre que no se anotó en noviembre** (corrige la proyección anterior de 1.27 M). Diciembre con regalía ≈ RD$1.66 M; con CxP vencidas ≈ RD$2.05 M. Por confirmar: préstamos, Jaime Lantigua RD$28,000 «pago de noviembre», Seguros Reservas RD$12,533. Aviso: una nota del correo «BAYOL CELL SRL» guarda contraseñas en texto plano.
 
+- **Corregir IMEI espera a Info Plus (08-dic-2026):** Info Plus no acepta un IMEI que ya existe; al cambiar de artículo con el mismo IMEI hay que dar salida, esperar a que se actualice y luego la entrada. `_cimEsperarFuera` + 3 intentos de entrada. Caso real: 354692270779412 quedó fuera del inventario (salida hecha, entrada rechazada). Bit. 2026-12-08-1300.
+
 ## 7. Errores a no repetir
 - **22-oct:** un `//` al final de una línea con varias sentencias rompió `taller-prefactura.js` y se publicó porque el `push` no iba encadenado con `&&` tras el chequeo de sintaxis. Siempre encadenar y parsear el archivo publicado.
 - **Clasificador de seguridad bloqueó** (no reintentar): una Edge **pública** que usa la clave de Info Plus; que Claude **la llame por su

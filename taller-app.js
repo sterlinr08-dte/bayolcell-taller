@@ -16137,8 +16137,19 @@ async function _cimPaso(tipo, art, imei, com, reintentar) {
     const entrada = tipo === 'entrada';
     const paso = { txt: `${entrada ? 'Entrada' : 'Salida'} del IMEI ${imei} en ${_nombreAlmacen(_cim.alm)} · ${_cimNombreArt(art)}`, ok: null, tipo, art, imei, com };
     _cim.pasos.push(paso); _cimPintar();
-    const r = await _infoplusAjustePieza(art.codigo, 1, Number(_cim.artViejo.costo) || 0, entrada, com, _cim.alm, [imei]);
-    if(!r.ok) { paso.ok = false; paso.txt += ' — Info Plus no lo hizo: ' + (r.error || 'error'); paso.reintentar = reintentar; _cimPintar(); return false; }
+    let r = await _infoplusAjustePieza(art.codigo, 1, Number(_cim.artViejo.costo) || 0, entrada, com, _cim.alm, [imei]);
+    // 08-dic-2026 (dueño): «Info Plus no repite IMEI que ya estén en el sistema: primero es dar salida y actualizar para que
+    // luego entre el mismo IMEI». Si la entrada falla justo después de la salida, se espera y se intenta 2 veces más.
+    for(let intento = 2; !r.ok && entrada && intento <= 3; intento++) {
+        paso.txt = paso.txt.replace(/ — intento \d$/, '') + ' — intento ' + intento; _cimPintar();
+        await new Promise(res => setTimeout(res, 6000));
+        r = await _infoplusAjustePieza(art.codigo, 1, Number(_cim.artViejo.costo) || 0, entrada, com, _cim.alm, [imei]);
+    }
+    paso.txt = paso.txt.replace(/ — intento \d$/, '');
+    if(!r.ok) {
+        paso.ok = false; paso.txt += ' — Info Plus no lo hizo: ' + (r.error || 'error') + (entrada ? '. El IMEI no está en el inventario: toque «Reintentar» en un momento.' : '');
+        paso.reintentar = reintentar; _cimPintar(); return false;
+    }
     const q = await _ipDondeEstanImei([imei], [String(_cim.alm)]);
     const bien = q.ok && (entrada ? q.donde[imei] === String(_cim.alm) : !q.donde[imei]);
     paso.ok = bien || !q.ok;
@@ -16170,14 +16181,29 @@ async function _cimEjecutar(btn) {
         if(cambiaImei) { // primero entra el correcto, después sale el equivocado
             ok = await _cimPaso('entrada', artN, nuevo, com, false);
             if(ok) ok = await _cimPaso('salida', artV, viejo, com, true);
-        } else {          // mismo IMEI, otro artículo: primero sale, después entra
+        } else {          // mismo IMEI, otro artículo: primero sale, se espera a que Info Plus lo suelte, después entra
             ok = await _cimPaso('salida', artV, viejo, com, false);
+            if(ok) { await _refrescarExistenciaLive(artV.codigo); await _cimEsperarFuera(viejo); }
             if(ok) ok = await _cimPaso('entrada', artN, nuevo, com, true);
         }
         await Promise.all([_refrescarExistenciaLive(artV.codigo), cambiaArt ? _refrescarExistenciaLive(artN.codigo) : null]);
         if(ok) { toast('✅ Corregido'); await _cimActualizarTaller(viejo, nuevo, artN, com); }
         else toastError('Quedó a medias. Revise los pasos.');
     } finally { if(btn) btn.disabled = false; _cimPintar(); }
+}
+// Espera (hasta ~25 s) a que el IMEI ya no aparezca en ningún almacén de Info Plus antes de volver a entrarlo.
+async function _cimEsperarFuera(imei) {
+    const paso = { txt: `Esperando que Info Plus actualice la salida de ${imei}`, ok: null };
+    _cim.pasos.push(paso); _cimPintar();
+    let fuera = false;
+    for(let i = 0; i < 6 && !fuera; i++) {
+        await new Promise(res => setTimeout(res, i ? 4000 : 2000));
+        const q = await _ipDondeEstanImei([imei]);
+        fuera = q.ok && !q.donde[imei];
+    }
+    if(fuera) await new Promise(res => setTimeout(res, 2000));
+    paso.ok = true; paso.txt += fuera ? ' — listo' : ' — sigue apareciendo; se intenta igual';
+    _cimPintar(); return fuera;
 }
 async function _cimReintentar(btn) {
     if(btn && btn.disabled) return;
