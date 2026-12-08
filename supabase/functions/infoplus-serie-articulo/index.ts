@@ -5,7 +5,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 // Mismos permisos que infoplus-ajuste-crear (admin, «estado_despachar» o «piezas_aprobar_extra»). La clave nunca sale de aquí.
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const SB_URL = Deno.env.get("SUPABASE_URL");
-const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") || "";
+const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZraHdkdmp0b3dyaGtocWF2bnZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkzMzIwMzUsImV4cCI6MjA5NDkwODAzNX0.t1Vb8peJbT_9F7S3UajxvqklVl3fLm8nytZT02UIzPI";
 async function _rpc(req: Request, fn: string, params: Record<string, unknown> = {}) {
   const auth = req.headers.get("Authorization") || "";
   if (!auth) return false;
@@ -42,6 +42,8 @@ Deno.serve(async (req: Request) => {
     const txt = await r.text();
     let data: any = null; try { data = JSON.parse(txt); } catch (_e) {}
     const ok = r.ok && !(data && typeof data === "object" && data.status && data.status !== 200);
+    // Se anota lo que responde Info Plus (sin la dirección ni la clave) para poder leer el primer uso real.
+    console.log("serie", JSON.stringify({ http: r.status, ok, n: seriales.length, art: seriales[0].codarticulo, resp: txt.slice(0, 300) }));
     return json({ ok, status: r.status, respuesta: data !== null ? data : txt.slice(0, 500) });
   } catch (e) { return json({ ok: false, error: String(e).slice(0, 200) }); }
 });

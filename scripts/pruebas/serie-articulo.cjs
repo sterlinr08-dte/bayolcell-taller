@@ -10,8 +10,8 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
  const correr = (modo) => p.evaluate(async (modo) => {
    const IMEI = '354692270779412', OTRO = '356000000000017';
    const ip = window.__ip = { inv: {}, reg: { [IMEI]: '2199', [OTRO]: '2610' }, llamadas: [] };
-   if (modo === 'corregir' || modo === 'serieFalla') ip.inv[IMEI] = { alm: '6', art: '2199' };
-   __BD.tablas.infoplus_seriales = [{ imei: IMEI, codproducto: '2199' }, { imei: OTRO, codproducto: '2610' }];
+   if (['corregir', 'serieFalla', 'rechazaTodo'].includes(modo)) ip.inv[IMEI] = { alm: '6', art: '2199' };
+   __BD.tablas.infoplus_seriales = [{ imei: IMEI, codproducto: modo === 'copiaVieja' ? '2610' : '2199' }, { imei: OTRO, codproducto: '2610' }];
    window.confirmar = async () => true; window._ajrRender = () => {}; window._ajrCargarImeis = async () => {};
    const nombres = { '2199': 'CELULAR IPHONE 12 PRO MAX', '2610': 'CELULAR IPHONE 12 PRO MAX 128GB' };
    window._findInfoplusArt = (c) => ({ codigo: String(c), descripcion: nombres[String(c)] || 'X', costo: 12000 });
@@ -27,14 +27,14 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
      if (fn === 'infoplus-ajuste-crear') {
        const s = bd.seriales[0], entrada = bd.codminventario === 1, art = String(s.codarticulo); ip.llamadas.push((entrada ? 'E' : 'S') + art);
        if (!entrada) { delete ip.inv[s.numero]; return { data: { ok: true, respuesta: 'AJ' }, error: null }; }
-       if (ip.inv[s.numero] || (ip.reg[s.numero] && ip.reg[s.numero] !== art)) return { data: { ok: false, status: 200, respuesta: { status: 500, message: 'error' } }, error: null };
+       if (modo === 'rechazaTodo' || ip.inv[s.numero] || (ip.reg[s.numero] && ip.reg[s.numero] !== art)) return { data: { ok: false, status: 200, respuesta: { status: 500, message: 'error' } }, error: null };
        ip.inv[s.numero] = { alm: String(bd.codlocalidad), art }; ip.reg[s.numero] = art; return { data: { ok: true, respuesta: 'AJ' }, error: null };
      }
      if (fn === 'infoplus-existencia-art') return { data: { ok: false }, error: null };
      return window.__inv0(fn, o);
    };
-   if (modo === 'corregir' || modo === 'serieFalla') {
-     _cim = { alm: '6', imeiViejo: IMEI, imeiNuevo: IMEI, artViejo: _findInfoplusArt(2199), artNuevo: _findInfoplusArt(2610), nota: 'Cambio de artículo', pasos: [], revisado: true };
+   if (['corregir', 'serieFalla', 'rechazaTodo'].includes(modo)) {
+     _cim = { alm: '6', imeiViejo: IMEI, imeiNuevo: modo === 'rechazaTodo' ? '359999999999991' : IMEI, artViejo: _findInfoplusArt(2199), artNuevo: modo === 'rechazaTodo' ? null : _findInfoplusArt(2610), nota: 'Cambio de artículo', pasos: [], revisado: true };
      try { _cimPintar(); } catch (e) {}
      await _cimEjecutar(null);
      return { pasos: _cim.pasos.map(x => [x.ok, x.txt]), inv: ip.inv[IMEI] || null, reg: ip.reg[IMEI], llamadas: ip.llamadas };
@@ -50,11 +50,16 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
  ok(r.pasos.every(x => x[0] === true), 'todos los pasos en verde', r.pasos);
  r = await correr('serieFalla');
  const u = r.pasos[r.pasos.length - 1];
- ok(!r.llamadas.includes('E2610') && u[0] === false && /no se pudo cambiar el artículo/.test(u[1]) && /Reintentar/.test(u[1]), 'si falla el cambio de artículo no intenta la entrada y avisa «Reintentar»', { ll: r.llamadas, u });
+ ok(!r.inv && u[0] === false && /cambio de artículo: serie no encontrada/.test(u[1]) && /toque «Reintentar»/.test(u[1]), 'si falla el cambio de artículo: la entrada falla y el aviso dice por qué y «Reintentar»', { ll: r.llamadas, u });
  r = await correr('ajuste');
  ok(r.inv && r.inv.art === '2610' && r.estado === 'ok' && r.llamadas.join() === 'SERIE412>2610,E2610', 'Ajuste de inventario: IMEI fuera del inventario y registrado como 2199 → cambia artículo y entra en 2610 (el caso del iPhone)', r);
  r = await correr('ajusteMismo');
  ok(r.inv && r.inv.art === '2610' && r.llamadas.join() === 'E2610', 'Ajuste: IMEI ya registrado con el mismo artículo → no llama al cambio de artículo', r);
+ r = await correr('copiaVieja');
+ ok(r.inv && r.inv.art === '2610' && r.llamadas.join() === 'E2610,SERIE412>2610,E2610', 'copia de compras vieja (dice 2610, Info Plus tiene 2199): entrada rechazada → cambia artículo → entra', r);
+ r = await correr('rechazaTodo');
+ const u3 = r.pasos[r.pasos.length - 1];
+ ok(u3[0] === false && !/Reintentar/.test(u3[1]) && r.inv && r.inv.art === '2199', 'cambio de IMEI (entrada primero) rechazado: sin aviso de «Reintentar» y el IMEI viejo sigue en su lugar', { u3, inv: r.inv });
  ok(!errs.length, 'sin errores de JS', errs);
  await b.close(); console.log(fallos ? `\n${fallos} FAIL` : '\nTodo bien'); process.exit(fallos ? 1 : 0);
 })();

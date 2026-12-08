@@ -16056,12 +16056,22 @@ async function _ajrEjecutarPasos() {
     try { regArt = await _ipArticuloDeImeis(items.filter(x => x.imeis && x.tipo === 'entrada').flatMap(x => x.imeis)); } catch(e) { logError('Ajuste: artículo de los IMEI', e); }
     for(const tipo of ['salida', 'entrada']) for(const it of items.filter(x => x.tipo === tipo)) {   // primero las salidas
         // 08-dic-2026: si un IMEI que entra está registrado con otro artículo, primero se le cambia el artículo en Info Plus.
+        // La copia de compras es solo una pista (no se entera de cambios de artículo): si la entrada se rechaza y a esos IMEI
+        // no se les mandó el cambio, se manda y se intenta una vez más.
         const otros = tipo === 'entrada' && it.imeis ? it.imeis.filter(n => regArt[n] && regArt[n] !== String(it.art.codigo)) : [];
-        if(otros.length) {
-            const c = await _infoplusCambiarArticuloSerie(otros, it.art.codigo);
-            if(!c.ok) { it.ok = false; it.error = 'No se pudo cambiar el artículo del IMEI en Info Plus: ' + (c.error || 'error'); continue; }
+        let cambioErr = '';
+        if(otros.length) { const c = await _infoplusCambiarArticuloSerie(otros, it.art.codigo); if(!c.ok) cambioErr = c.error || 'error'; }
+        let r = await _infoplusAjustePieza(it.art.codigo, it.cantidad, it.art.costo, tipo === 'entrada', com, alm, it.imeis);
+        const resto = tipo === 'entrada' && it.imeis ? it.imeis.filter(n => !otros.includes(n)) : [];
+        if(!(r && r.ok) && resto.length) {
+            const q = await _ipDondeEstanImei(it.imeis, [alm]);
+            if(q.ok && !it.imeis.some(n => q.donde[n])) {
+                const c = await _infoplusCambiarArticuloSerie(resto, it.art.codigo);
+                if(c.ok) r = await _infoplusAjustePieza(it.art.codigo, it.cantidad, it.art.costo, true, com, alm, it.imeis);
+                else cambioErr = c.error || 'error';
+            }
         }
-        const r = await _infoplusAjustePieza(it.art.codigo, it.cantidad, it.art.costo, tipo === 'entrada', com, alm, it.imeis);
+        if(!(r && r.ok) && cambioErr) r = { ok: false, error: ((r && r.error) || 'error') + ' · cambio de artículo: ' + cambioErr };
         it.ok = !!(r && r.ok); it.error = it.ok ? '' : ((r && r.error) || 'Error');
     }
     await Promise.all([...new Set(items.map(it => it.art.codigo))].map(c => _refrescarExistenciaLive(c)));
@@ -16173,11 +16183,19 @@ async function _cimPaso(tipo, art, imei, com, reintentar) {
     // IMEI en Info Plus (POST /api/serie); sin eso Info Plus rechaza la entrada y el teléfono queda fuera del inventario.
     let cambiarArt = entrada && reintentar && String(art.codigo) !== String(_cim.artViejo.codigo);
     if(entrada && !cambiarArt) { try { const reg = await _ipArticuloDeImeis([imei]); cambiarArt = !!(reg[imei] && reg[imei] !== String(art.codigo)); } catch(e) {} }
-    if(cambiarArt) {
-        const c = await _infoplusCambiarArticuloSerie([imei], art.codigo);
-        if(!c.ok) { paso.ok = false; paso.txt += ' — no se pudo cambiar el artículo del IMEI en Info Plus: ' + (c.error || 'error') + '. El IMEI no está en el inventario: toque «Reintentar».'; paso.reintentar = reintentar; _cimPintar(); return false; }
+    let cambioErr = '';
+    if(cambiarArt) { const c = await _infoplusCambiarArticuloSerie([imei], art.codigo); if(!c.ok) cambioErr = c.error || 'error'; }
+    let r = await _infoplusAjustePieza(art.codigo, 1, Number(_cim.artViejo.costo) || 0, entrada, com, _cim.alm, [imei]);
+    if(!r.ok && entrada && !cambiarArt) {   // rechazada sin haber mandado el cambio: se manda y se intenta una vez más
+        const q = await _ipDondeEstanImei([imei], [String(_cim.alm)]);
+        if(q.ok && !q.donde[imei]) {
+            const c = await _infoplusCambiarArticuloSerie([imei], art.codigo);
+            if(c.ok) r = await _infoplusAjustePieza(art.codigo, 1, Number(_cim.artViejo.costo) || 0, entrada, com, _cim.alm, [imei]);
+            else cambioErr = c.error || 'error';
+        }
     }
-    const r = await _infoplusAjustePieza(art.codigo, 1, Number(_cim.artViejo.costo) || 0, entrada, com, _cim.alm, [imei]);
+    if(!r.ok && cambioErr) r = { ok: false, error: (r.error || 'error') + ' · cambio de artículo: ' + cambioErr };
+    if(!r.ok && entrada && reintentar) r = { ok: false, error: (r.error || 'error') + '. El IMEI no está en el inventario: toque «Reintentar»' };
     if(!r.ok) { paso.ok = false; paso.txt += ' — Info Plus no lo hizo: ' + (r.error || 'error'); paso.reintentar = reintentar; _cimPintar(); return false; }
     const q = await _ipDondeEstanImei([imei], [String(_cim.alm)]);
     const bien = q.ok && (entrada ? q.donde[imei] === String(_cim.alm) : !q.donde[imei]);
