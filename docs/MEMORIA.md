@@ -305,6 +305,7 @@ listas y sincronización.
 - **Cambiar artículo de un IMEI (08-dic-2026):** Edge `infoplus-serie-articulo` (POST `/api/serie` de Dagoberto). Corregir IMEI y Ajuste de inventario cambian el artículo del IMEI antes de la entrada cuando está registrado con otro. Info Plus rechaza la entrada si no; esperar no sirve (PR #447 no se publica). Bit. 2026-12-08-1600.
 
 ## 7. Errores a no repetir
+- **PENDIENTE facturación — método nuevo de Dagoberto (08-dic-2026):** `POST /api/serie` con `{seriales:[{numero, codarticulo}]}` cambia el artículo de un IMEI. Lo mandó para lo de crear facturas desde el sistema. No construir hasta que el dueño lo pida. Probablemente también resuelve «Corregir IMEI» con mismo IMEI y otro artículo (IMEI 354692270779412 sigue fuera del inventario desde el 08-dic; PR #447 no se publica). Bit. 2026-12-08-1530.
 - **22-oct:** un `//` al final de una línea con varias sentencias rompió `taller-prefactura.js` y se publicó porque el `push` no iba encadenado con `&&` tras el chequeo de sintaxis. Siempre encadenar y parsear el archivo publicado.
 - **Clasificador de seguridad bloqueó** (no reintentar): una Edge **pública** que usa la clave de Info Plus; que Claude **la llame por su
   cuenta**; una **llamada automática silenciosa** con la sesión del admin. Lo correcto: función autenticada usada por la pantalla real.
