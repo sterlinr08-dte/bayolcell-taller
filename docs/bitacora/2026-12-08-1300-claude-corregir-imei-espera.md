@@ -17,3 +17,12 @@ Dueño: «Info Plus no repite IMEI que ya estén en el sistema; primero es dar s
 
 ## Pruebas
 - Nueva `scripts/pruebas/corregir-imei-espera.cjs` (imita a Info Plus): **Todo bien** con el cambio; con la versión publicada falla 4 de 7.
+
+## Corrección y ajuste tras revisión (misma entrega)
+- Horas exactas: POST de salida 16:39:00.8 y de entrada 16:39:03.1 UTC (16:38:59 fue el OPTIONS).
+- Estado real a la hora de esta nota: **no hubo reintento**; el IMEI 354692270779412 sigue fuera del inventario (solo hay la salida en `imei_movimientos`). **No está comprobado** que esperar resuelva el rechazo de Info Plus.
+- Ajustes al código:
+  - Los reintentos y el aviso «toque Reintentar» solo aplican a la entrada que va DESPUÉS de una salida (mismo IMEI, otro artículo). Al cambiar de IMEI (entrada primero) hay 1 solo intento y sin espera.
+  - Antes de cada reintento se revisa si el IMEI ya entró al almacén (si Info Plus dijo «error» pero sí lo guardó, se marca hecho).
+  - Esperas de 8 y 15 s (no probadas con Info Plus real). El aviso final solo dice «no está en ningún almacén» si se comprobó.
+- Prueba: 9/9 (dos casos nuevos: «dijo error pero entró» y «cambio de IMEI que falla»).

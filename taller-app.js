@@ -16139,15 +16139,22 @@ async function _cimPaso(tipo, art, imei, com, reintentar) {
     _cim.pasos.push(paso); _cimPintar();
     let r = await _infoplusAjustePieza(art.codigo, 1, Number(_cim.artViejo.costo) || 0, entrada, com, _cim.alm, [imei]);
     // 08-dic-2026 (dueño): «Info Plus no repite IMEI que ya estén en el sistema: primero es dar salida y actualizar para que
-    // luego entre el mismo IMEI». Si la entrada falla justo después de la salida, se espera y se intenta 2 veces más.
-    for(let intento = 2; !r.ok && entrada && intento <= 3; intento++) {
-        paso.txt = paso.txt.replace(/ — intento \d$/, '') + ' — intento ' + intento; _cimPintar();
-        await new Promise(res => setTimeout(res, 6000));
+    // luego entre el mismo IMEI». Solo la entrada que va DESPUÉS de una salida (mismo IMEI, otro artículo; reintentar=true)
+    // se repite: antes de cada intento se revisa si el IMEI ya entró. Los tiempos (8 y 15 s) no se han probado con Info Plus.
+    const yaEntro = async () => { const q = await _ipDondeEstanImei([imei], [String(_cim.alm)]); return q.ok && q.donde[imei] === String(_cim.alm); };
+    const esperas = entrada && reintentar ? [8000, 15000] : [];
+    for(let k = 0; !r.ok && k < esperas.length; k++) {
+        if(await yaEntro()) { r = { ok: true }; break; }
+        paso.txt = paso.txt.replace(/ — intento \d$/, '') + ' — intento ' + (k + 2); _cimPintar();
+        await new Promise(res => setTimeout(res, esperas[k]));
+        if(await yaEntro()) { r = { ok: true }; break; }
         r = await _infoplusAjustePieza(art.codigo, 1, Number(_cim.artViejo.costo) || 0, entrada, com, _cim.alm, [imei]);
     }
     paso.txt = paso.txt.replace(/ — intento \d$/, '');
     if(!r.ok) {
-        paso.ok = false; paso.txt += ' — Info Plus no lo hizo: ' + (r.error || 'error') + (entrada ? '. El IMEI no está en el inventario: toque «Reintentar» en un momento.' : '');
+        let fuera = false;
+        if(entrada && reintentar) { const q = await _ipDondeEstanImei([imei]); fuera = q.ok && !q.donde[imei]; }
+        paso.ok = false; paso.txt += ' — Info Plus no lo hizo: ' + (r.error || 'error') + (fuera ? '. El IMEI no está en ningún almacén: toque «Reintentar» en un momento (no recargue la página).' : '');
         paso.reintentar = reintentar; _cimPintar(); return false;
     }
     const q = await _ipDondeEstanImei([imei], [String(_cim.alm)]);
