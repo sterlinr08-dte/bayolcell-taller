@@ -306,6 +306,10 @@ listas y sincronización.
 
 ## 7. Errores a no repetir
 - **PENDIENTE facturación — método nuevo de Dagoberto (08-dic-2026):** `POST /api/serie` con `{seriales:[{numero, codarticulo}]}` cambia el artículo de un IMEI. Lo mandó para lo de crear facturas desde el sistema. (Corregido 08-dic: el dueño pidió construirlo para cambiar artículos; ver «Cambiar artículo de un IMEI».) Probablemente también resuelve «Corregir IMEI» con mismo IMEI y otro artículo (IMEI 354692270779412 sigue fuera del inventario desde el 08-dic; PR #447 no se publica). Bit. 2026-12-08-1530.
+- **Reel «Open Higgsfield» (08-dic-2026, @somostriptico):** 37 skills gratis para Claude Code que hacen video con modelos abiertos (repo `mojomast/open-higgsfield-skills`, 130 estrellas). Necesita ComfyUI con GPU propia o Google Colab; la mayoría de flujos no se probaron completos y algunos modelos tienen licencia no comercial. No se instaló: para anuncios ya están HyperFrames, Buzzy y Higgsfield conectados.
+
+## 7. Errores a no repetir
+- **PENDIENTE (dueño, 08-dic-2026: «para más adelante»): revisar márgenes de precios.** Comparar costo y precio de venta de Info Plus (solo lectura) y decir qué productos dejan menos margen real del que se cree (margen = ganancia ÷ precio de venta, no ÷ costo; precio para un margen M = costo ÷ (1 − M)). Referencia: video de «Don Speed Explica» (facebook.com/share/v/1E5uwPgWaL). No empezar hasta que el dueño lo pida.
 - **22-oct:** un `//` al final de una línea con varias sentencias rompió `taller-prefactura.js` y se publicó porque el `push` no iba encadenado con `&&` tras el chequeo de sintaxis. Siempre encadenar y parsear el archivo publicado.
 - **Clasificador de seguridad bloqueó** (no reintentar): una Edge **pública** que usa la clave de Info Plus; que Claude **la llame por su
   cuenta**; una **llamada automática silenciosa** con la sesión del admin. Lo correcto: función autenticada usada por la pantalla real.
