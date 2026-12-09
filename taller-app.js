@@ -5817,7 +5817,7 @@ async function renderEstadisticas(btn){
             </div>`;
         }
 
-        cont.innerHTML = `${vtHtml}` + `${canHtml}` + `${cliHtml}` + `${rentHtml}` + `${repHtml}` + `${dormHtml}` + `${tcHtml}` + `
+        cont.innerHTML = `${vtHtml}` + `${canHtml}` + `${cliHtml}` + `${rentHtml}` + `${repHtml}` + `<div id="bcCompraPresupuesto"></div>` + `${dormHtml}` + `<div id="bcLiquidarParado"></div>` + `${tcHtml}` + `
         <!-- VENTAS INTERNAS (TALLER) -->
         <div class="card" style="margin-bottom:15px;">
             <h3 style="margin:0 0 12px;"><i class="ti ti-tool" style="color:#0891b2;"></i> Ventas internas del taller (reacondicionados + servicio)</h3>
@@ -5853,6 +5853,8 @@ async function renderEstadisticas(btn){
             <h3 style="margin:0 0 6px;"><i class="ti ti-shopping-cart" style="color:#7c3aed;"></i> Compras a proveedores (Info Plus)</h3>
             <p style="color:#6b21a8; font-size:13px; margin:0;">📡 Las compras a proveedores se <b>activarán</b> cuando Info Plus habilite ese endpoint. Las <b>ventas</b> ya están conectadas y en vivo arriba. ✅</p>
         </div>`;
+        // 09-dic-2026: «Compra con presupuesto» y «Liquidar lo parado» (bc-compra-liquidar.js, solo el dueño).
+        try { if(window.BcCompraLiquidar) window.BcCompraLiquidar.pintar(); } catch(_e) {}
     } catch(e){
         logError('Estadísticas', e);
         cont.innerHTML = '<div class="card"><p style="color:#dc2626;">⚠️ No se pudieron cargar las estadísticas: '+escapeHtml(getFriendlyError(e))+'</p></div>';
