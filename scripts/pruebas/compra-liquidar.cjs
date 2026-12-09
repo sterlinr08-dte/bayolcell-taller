@@ -41,10 +41,10 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
    }
    // Pantalla: las dos tarjetas con datos de prueba.
    await p.evaluate(({ ITEMS, LIQ }) => {
-     try { localStorage.setItem('bc_compra_presupuesto', '50000'); } catch (e) {}
+     window.__LIQ = LIQ; try { localStorage.setItem('bc_compra_presupuesto', '50000'); localStorage.removeItem('bc_ofertas_puestas'); } catch (e) {}
      const rpc0 = supabaseClient.rpc.bind(supabaseClient);
      supabaseClient.rpc = (n, a) => n === 'stats_compra_presupuesto' ? Promise.resolve({ data: { items: ITEMS }, error: null })
-       : n === 'stats_liquidar_parado' ? Promise.resolve({ data: LIQ, error: null }) : rpc0(n, a);
+       : n === 'stats_liquidar_parado' ? Promise.resolve({ data: JSON.parse(JSON.stringify(window.__LIQ)), error: null }) : rpc0(n, a);
      window.isAdminUser = () => true; window._ensureInfoplusArticulos = async () => [];
      cache.infoplusArticulos = [{ codigo: '2306', descripcion: 'AIRE VIVAMAX', precio: 27500, costo: 18821.43, niveles: { '1': 27500 }, niveles_min: { '1': 25000 }, existencias: { '1': 5 } }];
      document.body.innerHTML = '<div id="app" style="padding:16px; max-width:1100px; margin:auto;"><div id="bcCompraPresupuesto"></div><div id="bcLiquidarParado"></div></div>';
@@ -66,6 +66,12 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
      const f = await p.evaluate(() => ({ pr: document.getElementById('pc_1_precio') && document.getElementById('pc_1_precio').value, mi: document.getElementById('pc_1_minimo') && document.getElementById('pc_1_minimo').value, nota: (document.querySelector('#modalEditarPrecios') || {}).innerText || '' }));
      ok(f.pr === '19250' && f.mi === '19250' && /Oferta sugerida/.test(f.nota), '«Poner oferta» abre el editor de precios con la oferta escrita (precio y mínimo, nunca bajo el costo) y no guarda solo', f);
      if (CAP) await p.screenshot({ path: CAP + '/compra-liquidar-oferta.png' });
+     const g = await p.evaluate(async () => {
+       cache.infoplusArticulos[0].niveles = { '1': 19250 }; window.__LIQ.items[1].precio = 19250;
+       document.getElementById('modalEditarPrecios').remove(); await new Promise(s => setTimeout(s, 900));
+       return { txt: document.getElementById('bcLiquidarParado').innerText, botones: [...document.querySelectorAll('#bcLiquidarParado button')].filter(b => /Poner oferta/.test(b.textContent)).length };
+     });
+     ok(/Oferta puesta el/.test(g.txt) && g.botones === 1, 'después de guardar: la fila dice «Oferta puesta» y no sugiere otra rebaja sobre el precio ya rebajado', g);
    }
    ok(await p.evaluate(() => [...document.querySelectorAll('.bc-cl-tabla tbody td')].every(td => td.hasAttribute('data-label'))), vp.width + ' px: cada dato de las tablas lleva su nombre (para el celular)', '');
    ok(errs.length === 0, vp.width + ' px: sin errores de JavaScript', errs);

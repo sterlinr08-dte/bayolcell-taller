@@ -143,6 +143,10 @@
 
   // ---------- Liquidar lo parado ----------
   var liqDatos = null;
+  // Ofertas ya puestas (en este equipo): así la próxima vez no se sugiere otra rebaja sobre el precio ya rebajado.
+  function ofertas() { try { return JSON.parse(localStorage.getItem('bc_ofertas_puestas') || '{}') || {}; } catch (e) { return {}; } }
+  function marcarOferta(cod, precio) { try { var o = ofertas(); o[cod] = { precio: precio, fecha: new Date().toISOString().slice(0, 10) }; localStorage.setItem('bc_ofertas_puestas', JSON.stringify(o)); } catch (e) {} }
+  function ofertaPuesta(x) { var o = ofertas()[String(x.codigo)]; return (o && Math.abs(Number(o.precio) - Number(x.precio)) < 0.01) ? o : null; }
   async function pintarLiquidar(cont) {
     if (!cont) return;
     cont.innerHTML = '<div class="card bc-cl-card" style="border-top:3px solid #d97706;"><p class="bc-cl-muted">Buscando mercancía parada…</p></div>';
@@ -158,16 +162,18 @@
       return;
     }
     var it = liqDatos.items || [];
-    var recupera = it.reduce(function (s, x) { return s + (x.precio_oferta && !x.ya_al_costo ? x.precio_oferta * x.stock : 0); }, 0);
+    var recupera = it.reduce(function (s, x) { return s + (ofertaPuesta(x) ? x.precio * x.stock : (x.precio_oferta && !x.ya_al_costo ? x.precio_oferta * x.stock : 0)); }, 0);
     var filas = it.map(function (x) {
       var donde = Object.keys(x.donde || {}).map(function (k) { return esc(nombreTienda(k)) + ' ' + num(x.donde[k]); }).join(' · ');
       var parado = x.dias_parado == null ? '<span style="color:#dc2626;">Sin ventas desde ene-2025</span>' : num(x.dias_parado) + ' días';
       var accion;
-      if (!x.precio_oferta) accion = '<span class="bc-cl-muted">Sin costo en Info Plus</span>';
+      var puesta = ofertaPuesta(x);
+      if (puesta) accion = '<span style="color:#16a34a; font-weight:600;">✓ Oferta puesta el ' + esc(puesta.fecha.split('-').reverse().join('/')) + '</span>';
+      else if (!x.precio_oferta) accion = '<span class="bc-cl-muted">Sin costo en Info Plus</span>';
       else if (x.ya_al_costo) accion = '<span class="bc-cl-muted">Ya está al costo o por debajo</span>';
       else accion = '<button class="btn btn-blue bc-cl-btn" onclick="BcCompraLiquidar.ponerOferta(\'' + esc(x.codigo).replace(/'/g, '') + '\')"><i class="ti ti-tag"></i> Poner oferta</button>';
       return '<tr><td><b>' + esc(x.codigo) + '</b> ' + esc(x.descripcion || '') + '</td><td>' + donde + '</td><td>' + parado + '</td><td>' + rd(x.precio) +
-        '</td><td>' + (x.precio_oferta && !x.ya_al_costo ? '<b style="color:#d97706;">' + rd(x.precio_oferta) + '</b> <small>−' + Math.round((1 - x.precio_oferta / x.precio) * 100) + ' %</small>' : '—') +
+        '</td><td>' + (x.precio_oferta && !x.ya_al_costo && !puesta ? '<b style="color:#d97706;">' + rd(x.precio_oferta) + '</b> <small>−' + Math.round((1 - x.precio_oferta / x.precio) * 100) + ' %</small>' : '—') +
         '</td><td>' + rd(x.costo) + '</td><td>' + accion + '</td></tr>';
     }).join('');
     cont.innerHTML = '<div class="card bc-cl-card" style="border-top:3px solid #d97706;">' +
@@ -204,6 +210,17 @@
       n.innerHTML = '<b>Oferta sugerida</b> para Cliente Final: ' + rd(x.precio_oferta) + ' (antes ' + rd(x.precio) + ', costo ' + rd(x.costo) + '). Revise el precio y el mínimo y toque «Guardar en Info Plus».';
       cab.insertBefore(n, cab.firstChild);
     }
+    // Si se guarda (el editor se cierra y el precio de Cliente Final quedó en la oferta), se marca y se repinta.
+    var vueltas = 0, t = setInterval(function () {
+      if (document.getElementById('modalEditarPrecios') && ++vueltas < 1800) return;
+      clearInterval(t);
+      var a = (typeof _findInfoplusArt === 'function') ? _findInfoplusArt(cod) : null;
+      var n1 = a && a.niveles && a.niveles['1'] != null ? Number(a.niveles['1']) : (a ? Number(a.precio) : NaN);
+      if (a && Math.abs(n1 - Number(p.value || x.precio_oferta)) < 0.01 && Math.abs(n1 - Number(x.precio)) >= 0.01) {
+        marcarOferta(String(cod), n1); x.precio = n1;
+        pintarLiquidar(document.getElementById('bcLiquidarParado'));
+      }
+    }, 500);
   }
 
   function excelLiquidar() {

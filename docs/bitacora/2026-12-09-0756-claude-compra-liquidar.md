@@ -32,3 +32,17 @@ RD$ 939,810 a costo.
 
 ## Estado
 Rama `claude/compras-presupuesto`, sin publicar. Siguiente: «Publícalo» del dueño.
+
+## Adición (misma entrega, antes de unir) — revisión del asesor
+- Prueba recontada con `grep -c ^PASS`: **23 PASS, 0 fallas** (incluye la nueva: después de guardar una oferta, la fila dice
+  «Oferta puesta el …» y no sugiere otra rebaja sobre el precio ya rebajado; marca en `localStorage.bc_ofertas_puestas` del equipo).
+- Existencias negativas: 0 en todos los almacenes (verificado); no hace falta recortarlas.
+- Costo de la copia = costo de las ventas (ej. 1085: 782.48 en ambos). El precio de lista coincide con lo facturado (2,000 / 350).
+  **No se pudo verificar** si el precio incluye ITBIS: si lo incluye, vender «al costo» deja una pérdida del ITBIS (se le avisa al dueño).
+- Montaje real: `renderEstadisticas()` en el stub como dueño monta las dos tarjetas dentro de `#app`; en 390 px las celdas pasan a
+  tarjetas (`display:flex`) con su nombre. Al repintar Estadísticas, el presupuesto guardado se recalcula solo (no se pierde).
+- Permisos: `anon` puede ejecutar las dos funciones (los `stats_*` viejos no), pero reciben `no_autorizado`. Pendiente para
+  pegar en el SQL Editor (el MCP retiene `revoke`): `revoke execute on function public.stats_compra_presupuesto(integer, integer),
+  public.stats_liquidar_parado(integer, integer) from public, anon;`
+- Supuesto a confirmar con el dueño: el **2do Nivel (almacén 5)** se usa como bodega para pasar mercancía a las tiendas.
+- `bc-compra-liquidar.js?v=20261209-cl2`.
