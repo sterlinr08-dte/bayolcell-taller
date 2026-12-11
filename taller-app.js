@@ -18207,6 +18207,24 @@ async function _invImeisAlmacen(alm) {
         return Array.isArray(data.items) ? data.items : [];
     } catch(e) { logError('Hoja conteo IMEI', e); return null; }
 }
+// 11-dic-2026 (dueño: «no están saliendo los GB»): Info Plus solo trae el modelo. Los GB de cada IMEI salen de los
+// reacondicionados (equipos_refurbish) y de las órdenes del taller (equipos); si el nombre del artículo ya dice los GB
+// (ej. «… 128GB»), vale para todos sus IMEI. Si no se saben, la hoja deja «____ GB» para anotarlo al contar.
+async function _invGbDeImeis(imeis) {
+    const out = {}; const lista = [...new Set((imeis || []).filter(Boolean).map(String))];
+    for(let i = 0; i < lista.length; i += 200) {
+        const parte = lista.slice(i, i + 200);
+        for(const t of ['equipos', 'equipos_refurbish']) {
+            try {
+                const { data, error } = await supabaseClient.from(t).select('imei,capacidad').in('imei', parte);
+                if(error) throw error;
+                (data || []).forEach(r => { const c = String(r.capacidad || '').trim(); if(c && !out[String(r.imei)]) out[String(r.imei)] = c; });
+            } catch(e) { logError('Hoja conteo GB ' + t, e); }
+        }
+    }
+    return out;
+}
+function _invGbDeTexto(t) { const m = String(t || '').match(/(\d{2,4})\s*(GB|TB)\b/i); return m ? m[1] + m[2].toUpperCase() : ''; }
 let _invHojaOcupada = false;
 async function _invImprimirHojaBlanco() {
     if(!_invSesion || _invHojaOcupada) return;
@@ -18219,7 +18237,11 @@ async function _invImprimirHojaBlanco() {
     w.document.write('<p style="font-family:Arial,sans-serif;padding:24px;">Preparando la hoja' + (hayCel ? ' y buscando los IMEI en Info Plus' : '') + '…</p>');
     _invHojaOcupada = true;
     let items = [], sinImei = false;
-    try { if(hayCel) { const r = await _invImeisAlmacen(_invSesion.almacen); if(r === null) sinImei = true; else items = r; } }
+    let gbs = {};
+    try {
+        if(hayCel) { const r = await _invImeisAlmacen(_invSesion.almacen); if(r === null) sinImei = true; else items = r; }
+        if(items.length) gbs = await _invGbDeImeis(items.map(it => it.imei));
+    }
     finally { _invHojaOcupada = false; }
     const porCod = {}; const sueltos = [];
     items.forEach(it => { if(it.codigo) (porCod[String(it.codigo)] = porCod[String(it.codigo)] || []).push(it.imei); else sueltos.push(it); });
@@ -18235,12 +18257,14 @@ async function _invImprimirHojaBlanco() {
         const desc = escapeHtml(a.descripcion || String(a.codigo)), cod = escapeHtml(String(a.codigo));
         const ims = _invEsCelular(a) ? (porCod[String(a.codigo)] || []).slice().sort() : [];
         if(ims.length) return `<tr class="grupo"><td colspan="5">${desc} <span class="gris">· Cód. ${cod} · ${ims.length} ${ims.length === 1 ? 'equipo' : 'equipos'}</span></td></tr>` +
-            ims.map(im => { n++; nImei++; return `<tr><td class="n">${n}</td><td colspan="2" class="gris">&nbsp;</td><td class="imei">${escapeHtml(im)}</td>${caja}</tr>`; }).join('');
+            ims.map(im => { n++; nImei++; const gb = gbs[String(im)] || _invGbDeTexto(a.descripcion);
+                return `<tr><td class="n">${n}</td><td colspan="2" class="gb">${gb ? escapeHtml(gb) : '<span class="linea">______</span> GB'}</td><td class="imei">${escapeHtml(im)}</td>${caja}</tr>`; }).join('');
         n++;
         return `<tr><td class="n">${n}</td><td>${desc}</td><td class="c">${cod}</td><td class="imei">${_invEsCelular(a) && hayCel && !sinImei ? '<span class="gris">sin IMEI en Info Plus</span>' : ''}</td>${caja}</tr>`;
     }).join('');
     const filasSueltos = (_invCatSel === 'TODOS' || _invCatSel === 'CELULARES') ? sueltos.map(it => { n++; nImei++;
-        return `<tr><td class="n">${n}</td><td>${escapeHtml(it.descripcion || 'Equipo')} <span class="gris">(sin código seguro)</span></td><td class="c">—</td><td class="imei">${escapeHtml(it.imei)}</td>${caja}</tr>`; }).join('') : '';
+        const gb = gbs[String(it.imei)] || _invGbDeTexto(it.descripcion);
+        return `<tr><td class="n">${n}</td><td>${escapeHtml(it.descripcion || 'Equipo')} <span class="gris">(sin código seguro)</span> · ${gb ? escapeHtml(gb) : '<span class="linea">______</span> GB'}</td><td class="c">—</td><td class="imei">${escapeHtml(it.imei)}</td>${caja}</tr>`; }).join('') : '';
     const extra = hayCel ? `<h3>IMEI que encontró y NO están en la lista</h3><table><tbody>${'<tr><td style="height:30px;">&nbsp;</td><td style="width:38%;">&nbsp;</td></tr>'.repeat(4)}</tbody></table>` : '';
     const aviso = sinImei ? '<div class="aviso">Info Plus no respondió la lista de IMEI: esta hoja va sin IMEI. Intente imprimirla otra vez en unos minutos.</div>' : '';
     const fecha = new Date().toLocaleString('es-DO', { dateStyle: 'short', timeStyle: 'short' });
@@ -18253,14 +18277,15 @@ async function _invImprimirHojaBlanco() {
     table{width:100%;border-collapse:collapse;margin-top:6px;}th,td{border-bottom:1px solid #cbd5e1;padding:7px 8px;font-size:14px;text-align:left;}
     th{background:#e2e8f0;font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact;}td.n{width:30px;color:#475569;}td.c{width:62px;}
     td.imei{width:190px;font-family:Consolas,monospace;font-size:15px;letter-spacing:.3px;}td.caja{width:80px;border:1.5px solid #475569;}.gris{color:#64748b;font-size:12.5px;font-family:Segoe UI,Arial,sans-serif;}
+    td.gb{font-size:15px;font-weight:700;}.linea{color:#94a3b8;letter-spacing:1px;}
     tr.grupo td{background:#f1f5f9;font-weight:800;font-size:15px;padding-top:10px;border-bottom:1.5px solid #94a3b8;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
     h3{font-size:15px;margin:18px 0 0;}.aviso{border:1.5px solid #b45309;color:#92400e;padding:8px 10px;border-radius:6px;font-size:14px;margin-top:8px;}
     .pie{display:flex;justify-content:space-between;font-size:14px;margin-top:20px;}tr{page-break-inside:avoid;}</style></head><body>
     <div class="top"><h1>${escapeHtml(conf.nombre || 'BAYOL CELL')} — Conteo de inventario</h1><div class="alm">Almacén: ${escapeHtml(_invAlmNombreHoja(_invSesion.almacen).toUpperCase())}</div></div>
     <div class="sub">Categoría: <b>${escapeHtml(catTxt)}</b> · Impresa: ${escapeHtml(fecha)} · ${arts.length} artículo(s)${nImei ? ' · ' + nImei + ' IMEI' : ''}</div>
     <div class="meta"><div>Fecha del conteo: ____/____/______</div><div>Contado por: ______________________</div><div>Revisado por: ______________________</div></div>${aviso}
-    <table><thead><tr><th>#</th><th>Artículo</th><th>Código</th><th>IMEI / Serie</th><th style="text-align:center;">${hayCel ? 'Contado / Está' : 'Contado'}</th></tr></thead><tbody>${rows}${filasSueltos}</tbody></table>${extra}
-    <p class="gris" style="margin-top:10px;">Cuente lo que hay de verdad. Piezas: escriba la cantidad. Celulares: marque ✓ si el equipo de ese IMEI está. A propósito no se muestra lo que dice el sistema. Luego se digita en Inventario Físico y el sistema calcula la diferencia.</p>
+    <table><thead><tr><th>#</th><th>${hayCel ? 'Artículo / GB' : 'Artículo'}</th><th>Código</th><th>IMEI / Serie</th><th style="text-align:center;">${hayCel ? 'Contado / Está' : 'Contado'}</th></tr></thead><tbody>${rows}${filasSueltos}</tbody></table>${extra}
+    <p class="gris" style="margin-top:10px;">Cuente lo que hay de verdad. Piezas: escriba la cantidad. Celulares: marque ✓ si el equipo de ese IMEI está y escriba los GB donde diga «______ GB». A propósito no se muestra lo que dice el sistema. Luego se digita en Inventario Físico y el sistema calcula la diferencia.</p>
     <div class="pie"><div>Firma de quien contó: ______________________</div><div>Firma de quien revisó: ______________________</div></div>
     </body></html>`);
         w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch(e) {} }, 350);

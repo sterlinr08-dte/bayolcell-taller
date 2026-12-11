@@ -308,6 +308,8 @@ listas y sincronización.
 
 - **Meta por ganancia (11-dic-2026, pe35, publicada PR #451):** Punto de equilibrio → cada tienda: «Meta por ganancia» (parte de los gastos según la ganancia de los últimos 3 meses ÷ su margen), margen mínimo por vendedora y tienda, botón «Aprobar metas del mes» (guarda meta + vend_pct como siempre). Gasto en blanco = monto del mes anterior, marcado «estimado» (no se guarda). RPC nueva `contribucion_vendedor`. Falta pegar el `revoke` del anon. Bitácora 2026-12-11 meta-por-ganancia.
 
+- **Hoja de conteo con GB (11-dic-2026, sin publicar):** cada IMEI muestra sus GB si el sistema los sabe (reacondicionados, órdenes, nombre del artículo) o «______ GB» para anotar. Solo ~1 de cada 4 IMEI tiene GB guardado.
+
 ## 7. Errores a no repetir
 - **PENDIENTE facturación — método nuevo de Dagoberto (08-dic-2026):** `POST /api/serie` con `{seriales:[{numero, codarticulo}]}` cambia el artículo de un IMEI. Lo mandó para lo de crear facturas desde el sistema. (Corregido 08-dic: el dueño pidió construirlo para cambiar artículos; ver «Cambiar artículo de un IMEI».) Probablemente también resuelve «Corregir IMEI» con mismo IMEI y otro artículo (IMEI 354692270779412 sigue fuera del inventario desde el 08-dic; PR #447 no se publica). Bit. 2026-12-08-1530.
 - **Reel «Open Higgsfield» (08-dic-2026, @somostriptico):** 37 skills gratis para Claude Code que hacen video con modelos abiertos (repo `mojomast/open-higgsfield-skills`, 130 estrellas). Necesita ComfyUI con GPU propia o Google Colab; la mayoría de flujos no se probaron completos y algunos modelos tienen licencia no comercial. No se instaló: para anuncios ya están HyperFrames, Buzzy y Higgsfield conectados.
