@@ -19,6 +19,8 @@ let pass = 0, fail = 0; const ok = (c, t) => { c ? pass++ : fail++; console.log(
       { codigo: '9999', descripcion: 'PANTALLA OTRA SUCURSAL', existencias: { '1': 3 }, costo: 1 }];
     _ensureInfoplusArticulos = async () => {};
     window.__inv = 0; window.__falla = false;
+    // 11-dic-2026: GB de un IMEI desde reacondicionados; el otro queda para anotar.
+    __BD.tablas.equipos_refurbish = [{ imei: '353009097586584', capacidad: '128GB' }]; __BD.tablas.equipos = [];
     supabaseClient.functions = { invoke: async (fn, o) => { window.__inv++; window.__alm = o.body.codalmacen;
       if (window.__falla) return { data: null, error: { message: 'caída' } };
       return { data: { ok: true, items: [ { imei: '353009097586584', descripcion: 'CELULAR IPHONE 8G PLUS', codigo: '2478' }, { imei: '356735085047067', descripcion: 'CELULAR IPHONE 8G PLUS', codigo: '2478' }, { imei: '350000000000009', descripcion: 'CELULAR RARO', codigo: null } ] }, error: null }; } };
@@ -43,6 +45,7 @@ let pass = 0, fail = 0; const ok = (c, t) => { c ? pass++ : fail++; console.log(
   ok(!/Sistema<\/th>/.test(hj.h) && !/>10</.test(hj.h), `${nombre}: a ciegas (no muestra existencias)`);
   ok(/NO están en la lista/.test(hj.h) && /Firma de quien contó/.test(hj.h) && hj.imp, `${nombre}: renglones extra, firmas y se manda a imprimir`);
   ok((hj.h.match(/class="grupo"><td colspan="5">CELULAR IPHONE 8G PLUS/g) || []).length === 1 && /2 equipos/.test(hj.h) && (hj.h.match(/CELULAR IPHONE 8G PLUS/g) || []).length === 1, `${nombre}: el iPhone sale UNA vez como grupo (modelo · 2 equipos) y sus 2 IMEI debajo`);
+  ok(/class="gb">128GB</.test(hj.h) && (hj.h.match(/______<\/span> GB/g) || []).length >= 1 && /Artículo \/ GB/.test(hj.h), `${nombre}: GB del IMEI conocido (128GB) y «______ GB» para anotar en el otro`);
   ok(!/📱|📋|📦/.test(hj.h) && /td\{[^}]*font-size:14px/.test(hj.h), `${nombre}: sin emojis y letra de 14 px`);
   if (OUT && nombre === 'pc') fs.writeFileSync(`${OUT}/hoja-conteo.html`, hj.h);
   await p.evaluate(() => { window.__falla = true; window.__wins = []; return _invImprimirHojaBlanco(); }); await p.waitForTimeout(400);
