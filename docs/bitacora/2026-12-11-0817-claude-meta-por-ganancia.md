@@ -45,3 +45,34 @@ Encargo pasado desde otra sesión de Claude (el dueño eligió esta sesión, 11-
 - Noviembre tiene renglones en blanco: el estimado de diciembre hereda esos huecos, y la cuota de préstamos (RD$ 395,825) sigue
   «por confirmar».
 - El `revoke` de arriba.
+
+## Adición (misma entrega, antes de unir) — revisión del asesor
+- **Estimado corregido:** diciembre usa otros nombres de renglón que noviembre (p. ej. «Comisiones de vendedores» contra tres
+  renglones de comisiones; en comunes, publicidad/TSS/INFOTEP no tienen renglón en diciembre). El estimado ahora cuenta **todo**
+  gasto del mes anterior que no tenga ya su renglón anotado este mes (misma clave o mismo concepto); no cuenta dos veces.
+  Solo en el mes en curso y los que vienen: **los meses cerrados quedan como se anotaron** (noviembre no cambia).
+- **Quien no lleva meta paga su parte:** la ganancia de los códigos sin meta (6 = dueño, 750/249 = Loribel, «?») también reparte los
+  gastos; sale la fila «Sin meta» y no se carga a las vendedoras. La fila «Tienda» usa el total de la tienda.
+- **Aprobar:** guarda el mes completo (`guardar()`); si falla, se deshace (no queda «aprobada» solo en pantalla). En meses cerrados
+  no sale el botón. El texto avisa que reemplaza las metas puestas a mano.
+- Aviso «Incluye RD$ X de gastos estimados con el mes anterior» también en la lista de avisos de cada tarjeta (General incluida).
+- **Cifras reales con la lógica de la pantalla** (gastos de dic estimados con nov; ganancia sep–nov; 2.5 % de variables):
+
+| Tienda | Gastos | Vendedora | Parte | Su margen | Margen mínimo | Meta del mes |
+|---|---:|---|---:|---:|---:|---:|
+| Santiago | 697,838 | Esther (697) | 65.6 % | 37.7 % | 29.7 % | 1,302,000 |
+| | | Michelle (748) | 33.6 % | 32.1 % | 25.4 % | 794,000 |
+| | | Sin meta (Loribel, dueño) | 0.8 % | | | — |
+| | | **Tienda** | | 35.4 % | 28.0 % | |
+| Moca | 124,396 | 1020 | 99 % | 27.3 % | **31.4 %** (no le alcanza) | 496,000 |
+| | | **Tienda** | | 27.2 % | 31.3 % | |
+| Navarrete | 177,282 | 1192 | 79.3 % | 25.3 % | 20.4 % | 618,000 |
+| | | 833 | 3.7 % | 56.5 % | 45.0 % | 13,000 |
+| | | Sin meta (dueño 6, Loribel) | 17 % | | | — |
+| | | **Tienda** | | 24.8 % | 20.0 % | |
+
+- El ejemplo de la otra sesión (Esther ≈ 1.20 M, Michelle ≈ 975 mil) usaba **solo noviembre**; con los 3 meses salen las cifras de arriba.
+- Ojo para el dueño: los comunes de noviembre traen «GASTOS DE PUBLICIDAD E IMPUESTO A LOS ACTIVOS» (88,152) **y** «Pago de
+  publicidad Meta» (60,488) — la nota de noviembre ya pedía revisar si es doble. El estimado de diciembre los hereda.
+- Pruebas: `meta-ganancia` 31 OK (incluye «Sin meta», deshacer si falla el guardado); `equilibrio-mejoras`, `equilibrio-demora`,
+  `vv-cruce-fechas` (64/64) bien.

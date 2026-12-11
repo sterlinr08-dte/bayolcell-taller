@@ -48,7 +48,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
     const G = BayolEquilibrio._gan(1);
     const cont = document.getElementById('conta-equilibrio');
     const sec = cont.querySelector('.pe-gan'), btn = sec && sec.querySelector('.pe-gan-ok');
-    const o = { G: G && { base: G.base, vars: G.vars, lista: G.lista.map(e => ({ cod: e.cod, pp: Math.round(e.partePct * 1000) / 10, mc: Math.round(e.mc * 10000) / 100, meta: e.meta, motivo: e.motivo, mmin: e.mmin && Math.round(e.mmin * 1000) / 10 })) },
+    const o = { G: G && { base: G.base, vars: G.vars, otros: Math.round(G.otros.parte), lista: G.lista.map(e => ({ cod: e.cod, pp: Math.round(e.partePct * 1000) / 10, mc: Math.round(e.mc * 10000) / 100, meta: e.meta, motivo: e.motivo, mmin: e.mmin && Math.round(e.mmin * 1000) / 10 })) },
       txt: sec ? sec.innerText : '', btn: btn ? [Math.round(btn.getBoundingClientRect().width), Math.round(btn.getBoundingClientRect().height)] : null,
       ph: [...cont.querySelectorAll('.pe-g-m')].map(i => i.placeholder), labels: sec ? [...sec.querySelectorAll('tbody td')].every(td => td.dataset.label) : false,
       sw: document.documentElement.scrollWidth - document.documentElement.clientWidth };
@@ -60,8 +60,11 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
   c('base = gastos estimados (Alquiler 300,000 del mes anterior + Luz 20,000 + Contador 40,000 común)', r.G && Math.round(r.G.base) === 360000, r.G && r.G.base);
   c('variables 2.5 % (tarjeta 3 % × 50 % + garantías 1 %)', r.G && Math.abs(r.G.vars - 0.025) < 1e-9, r.G && r.G.vars);
   c('Loribel (750) no lleva meta', !L.some(e => e.cod === '750'), L.map(e => e.cod));
-  c('Esther 66.1 % y Michelle 33.9 % de los gastos', e697 && e748 && e697.pp === 66.1 && e748.pp === 33.9, [e697, e748]);
-  c('meta = parte ÷ margen, redondeada a mil (Esther 677 mil, Michelle 413 mil)', e697 && e697.meta === Math.ceil(360000 * 0.661 / 0.3517 / 1000) * 1000 && e748 && e748.meta > 0, [e697 && e697.meta, e748 && e748.meta]);
+  // Aporte = venta − costo − 2.5 % de variables. Loribel (750) no lleva meta pero su aporte paga su parte («Sin meta»).
+  const ap = (v, cst) => v - cst - v * 0.025, a697 = ap(5048790, 3146669), a748 = ap(3079479, 2091925), a750 = ap(73055, 59347), sum = a697 + a748 + a750;
+  const pp = (a) => Math.round(a / sum * 1000) / 10;
+  c('Esther, Michelle y «Sin meta» (Loribel) reparten los gastos según su aporte', e697 && e748 && e697.pp === pp(a697) && e748.pp === pp(a748) && r.G.otros === Math.round(360000 * a750 / sum), [e697 && e697.pp, e748 && e748.pp, pp(a697), pp(a748), r.G.otros]);
+  c('meta = parte ÷ margen, redondeada a mil', e697 && e697.meta === Math.ceil(360000 * a697 / sum / (a697 / 5048790) / 1000) * 1000 && e748 && e748.meta === Math.ceil(360000 * a748 / sum / (a748 / 3079479) / 1000) * 1000, [e697 && e697.meta, e748 && e748.meta]);
   c('margen negativo: sin meta y con motivo', (L.find(e => e.cod === '999') || {}).meta == null && /no cubre/.test((L.find(e => e.cod === '999') || {}).motivo || ''), L.find(e => e.cod === '999'));
   c('no vendió el mes pasado: sin parte', (L.find(e => e.cod === '555') || {}).meta == null && /mes pasado/.test((L.find(e => e.cod === '555') || {}).motivo || ''), L.find(e => e.cod === '555'));
   c('aviso de gastos estimados en el panel', /estimados/.test(r.txt), r.txt.slice(0, 200));
@@ -74,7 +77,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
     const a = await p.evaluate(async () => {
       const w = ms => new Promise(s => setTimeout(s, ms));
       document.querySelector('#conta-equilibrio .pe-gan-ok').click(); await w(900);
-      const g = window.__guardado && window.__guardado[0], v = g && g.variables;
+      const g = window.__guardado && window.__guardado.find(f => f.codlocalidad === 1), v = g && g.variables;
       const cg = (() => { const sec = document.querySelector('#conta-equilibrio .pe-alerta'); return sec ? sec.innerText : ''; })();
       return { mes: g && g.mes, cod: g && g.codlocalidad, meta: v && v.meta, vp: v && v.vend_pct, met: v && v.vend_metodo, gastos: g && g.gastos, alerta: cg };
     });
@@ -82,6 +85,17 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
     c('vend_pct = meta de cada una ÷ meta de la tienda', a.vp && Math.abs(a.vp['697'] / 100 * a.meta - a.met.metas['697']) < 1, a.vp);
     c('los gastos estimados NO se guardan (Alquiler sigue en blanco)', a.gastos && a.gastos[0].monto === '', a.gastos);
     c('tras aprobar no sale «les faltan … al mes»', !/les faltan/.test(a.alerta), a.alerta);
+    const z = await p.evaluate(async () => {
+      const w = ms => new Promise(s => setTimeout(s, ms));
+      // Mes siguiente sin guardar: falla el guardado y no debe quedar «aprobado».
+      const rpc0 = supabaseClient.rpc; supabaseClient.rpc = (n, a) => n === 'conta_equilibrio_guardar_captura' ? Promise.resolve({ data: null, error: { message: 'caída' } }) : rpc0(n, a);
+      
+      const G0 = BayolEquilibrio._gan(1); const f0 = G0.aprobada && G0.aprobada.fecha;
+      document.querySelector('#conta-equilibrio .pe-gan-ok').click(); await w(900);
+      const G1 = BayolEquilibrio._gan(1); supabaseClient.rpc = rpc0;
+      return { antes: f0, despues: G1.aprobada && G1.aprobada.fecha, mismo: JSON.stringify(G1.aprobada) === JSON.stringify(G0.aprobada) };
+    });
+    c('si el guardado falla, se deshace (no queda aprobado de más)', z.mismo, z);
   }
   c('sin errores de JavaScript', errs.length === 0, errs);
   await ctx.close(); }
