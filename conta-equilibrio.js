@@ -95,7 +95,34 @@
     };
   }
   function fila(cod) { if (!st.filas[cod]) st.filas[cod] = filaVacia(cod); return st.filas[cod]; }
-  function totalFijos(cod) { return (fila(cod).gastos || []).reduce(function (s, g) { return s + num(g.monto); }, 0); }
+  // 11-dic-2026 (dueño): lo que no esté anotado este mes se estima con el mes anterior y queda marcado «estimado».
+  // Cuenta todo gasto del mes anterior que no tenga ya su renglón anotado este mes (mismo concepto o misma clave);
+  // así no se pierden los conceptos que cambian de nombre de un mes a otro, ni se cuentan dos veces.
+  // Solo en el mes en curso y los que vienen: un mes cerrado queda como se anotó. Nunca se escribe en g.monto.
+  function enBlanco(g) { return String(g.monto == null ? '' : g.monto).trim() === ''; }
+  function normC(t) { return String(t || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+  function usaEstimado() { return estadoMes(st.mes) !== 'pasado'; }
+  function anotados(cod) {
+    var k = {}, c = {};
+    (fila(cod).gastos || []).forEach(function (g) { if (enBlanco(g)) return; var x = claveDe(g, cod); if (x) k[x] = 1; c[normC(g.concepto)] = 1; });
+    return { k: k, c: c };
+  }
+  function estimadoFijos(cod) {
+    var fa = usaEstimado() && st.filasAnt && st.filasAnt[cod]; if (!fa) return 0;
+    var a = anotados(cod);
+    return (fa.gastos || []).reduce(function (s, g) {
+      if (enBlanco(g)) return s; var x = claveDe(g, cod);
+      return (x && a.k[x]) || a.c[normC(g.concepto)] ? s : s + num(g.monto);
+    }, 0);
+  }
+  // Referencia para el renglón en blanco: lo que el mes anterior tuvo con su misma clave (o mismo concepto).
+  function montoAnterior(cod, g) {
+    var fa = usaEstimado() && st.filasAnt && st.filasAnt[cod]; if (!fa) return null;
+    var k = claveDe(g, cod), c = normC(g.concepto), t = 0, hay = false;
+    (fa.gastos || []).forEach(function (a) { if (enBlanco(a)) return; if ((k && claveDe(a, cod) === k) || (!k && normC(a.concepto) === c)) { t += num(a.monto); hay = true; } });
+    return hay ? t : null;
+  }
+  function totalFijos(cod) { return (fila(cod).gastos || []).reduce(function (s, g) { return s + (enBlanco(g) ? 0 : num(g.monto)); }, 0) + estimadoFijos(cod); }
   function faltanMontos(cod) { return (fila(cod).gastos || []).filter(function (g) { return String(g.monto).trim() === ''; }).length; }
   // Factor del ITBIS sobre la parte de las ventas que lo lleva (g18 = fracción de 0 a 1).
   function factorItbis(g18) { return 1 + 0.18 * g18; }
@@ -188,6 +215,7 @@
       else if (com.reparto === 'venta' && base !== 'anterior' && sumVN > 0) parte = x.vn / sumVN;
       else parte = 1 / TIENDAS.length;
       x.partePct = parte; x.gc = GC * parte; x.ft = x.gf + x.gc;
+      x.est = estimadoFijos(x.t.cod) + estimadoFijos(0) * parte;   // parte de los gastos que es estimada (mes anterior)
       x.pe = (x.mc > 0 && x.ft > 0) ? x.ft / x.mc : null;
       x.peDia = x.pe != null && x.diasMes > 0 ? x.pe / x.diasMes : null;
       x.falta = x.pe != null ? Math.max(0, x.pe - x.vn) : null;
@@ -224,7 +252,8 @@
       falta: peG != null ? Math.max(0, peG - sumVN) : null, alcanzado: peG != null && peG > 0 ? sumVN / peG : null,
       proy: sumProy, resultado: em === 'futuro' ? null : contrib - fijosTot * fracG, resultadoProy: contribProy - fijosTot,
       seguridad: peG != null && sumVN > 0 ? (sumVN - peG) / sumVN : null, capital: capital,
-      faltan: faltanMontos(0) + tiendas.reduce(function (s, x) { return s + x.faltan; }, 0), diasMes: diasMesG, diasPas: diasPasG
+      faltan: faltanMontos(0) + tiendas.reduce(function (s, x) { return s + x.faltan; }, 0), diasMes: diasMesG, diasPas: diasPasG,
+      est: estimadoFijos(0) + tiendas.reduce(function (s, x) { return s + estimadoFijos(x.t.cod); }, 0)
     };
     var quedanG = diasQuedan(diasMesG, diasAyerG); g.quedan = quedanG;
     g.diaNecesario = g.falta != null && g.falta > 0 && quedanG > 0 ? g.falta / quedanG : null;
@@ -333,6 +362,25 @@
       if (rd.error) throw rd.error;
       diario = rd.data || [];
     } catch (e) { errDiario = true; if (typeof logError === 'function') logError('equilibrio ventas diarias', e); }
+    // Meta por ganancia (dueño, 11-dic-2026): venta y costo por vendedora de los 3 meses completos antes de este mes,
+    // y los gastos del mes anterior para estimar los renglones en blanco. Si falla, solo se oculta esa parte.
+    var contrib = null, errContrib = false, filasAnt = {};
+    // Las dos lecturas van en paralelo (y con las de abajo) para no alargar la carga.
+    var pContrib = (async function () {
+      try {
+        var i3 = periodo(mesAnterior(mesAnterior(mesAnterior(st.mes)))).ini;
+        var rcv = await cli.rpc('contribucion_vendedor', { p_ini: i3, p_fin: p.ini });
+        if (rcv.error) throw rcv.error;
+        contrib = { desde: i3, hasta: p.ini, filas: rcv.data || [] };
+      } catch (e) { errContrib = true; if (typeof logError === 'function') logError('equilibrio contribución por vendedora', e); }
+    })();
+    var pAnt = (async function () {
+      try {
+        var rfa = await cli.from('conta_equilibrio').select('codlocalidad,gastos').eq('mes', pa.ini);
+        if (rfa.error) throw rfa.error;
+        (rfa.data || []).forEach(function (f) { ponerClaves(f.codlocalidad, f.gastos); filasAnt[f.codlocalidad] = f; });
+      } catch (e) { if (typeof logError === 'function') logError('equilibrio gastos del mes anterior', e); }
+    })();
     // Cantidad de ventas (facturas sin notas de crédito) por tienda, para «faltan N ventas» (dueño, 09-nov-2026).
     // Si falla, solo se oculta ese dato: el equilibrio no depende de él.
     var facturas = null;
@@ -347,12 +395,14 @@
     // La tienda sale de la ficha del empleado (campo «Tienda», columna departamento). Si falla, solo se oculta.
     var nomina = null;
     try { nomina = await leerNomina(cli, p); } catch (e) { if (typeof logError === 'function') logError('equilibrio nómina', e); }
+    await Promise.all([pContrib, pAnt]);
     await demoraEsperar();
     if (token !== st.token) return;
     demoraLimpiar();
     st.nomina = nomina;
     st.facturas = facturas;
     st.diario = diario; st.errDiario = errDiario; st.errCN = errCN;
+    st.contrib = contrib; st.errContrib = errContrib; st.filasAnt = filasAnt;
     st.ventas = ventas; st.ventasAnt = ventasAnt; st.cn = cn; st.cargando = false; st.sucio = false; st.animar = true;
     pintar();
   }
@@ -754,6 +804,7 @@
     if (c.repMal) avisos.push('Reparto en ' + c.repSuma + ' %: debe sumar 100 %');
     if (x.mc <= 0 && x.vn > 0) avisos.push('El margen no cubre los gastos variables');
     if (x.faltan > 0) avisos.push(x.faltan + (x.faltan === 1 ? ' gasto sin monto' : ' gastos sin monto'));
+    if (x.est > 0.5) avisos.push('Incluye ' + plata(x.est) + ' de gastos estimados con el mes anterior');
     if ((!window.BayolCaptura || !window.BayolCaptura.tienePendientes()) && x.pe != null && x.vn >= x.pe && x.vn > 0) avisos.push('Gastos cubiertos: lo demás es ganancia');
     else if (c.em === 'actual' && x.pe != null && x.proy < x.pe && x.diaNecesario != null) avisos.push('Al ritmo actual no llega: ' + plata(x.diaNecesario) + ' por día');
     if (itbis) avisos.push('Ventas sin ITBIS (' + Math.round(c.g18 * 100) + ' %)');
@@ -772,7 +823,7 @@
       htmlPildoras(esGeneral ? c.tiendas : [x], x, c) + htmlHoy(esGeneral ? c.tiendas : [x], c) +
       htmlErrores(c) +
       htmlMeta(x, esGeneral) +
-      htmlPeriodos(esGeneral ? c.tiendas : [x], esGeneral) + (esGeneral ? '' : htmlVendedores(x)) +
+      htmlPeriodos(esGeneral ? c.tiendas : [x], esGeneral) + (esGeneral ? '' : htmlVendedores(x) + htmlGanancia(x)) +
       (function () {
         var pend = window.BayolCaptura && window.BayolCaptura.tienePendientes();
         var kDebe = kpi('Debe vender', x.pe != null ? plata(x.pe) : '—', '#0f172a', x.peDia != null ? plata(x.peDia) + ' por día' : '');
@@ -957,6 +1008,14 @@
   // Base = la misma de la meta sugerida: gastos + cuota completa del préstamo si la hay (peCaja); si no, el equilibrio (pe).
   function cubreGastos(x, lista) {
     var suma = lista.reduce(function (s, e) { return s + e.pct; }, 0), total = (x.meta || 0) * suma / 100;
+    // Metas aprobadas por ganancia (11-dic-2026): cubren si la ganancia de cada una (meta × su margen) paga los gastos.
+    var vm = x && x.t ? (fila(x.t.cod).variables || {}).vend_metodo : null, G = vm && vm.tipo === 'ganancia' ? ganancia(x) : null;
+    if (G && G.base > 0 && x.mc > 0) {
+      var deja = lista.reduce(function (s, e) { var g = G.lista.filter(function (y) { return y.cod === String(e.cod); })[0]; return s + (x.meta || 0) * e.pct / 100 * (g ? g.mc : x.mc); }, 0);
+      var pe2 = x.peCaja != null ? x.peCaja : x.pe;
+      deja += (G.otros && G.otros.parte) || 0;   // lo que pagan con su venta quienes no llevan meta
+      return { total: total, pe: pe2, nula: false, ok: deja >= G.base - 0.5, falta: Math.max(0, (G.base - deja) / x.mc) };
+    }
     var base = x.peCaja != null ? x.peCaja : x.pe, nula = !(base > 0);
     return { total: total, pe: nula ? null : base, nula: nula, ok: !nula && total >= base - 0.5, falta: nula ? 0 : Math.max(0, base - total) };
   }
@@ -1052,6 +1111,114 @@
   }
   function repartirVend(cod) { var f = fila(cod); if (f.variables) delete f.variables.vend_pct; st.sucio = true; pintar(); }
 
+  // ---------- meta por ganancia (dueño, 11-dic-2026) ----------
+  // Cada vendedora carga una parte de los gastos de su tienda (fijos propios + su parte de los comunes + capital del
+  // préstamo si lo hay) según la ganancia que dejó en los 3 meses completos antes de este mes: (venta − costo) − gastos
+  // variables. Su meta = su parte ÷ su margen después de variables. Solo cuentan las que vendieron en el mes anterior
+  // (una que ya no está no se queda con una parte). Quien no deja ganancia (margen ≤ 0) no recibe meta: se avisa.
+  // El sistema lo recalcula al abrir; el dueño lo aprueba con un botón y queda guardado como siempre (meta + vend_pct).
+  function nomVend(cod, n) {
+    var info = CODIGOS_IP[String(cod)]; var nom = info ? info.nombre : (n ? String(n) : null);
+    return nom ? String(nom).toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); }) : 'Código ' + cod;
+  }
+  function ganancia(x) {
+    var C = st.contrib; if (!C || !x || x.t == null) return null;
+    var cod = x.t.cod, g18 = itbisPct(), vars = pctVariables(cod), ant = mesAnterior(st.mes), nombres = {}, activos = {};
+    (st.diario || []).forEach(function (r) {
+      if (Number(r.codlocalidad) !== cod) return; var k = String(r.codempleado);
+      if (r.nombre && !nombres[k]) nombres[k] = String(r.nombre).split(' ')[0];
+      if (r.fecha.slice(0, 7) === ant && (Number(r.venta) || 0) > 0) activos[k] = 1;
+    });
+    var lista = [], otros = { vn: 0, costo: 0, aporte: 0, quien: {} }, tot = { vn: 0, costo: 0 };
+    C.filas.forEach(function (r) {
+      var k = String(r.codempleado); if (Number(r.codlocalidad) !== cod) return;
+      var vn = (Number(r.venta) || 0) / factorItbis(g18), c = Number(r.costo) || 0;
+      tot.vn += vn; tot.costo += c;
+      // Ventas de quien no lleva meta (dueño, Loribel, sin código): pagan su parte de los gastos con lo que dejan.
+      if (k === '?' || (CODIGOS_IP[k] && !CODIGOS_IP[k].vende)) {
+        otros.vn += vn; otros.costo += c; otros.aporte += Math.max(0, vn - c - vn * vars);
+        otros.quien[k === '?' ? 'sin código' : CODIGOS_IP[k].nombre.split(' ')[0]] = 1; return;
+      }
+      if (!(vn > 0)) return;
+      var mb = (vn - c) / vn, mc = mb - vars;
+      lista.push({ cod: k, nombre: nomVend(k, nombres[k]), vn: vn, mb: mb, mc: mc, aporte: vn * mc, activa: !!activos[k] });
+    });
+    var base = (x.ft || 0) + (x.capital || 0);
+    var cuentan = lista.filter(function (e) { return e.activa && e.aporte > 0; });
+    var suma = cuentan.reduce(function (s, e) { return s + e.aporte; }, 0) + otros.aporte;
+    otros.parte = suma > 0 ? base * otros.aporte / suma : 0; otros.partePct = suma > 0 ? otros.aporte / suma : 0;
+    lista.forEach(function (e) {
+      e.parte = e.activa && e.aporte > 0 && suma > 0 ? base * e.aporte / suma : 0;
+      e.partePct = suma > 0 && e.parte ? e.aporte / suma : 0;
+      e.meta = e.parte > 0 && e.mc > 0 ? Math.ceil(e.parte / e.mc / 1000) * 1000 : null;
+      // Margen mínimo: el margen bruto que necesita, vendiendo lo mismo que su promedio mensual, para cubrir su parte.
+      e.mmin = e.parte > 0 && e.vn > 0 ? e.parte / (e.vn / 3) + vars : null;
+      e.motivo = !e.activa ? 'No vendió el mes pasado' : e.aporte <= 0 ? 'Su margen no cubre los gastos variables' : '';
+    });
+    lista.sort(function (a, b) { return (b.parte || 0) - (a.parte || 0) || b.vn - a.vn; });
+    var f = fila(cod), v = f.variables || {}, ap = v.vend_metodo && v.vend_metodo.tipo === 'ganancia' ? v.vend_metodo : null;
+    return { lista: lista, base: base, vars: vars, desde: C.desde, hasta: C.hasta, aprobada: ap, otros: otros,
+      mbT: tot.vn > 0 ? (tot.vn - tot.costo) / tot.vn : null,
+      mminT: tot.vn > 0 && base > 0 ? base / (tot.vn / 3) + vars : null, suma: suma };
+  }
+  function mesCorto(ini) { var d = new Date(ini + 'T12:00:00'); return d.toLocaleDateString('es-DO', { month: 'short' }).replace('.', ''); }
+  function htmlGanancia(x) {
+    if (st.errContrib) return '<section class="pe-per"><header><h5>Meta por ganancia</h5></header><p class="pe-alerta">No se pudo cargar la ganancia por vendedora · <button type="button" class="btn btn-light" onclick="BayolEquilibrio.recargar()">Reintentar</button></p></section>';
+    var G = ganancia(x); if (!G || !G.lista.length) return '';
+    var fin = new Date(G.hasta + 'T12:00:00'); fin.setDate(0);
+    var rango = mesCorto(G.desde) + '–' + fin.toLocaleDateString('es-DO', { month: 'short' }).replace('.', '');
+    var sumaMeta = G.lista.reduce(function (s, e) { return s + (e.meta || 0); }, 0), apr = G.aprobada;
+    var filas = G.lista.map(function (e) {
+      var a = apr && apr.metas ? apr.metas[e.cod] : null;
+      return '<tr><td data-label="Vendedora"><b>' + esc(e.nombre) + '</b></td>' +
+        '<td data-label="Su margen">' + pct(e.mb) + '</td>' +
+        '<td data-label="Margen mínimo">' + (e.mmin != null ? '<span style="color:' + (e.mb >= e.mmin ? 'var(--fin-ok,#15803d)' : 'var(--fin-danger,#b91c1c)') + '">' + pct(e.mmin) + '</span>' : '—') + '</td>' +
+        '<td data-label="Parte de los gastos">' + (e.parte > 0 ? plata(e.parte) + ' <small>(' + pct(e.partePct) + ')</small>' : '<small>' + esc(e.motivo) + '</small>') + '</td>' +
+        '<td data-label="Meta del mes"><b>' + (e.meta ? plata(e.meta) : '—') + '</b>' + (a != null && e.meta && Math.abs(a - e.meta) >= 1000 ? '<br><small>Aprobada ' + plata(a) + '</small>' : '') + '</td></tr>';
+    }).join('');
+    var est = x.est > 0.5;
+    return '<section class="pe-per pe-gan" aria-label="Meta por ganancia"><header><h5>Meta por ganancia</h5><span>' + esc(rango) + ' (3 meses)</span></header>' +
+      '<p class="pe-nota" style="margin:0 0 8px">Cada vendedora carga una parte de los gastos de la tienda (' + plata(G.base) + ') según la ganancia que dejó; su meta es esa parte entre su margen después de los gastos variables (' + pct(G.vars) + ').</p>' +
+      (est ? '<p class="pe-alerta">Incluye ' + plata(x.est) + ' de gastos <b>estimados</b> con el mes anterior (renglones en blanco).</p>' : '') +
+      '<div class="table-wrap"><table class="pe-tabla"><thead><tr><th>Vendedora</th><th>Su margen</th><th>Margen mínimo</th><th>Parte de los gastos</th><th>Meta del mes</th></tr></thead><tbody>' + filas +
+      (G.otros.parte > 0 ? '<tr><td data-label="Vendedora"><b>Sin meta</b> <small>(' + esc(Object.keys(G.otros.quien).join(', ')) + ')</small></td><td data-label="Su margen">' + (G.otros.vn > 0 ? pct((G.otros.vn - G.otros.costo) / G.otros.vn) : '—') + '</td><td data-label="Margen mínimo">—</td><td data-label="Parte de los gastos">' + plata(G.otros.parte) + ' <small>(' + pct(G.otros.partePct) + ')</small></td><td data-label="Meta del mes">—</td></tr>' : '') +
+      '<tr><td data-label="Tienda"><b>Tienda</b></td><td data-label="Su margen">' + (G.mbT != null ? pct(G.mbT) : '—') + '</td><td data-label="Margen mínimo">' + (G.mminT != null ? pct(G.mminT) : '—') + '</td><td data-label="Parte de los gastos">' + plata(G.base) + '</td><td data-label="Meta del mes"><b>' + plata(sumaMeta) + '</b></td></tr>' +
+      '</tbody></table></div>' +
+      '<p class="pe-nota">Margen mínimo: el margen que necesita, vendiendo como su promedio del mes, para pagar su parte. En verde si ya lo tiene.</p>' +
+      (apr ? '<p class="pe-nota">Aprobadas el ' + esc(String(apr.fecha || '').split('-').reverse().join('/')) + '.</p>' : '') +
+      (sumaMeta > 0 && estadoMes(st.mes) !== 'pasado' ? '<div class="pe-acc"><button class="btn btn-blue pe-gan-ok" type="button" style="height:54px;font-size:16px;padding:0 22px" onclick="BayolEquilibrio._ga(' + x.t.cod + ',this)"><i class="ti ti-check"></i> ' + (apr ? 'Aprobar de nuevo' : 'Aprobar metas del mes') + '</button></div>' : '') +
+      '</section>';
+  }
+  async function aprobarGanancia(cod, btn) {
+    if (st.guardando || st.aprobando) return;
+    var x = calcular().tiendas.filter(function (y) { return y.t.cod === cod; })[0], G = ganancia(x);
+    if (!G) return;
+    var con = G.lista.filter(function (e) { return e.meta > 0; }); if (!con.length) { aviso('No hay metas para aprobar.', 'error'); return; }
+    var suma = con.reduce(function (s, e) { return s + e.meta; }, 0), f = fila(cod); f.variables = f.variables || {};
+    var meta = num(f.variables.meta), nueva = !(meta > 0);
+    if (nueva) meta = Math.ceil(suma / 1000) * 1000;
+    var msg = 'Se aprueban estas metas de ' + x.t.nombre + ' para el mes:\n\n' + con.map(function (e) { return e.nombre + ': ' + plata(e.meta); }).join('\n') +
+      (nueva ? '\n\nLa tienda no tenía meta del mes: queda en ' + plata(meta) + ' (la suma de las metas).' : '\n\nLa meta de la tienda sigue en ' + plata(meta) + '.') +
+      '\n\nReemplaza las metas puestas a mano y se guarda el mes ahora. ¿Confirma?';
+    var ok = typeof confirmar === 'function' ? await confirmar(msg) : true; if (!ok) return;
+    st.aprobando = true; if (btn) btn.disabled = true;
+    var antes = JSON.stringify(f.variables), ref = f._metaRef;
+    try {
+      if (nueva) ponerMeta(f, meta);
+      var vp = {}, metas = {};
+      G.lista.forEach(function (e) { vp[e.cod] = e.meta > 0 ? Math.round(e.meta / meta * 1e6) / 1e4 : 0; if (e.meta > 0) metas[e.cod] = e.meta; });
+      f.variables.vend_pct = vp;
+      f.variables.vend_metodo = { tipo: 'ganancia', fecha: hoyISO(), metas: metas, base: Math.round(G.base), desde: G.desde };
+      st.sucio = true;
+      await guardar();
+      // Si no se pudo guardar, se deshace: nada queda como «aprobado» solo en pantalla.
+      if (st.sucio) { f.variables = JSON.parse(antes); f._metaRef = ref; aviso('No se aprobaron las metas porque no se pudo guardar.', 'error'); }
+    } catch (e) {
+      f.variables = JSON.parse(antes); f._metaRef = ref;
+      aviso('No se aprobaron las metas: ' + ((e && e.message) || e), 'error');
+    } finally { st.aprobando = false; pintar(); }
+  }
+
   function htmlGastos(cod) {
     var f = fila(cod), esTienda = cod !== 0, lp = !esTienda && (prestamos() || []).length, gi = lp ? filaIntereses() : -1;
     var filas = f.gastos.map(function (g, i) {
@@ -1062,7 +1229,7 @@
       var trae = nmF && Math.abs(num(g.monto) - nmF.bruto) > 0.5 ? '<button type="button" class="pe-traer" onclick="BayolEquilibrio._tn(' + cod + ')">Nómina dice ' + esc(corto(nmF.bruto)) + ' · Usar</button>' : '';
       return envolver('<div class="pe-g">' +
         '<input class="pe-g-c" value="' + esc(g.concepto) + '" placeholder="Concepto" onchange="BayolEquilibrio._c(' + cod + ',' + i + ',this.value)" aria-label="Concepto">' +
-        '<input class="pe-g-m" data-i="' + i + '" inputmode="decimal" value="' + (g.monto === '' || g.monto == null ? '' : num(g.monto)) + '" placeholder="0.00" oninput="BayolEquilibrio._m(' + cod + ',' + i + ',this.value)" aria-label="Monto de ' + esc(g.concepto) + '">' +
+        '<input class="pe-g-m" data-i="' + i + '" inputmode="decimal" value="' + (g.monto === '' || g.monto == null ? '' : num(g.monto)) + '" placeholder="' + (function () { var a = enBlanco(g) ? montoAnterior(cod, g) : null; return a ? '≈ ' + Math.round(a).toLocaleString('es-DO') + ' (mes anterior)' : '0.00'; })() + '" oninput="BayolEquilibrio._m(' + cod + ',' + i + ',this.value)" aria-label="Monto de ' + esc(g.concepto) + '">' +
         '<button class="pe-x" title="Quitar" aria-label="Quitar" onclick="BayolEquilibrio._q(' + cod + ',' + i + ')"><span aria-hidden="true">×</span></button>' +
       '</div>' + trae);
     }).join('');
@@ -1581,6 +1748,8 @@
       '#conta-equilibrio .pe-p-tot b{color:#0f172a;font-variant-numeric:tabular-nums}',
       '#conta-equilibrio .pe-x{width:44px;height:48px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;color:#64748b;cursor:pointer}',
       '#conta-equilibrio .pe-acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}',
+      '#conta-equilibrio .pe-acc .btn.pe-gan-ok{min-height:54px;font-size:16px;padding:0 22px}',
+      '#conta-equilibrio .pe-gan .pe-tabla small{color:#64748b;font-size:13px}',
       '#conta-equilibrio .pe-acc .btn,#conta-equilibrio .pe-pie .btn{min-height:44px;font-size:14px}',
       '#conta-equilibrio .pe-vars{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));column-gap:16px;row-gap:0}',
       '#conta-equilibrio .pe-vars label,#conta-equilibrio .pe-dias{display:grid;grid-template-columns:minmax(0,1fr) 84px 18px;align-items:center;gap:8px;font-size:14px;color:#334155;min-height:56px;border-bottom:1px solid #f1f5f9}',
@@ -1749,7 +1918,7 @@
     _estado: function () { return st; },
     _pintar: pintar,
     _refrescar: refrescarCalculo,
-    _m: editMonto, _c: editConcepto, _a: agregarConcepto, _q: quitarConcepto, _v: editVar, _d: editDias, _r: editComun, _rp: editRepartoPct, _n: sugerirNomina, _pb: editPrestamo, _pm: modoPrestamo, _pa: agregarPrestamo, _pq: quitarPrestamo, _mt: editMeta, _ms: usarMetaSugerida, _mp: mesPaso, _ma: abrirMeses, _vp: editVendPct, _vq: function (n) { st.vendQ = n; st.animar = true; pintar(); }, _hoy: function (d) { st.hoyIdx = (st.hoyIdx || 0) + d; pintar(); }, _vs: hojaVend, _vc: cerrarHoja, _anim: animarEntrada, _vm: editVendMonto, _vr: repartirVend, _cubre: cubreGastos, _fa: irAFalta, _tn: traerNomina, _mas: recordarMas
+    _m: editMonto, _c: editConcepto, _a: agregarConcepto, _q: quitarConcepto, _v: editVar, _d: editDias, _r: editComun, _rp: editRepartoPct, _n: sugerirNomina, _pb: editPrestamo, _pm: modoPrestamo, _pa: agregarPrestamo, _pq: quitarPrestamo, _mt: editMeta, _ms: usarMetaSugerida, _mp: mesPaso, _ma: abrirMeses, _vp: editVendPct, _vq: function (n) { st.vendQ = n; st.animar = true; pintar(); }, _hoy: function (d) { st.hoyIdx = (st.hoyIdx || 0) + d; pintar(); }, _vs: hojaVend, _vc: cerrarHoja, _anim: animarEntrada, _vm: editVendMonto, _vr: repartirVend, _cubre: cubreGastos, _ga: aprobarGanancia, _gan: function (cod) { var x = calcular().tiendas.filter(function (y) { return y.t.cod === cod; })[0]; return ganancia(x); }, _fa: irAFalta, _tn: traerNomina, _mas: recordarMas
   };
 
   var avisoNeg = 0;
