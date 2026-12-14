@@ -95,6 +95,12 @@ listas y sincronización.
 - `whatsapp-ia-responder` v32 (Haiku 5.5): usted, «Buenas, a la orden», estimado/a solo si el nombre lo deja claro, sin «mi amor», casi sin emojis. Saludo lee al cliente; formulario solo si el último mensaje lo pide. Aprende de `whatsapp_ia_ejemplos` (42 + correcciones). Seguimientos prendidos hasta el 24-oct (tope 400/día); el 25-oct se apagan (tope 150).
 
 ## 6. Pendientes y esperas
+- **Enlaces contables de Info Plus probados (14-dic-2026, solo lectura, nada conectado):**
+  - Con datos: `transaccioncontable` (11,270 en nov; ventas Dpto. 1+2 = CO+CR de `infoplus_ventas` al peso; montos sin signo), `catalogocuentas`, `saldosybalances`, `cuentabanco`, `transaccionbanco`, `balancebanco` y `cxp`.
+  - Vacíos desde 2020: `nomina` y `pagoproveedor`. Gastos: solo 2 de las 115 cuentas de gasto se usan.
+  - `compras_infoplus` es el comprobante de «Registrar en Info Plus» (Reacondicionados), no la copia de `infoplus-compras-sync`, que escribe `infoplus_art_prov`.
+  - Sondeo temporal `infoplus-contable-sondeo-20261214` retirado (410).
+  - Bitácora `2026-12-14-1115-claude-infoplus-enlaces-contables.md`.
 - **Vendedoras: cruce de fechas (6-dic, PR por publicar):** solo la consulta más reciente actualiza datos/error/cargando; los datos llevan sus propias fechas; «Imprimir» apagado hasta que las cifras sean del período. `vv-cruce-fechas.cjs` 32 PASS (la versión vieja falla). Bit. 2026-12-06-1230.
 - **Probador de teléfonos propio + letra 13 px (6-dic, PR #442):** dueño «Omítelo» (mobile-agent-testers) → luego «haz una copia y hazlo tú». `scripts/pruebas/probador-movil.cjs` recorre 32 pantallas × 4 equipos (iPhone simulado en Chrome, datos de prueba). `bc-letra-min.css` sube controles de 11.5–12.5 px a 13 px (236 → 0). Pendiente: los de 10–11 px, con datos reales. Bit. 2026-12-06-1135.
 - 6-dic: el dueño mandó el repo `pierridotite/mobile-agent-testers` (probar en teléfonos con IA, US$0.15–0.55 por teléfono). Decisión: «Omítelo». No se instala.
