@@ -3699,8 +3699,51 @@ async function abrirGastoSimple() {
     const cats = await _ensureContaCategorias();
     const sel = document.getElementById('gs_categoria');
     sel.innerHTML = cats.filter(c => c.tipo === 'gasto').map(c => `<option value="${escapeHtml(c.nombre)}">${escapeHtml(c.nombre)}</option>`).join('');
+    const ro = document.getElementById('gs_renglon_otro'); if(ro) { ro.value = ''; ro.style.display = 'none'; }
+    const rs = document.getElementById('gs_renglon'); if(rs) rs.innerHTML = '<option value="">Cargando…</option>'; // cada apertura empieza sin renglón elegido
     document.getElementById('modalGastoSimple').classList.add('active');
     _gsCargarProveedores();
+    _gsCargarRenglones();
+}
+// ---------- Renglón del Punto de equilibrio (dueño, 14-dic-2026, opción A) ----------
+// El equilibrio (conta-equilibrio.js) suma los gastos de conta_movimientos desde diciembre 2026 y, si un pago dice a qué
+// renglón va, usa el pago en lugar de lo anotado a mano en ese renglón. Por eso aquí se pide el renglón: sin él, el pago se
+// sumaría aparte y lo anotado a mano contaría dos veces. Lista = los renglones de esa tienda en el mes del pago (o, si ese
+// mes todavía no tiene, los del mes anterior); si no se pueden leer, una lista básica. Siempre está «Otro».
+const _GS_SUC_COD = { General: 0, Santiago: 1, Moca: 4, Navarrete: 7 };
+const _GS_RENGLONES_BASE = {
+    0: ['Contadora', 'Info Plus', 'Publicidad fija', 'Supabase y hosting', 'WhatsApp / Zernio'],
+    tienda: ['Alquiler', 'Luz (Edenorte)', 'Agua', 'Internet y teléfono', 'Nómina de la tienda (sueldos)', 'TSS patronal', 'Comisiones de vendedores']
+};
+let _gsRenglonesTok = 0;
+async function _gsCargarRenglones() {
+    const sel = document.getElementById('gs_renglon'); if(!sel) return;
+    const tok = ++_gsRenglonesTok, previo = sel.value;
+    const fecha = document.getElementById('gs_fecha').value || new Date().toISOString().slice(0, 10);
+    const cod = _GS_SUC_COD[document.getElementById('gs_sucursal').value || 'General'] ?? 0;
+    const mes = fecha.slice(0, 7), d = new Date(mes + '-01T12:00:00'); d.setMonth(d.getMonth() - 1);
+    const mesAnt = d.toISOString().slice(0, 7);
+    let lista = [], fallo = false;
+    try {
+        const { data, error } = await supabaseClient.from('conta_equilibrio').select('mes,gastos').eq('codlocalidad', cod).in('mes', [mes + '-01', mesAnt + '-01']);
+        if(error) throw error;
+        const de = m => ((data || []).find(f => String(f.mes).slice(0, 7) === m) || {}).gastos || [];
+        const nombres = g => (Array.isArray(g) ? g : []).map(x => String((x && x.concepto) || '').trim()).filter(Boolean);
+        lista = nombres(de(mes)); if(!lista.length) lista = nombres(de(mesAnt));
+    } catch(e) { fallo = true; logError('gs renglones equilibrio', e); }
+    if(tok !== _gsRenglonesTok) return;
+    const av = document.getElementById('gs_renglon_aviso'); if(av) av.style.display = fallo ? '' : 'none'; // se avisa: con la lista básica un nombre distinto se contaría aparte
+    if(!lista.length) lista = cod === 0 ? _GS_RENGLONES_BASE[0] : _GS_RENGLONES_BASE.tienda;
+    const vistos = {}; lista = lista.filter(n => { const k = n.toLowerCase().replace(/\s+/g, ' '); if(vistos[k]) return false; vistos[k] = 1; return true; });
+    sel.innerHTML = '<option value="">Elija el renglón…</option>' + lista.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('') + '<option value="__otro">Otro (escribir el nombre)</option>';
+    if(previo && [...sel.options].some(o => o.value === previo)) sel.value = previo;
+    _gsRenglonCambio();
+}
+function _gsRenglonCambio() {
+    const sel = document.getElementById('gs_renglon'), ro = document.getElementById('gs_renglon_otro');
+    if(!sel || !ro) return;
+    const otro = sel.value === '__otro'; ro.style.display = otro ? '' : 'none';
+    if(otro) setTimeout(() => ro.focus(), 0);
 }
 // Autocompletar de proveedores ya usados (nombre → al elegirlo rellena el RNC)
 let _gsProvMap = {};
@@ -3726,6 +3769,10 @@ async function guardarGastoSimple(btn) {
     if(!fecha) return toast('Indique la fecha.', 'error');
     if(!categoria) return toast('Seleccione la categoría.', 'error');
     if(monto <= 0) return toast('Indique el monto.', 'error');
+    // Renglón del Punto de equilibrio (obligatorio, 14-dic-2026): sin él el pago se contaría aparte de lo anotado a mano.
+    const rSel = document.getElementById('gs_renglon')?.value || '';
+    const renglon = (rSel === '__otro' ? (document.getElementById('gs_renglon_otro')?.value || '') : rSel).trim();
+    if(!renglon) return toast(rSel === '__otro' ? 'Escriba el nombre del renglón.' : 'Elija a qué renglón del punto de equilibrio va este gasto.', 'error');
     const orig = btn ? btn.innerHTML : ''; if(btn) { btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader"></i> Guardando…'; }
     // Campos fiscales (606) — opcionales
     const ncf = (document.getElementById('gs_ncf')?.value || '').trim().toUpperCase();
@@ -3737,7 +3784,9 @@ async function guardarGastoSimple(btn) {
     if(itbis > monto) return toast('El ITBIS no puede ser mayor que el monto.', 'error');
     try {
         const { error } = await supabaseClient.from('conta_movimientos').insert([{ fecha, tipo: 'gasto', categoria, sucursal, monto, metodo_pago: metodo, descripcion: desc || null,
-            ncf: ncf || null, rnc_proveedor: rnc || null, proveedor_nombre: provNom || null, itbis, tipo_gasto_dgii: ncf ? tipoDgii : null }]);
+            ncf: ncf || null, rnc_proveedor: rnc || null, proveedor_nombre: provNom || null, itbis, tipo_gasto_dgii: ncf ? tipoDgii : null, renglon_equilibrio: renglon,
+            // Lo registra a mano alguien con permiso de contabilidad: entra confirmado (sin esto la base lo deja «por confirmar» y no sumaría).
+            estado: 'confirmado', anotado_por: (sessionUser && (sessionUser.nombre || sessionUser.usuario)) || null }]);
         if(error) throw error;
         toast('✅ Gasto registrado.' + (ncf ? ' 🧾 Saldrá en el 606.' : ''));
         cerrarGastoSimple();

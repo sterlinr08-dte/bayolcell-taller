@@ -4855,10 +4855,17 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
         <div class="modal-body">
             <p style="color:var(--text-muted); font-size:12.5px; margin:0 0 12px;">Seleccione la <b>categoría</b> e indique el <b>monto</b>. No necesita conocimientos de contabilidad.</p>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                <div class="form-row"><label>Fecha *</label><input type="date" id="gs_fecha"></div>
-                <div class="form-row"><label>Tienda *</label><select id="gs_sucursal"><option value="General">General (ambas)</option><option value="Santiago">Santiago</option><option value="Moca">Moca</option></select></div>
+                <div class="form-row"><label>Fecha *</label><input type="date" id="gs_fecha" onchange="_gsCargarRenglones()"></div>
+                <div class="form-row"><label>Tienda *</label><select id="gs_sucursal" onchange="_gsCargarRenglones()"><option value="General">General (todas las tiendas)</option><option value="Santiago">Santiago</option><option value="Moca">Moca</option><option value="Navarrete">Navarrete</option></select></div>
             </div>
             <div class="form-row" style="margin-top:8px;"><label>Categoría del gasto *</label><select id="gs_categoria"></select></div>
+            <!-- 14-dic-2026 (dueño, opción A): a qué renglón del Punto de equilibrio va este pago. Así el equilibrio usa el pago en
+                 lugar de lo anotado a mano en ese renglón y no lo cuenta dos veces. -->
+            <div class="form-row" style="margin-top:8px;"><label for="gs_renglon">¿A qué renglón del punto de equilibrio va? *</label>
+                <select id="gs_renglon" onchange="_gsRenglonCambio()"><option value="">Cargando…</option></select>
+                <input id="gs_renglon_otro" placeholder="Nombre del renglón (ej. Fumigación)" style="display:none; margin-top:6px;" aria-label="Nombre del renglón nuevo">
+                <small id="gs_renglon_aviso" style="display:none; color:#b45309; font-size:13px;">No se pudo leer la lista del punto de equilibrio: esta es una lista básica. Elija el nombre igual al que tiene el renglón o use «Otro».</small>
+                <small style="color:var(--text-muted); font-size:12px;">Este pago reemplaza lo anotado a mano en ese renglón, para no contarlo dos veces.</small></div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
                 <div class="form-row"><label>Monto (RD$) *</label><input type="number" step="0.01" min="0" id="gs_monto" placeholder="0.00" inputmode="decimal"></div>
                 <div class="form-row"><label>Pagado con</label><select id="gs_metodo"><option value="Efectivo">Efectivo</option><option value="Banco">Banco / Transferencia</option><option value="Tarjeta">Tarjeta</option><option value="Crédito">Crédito (por pagar)</option></select></div>
@@ -5778,14 +5785,14 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 
 <!-- taller-app.min.js la genera scripts/minificar.sh (robot de GitHub al cambiar taller-app.js). El código fuente sigue en taller-app.js. -->
 <script defer src="crm-ortografia.js?v=20261102-or1"></script>
-<script defer src="taller-app.min.js?v=20261211-gb1"></script>
+<script defer src="taller-app.min.js?v=20261214-ge2"></script>
 <script defer src="crm-estilos.js?v=20261110-c1"></script>
 <script defer src="taller-app-movil.js?v=20261027-m3"></script>
 <script defer src="conta-base.js?v=20261108-cb2"></script>
 <script defer src="conta-ventas.js?v=20261108-rv4"></script>
 <link rel="stylesheet" href="conta-captura.css?v=20261109-pc2">
-<script defer src="conta-captura.js?v=20261130-pc3"></script>
-<script defer src="conta-equilibrio.js?v=20261211-pe35"></script>
+<script defer src="conta-captura.js?v=20261214-pc4"></script>
+<script defer src="conta-equilibrio.js?v=20261214-pe37"></script>
 <script defer src="conta-asientos-auto.js?v=20261109-aa1"></script>
 <script defer src="taller-recepcion.js?v=20261108-g25"></script>
 <script defer src="taller-prefactura.js?v=20261102-pm2"></script>

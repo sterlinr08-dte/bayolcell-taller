@@ -30,7 +30,11 @@
   }
   function resumen(filas) {
     var r = { total: 0, confirmados: 0, estimados: 0, revisar: 0, pendientes: 0, sinSoporte: 0, montoConfirmado: 0, montoEstimado: 0 };
-    (filas || []).forEach(function (f) { (f.gastos || []).forEach(function (g) {
+    var banco = api() && api()._banco;
+    (filas || []).forEach(function (f) { (f.gastos || []).forEach(function (g, i) {
+      // Renglón que sale de los pagos registrados (conta_movimientos): cuenta como confirmado y con soporte.
+      var b = banco && f && st().filas[f.codlocalidad] === f ? banco(f.codlocalidad, i) : null;
+      if (b) { r.total++; r.confirmados++; r.montoConfirmado += b.banco; return; }
       var e = estado(g); r.total++;
       if (e === 'confirmado') { r.confirmados++; r.montoConfirmado += Number(g.monto); }
       else if (e === 'estimado') { r.estimados++; r.montoEstimado += Number(g.monto); }
