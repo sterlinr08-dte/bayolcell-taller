@@ -118,3 +118,9 @@ no entran; noviembre 2026 y anteriores no consultan la tabla; el mes siguiente e
 lectura se avisa y las cifras salen con lo anotado a mano; apagado con `localStorage.bc_pe_mov_off='1'`; más de 1,000 pagos se
 leen por páginas; dos renglones del mismo gasto (mismo nombre o misma clave) no suman lo anotado a mano encima de los pagos.
 Uso: `node scripts/pruebas/equilibrio-movimientos.cjs`.
+
+## gasto-renglon.cjs (14-dic-2026)
+«Registrar gasto» pide a qué renglón del Punto de equilibrio va el pago (dueño, opción A), con datos inventados y navegador, a
+390 y 1280 px: la lista sale de los renglones de esa tienda en el mes del pago (o del mes anterior), sin repetir, con «Otro» al
+final; sin renglón no guarda; «Otro» pide el nombre; lo guardado lleva `renglon_equilibrio`; Navarrete está en las tiendas; si no
+se puede leer el equilibrio sale una lista básica; selector de 44 px o más. Uso: `node scripts/pruebas/gasto-renglon.cjs [carpeta]`.
