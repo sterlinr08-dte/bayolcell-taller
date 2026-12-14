@@ -2,7 +2,8 @@
  * El dueño anota a mano los gastos fijos de cada tienda y los comunes de la empresa;
  * las ventas y el costo salen de Info Plus (RPC estado_mensual_cat). Se guarda en conta_equilibrio
  * (una fila por mes y tienda; codlocalidad 0 = gastos comunes).
- * Desde diciembre 2026 (14-dic-2026) un renglón con pagos registrados en conta_movimientos usa la suma de esos pagos;
+ * Desde diciembre 2026 (14-dic-2026) un renglón con pagos confirmados en conta_movimientos usa la suma de esos pagos
+ * (los que están «por confirmar» se ven aparte y no suman);
  * lo anotado a mano queda de referencia y no se cuenta dos veces. Ver MOV_DESDE.
  * Capa aislada: envuelve contaTab() para sumar la pestaña sin tocar taller-app.js.
  * Apagar: localStorage.bc_pe_off='1'. API: window.BayolEquilibrio. */
@@ -110,6 +111,8 @@
   // meses anteriores quedan como se anotaron a mano. Mercancía (compra), capital de préstamos, socio y pases entre
   // cuentas nunca entran. Un renglón, una sola fuente: si tiene pagos en la tabla, manda la tabla y lo escrito a mano
   // queda solo de referencia. Nunca se escribe en g.monto. Apagar en un equipo: localStorage.bc_pe_mov_off='1'.
+  // Solo suma lo confirmado (dueño, 14-dic-2026): un pago «por confirmar», o sin estado, no entra al total hasta que
+  // se confirme; se muestra aparte, por tienda, para que no se pierda de vista.
   var MOV_DESDE = '2026-12';
   var MOV_SUC = { general: 0, santiago: 1, moca: 4, navarrete: 7 };
   function movOn(mes) { try { if (localStorage.getItem('bc_pe_mov_off') === '1') return false; } catch (e) {} return !!mes && mes >= MOV_DESDE; }
@@ -117,6 +120,20 @@
   function movCod(s) { var k = normC(s); return Object.prototype.hasOwnProperty.call(MOV_SUC, k) ? MOV_SUC[k] : 0; }
   function r2m(n) { return Math.round(n * 100) / 100; }
   function fechaCorta(f) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(f || '')); return m ? m[3] + '/' + m[2] : ''; }
+  function movOk(m) { return !!m && m.estado === 'confirmado'; }
+  // Pagos por confirmar, por tienda: { cod: { n, monto, pagos } }. No suman.
+  function movPend(rows) {
+    var out = {};
+    (rows || []).forEach(function (m) {
+      var monto = Number(m.monto); if (!isFinite(monto) || monto === 0) return;
+      var cod = movCod(m.sucursal), p = out[cod] || (out[cod] = { n: 0, monto: 0, pagos: [] });
+      p.n++; p.monto = r2m(p.monto + monto);
+      p.pagos.push({ fecha: m.fecha, monto: monto, texto: m.proveedor_nombre || m.descripcion || m.categoria || '', renglon: String(m.renglon_equilibrio == null ? '' : m.renglon_equilibrio).trim(), por: m.anotado_por || '' });
+    });
+    return out;
+  }
+  // Por confirmar de una tienda en el mes que se ve; null si no hay.
+  function pendDe(cod) { var mv = st.movs; return (mv && mv.pend && mv.pend[cod]) || null; }
   // Agrupa los pagos leídos por tienda y renglón: { cod: [{ renglon, k, c, monto, n, pagos }] }
   function movAgrupar(rows) {
     var out = {};
@@ -132,12 +149,13 @@
     return out;
   }
   // Lee los gastos del mes desde la tabla, de mil en mil para que ninguno se quede fuera. null = ese mes no lee de la tabla.
+  // Devuelve los confirmados agrupados y, en .pend, los que están por confirmar (no suman).
   async function leerMovs(cli, mes) {
     if (!movOn(mes)) return null;
     var per = periodo(mes), rows = [], paso = 1000;
     for (var desde = 0; ; desde += paso) {
       var r = await cli.from('conta_movimientos')
-        .select('id,fecha,monto,sucursal,categoria,descripcion,proveedor_nombre,metodo_pago,mes_corresponde,renglon_equilibrio')
+        .select('id,fecha,monto,sucursal,categoria,descripcion,proveedor_nombre,metodo_pago,mes_corresponde,renglon_equilibrio,estado,anotado_por')
         .eq('tipo', 'gasto')
         .or('mes_corresponde.eq.' + per.ini + ',and(mes_corresponde.is.null,fecha.gte.' + per.ini + ',fecha.lt.' + per.fin + ')')
         .order('fecha', { ascending: true }).order('id', { ascending: true })
@@ -146,7 +164,9 @@
       rows = rows.concat(r.data || []);
       if (!r.data || r.data.length < paso) break;
     }
-    return movAgrupar(rows);
+    var out = movAgrupar(rows.filter(movOk));
+    out.pend = movPend(rows.filter(function (m) { return !movOk(m); }));
+    return out;
   }
   // Lista efectiva de una tienda: cada renglón con lo anotado a mano (mano) y lo que suman sus pagos (banco); al final,
   // los pagos cuyo renglón no está en la lista. ef = lo que cuenta: banco si hay pagos, si no lo anotado a mano.
@@ -1331,6 +1351,13 @@
         (r.cub ? '<p class="pe-banco-n">Ya está contado en los pagos registrados de «' + esc(r.cub) + '»' + esc(mano) + '.</p></div>' :
         '<details class="pe-banco-d"><summary>Pagos registrados · ' + r.n + (r.n === 1 ? ' pago' : ' pagos') + esc(mano) + '</summary>' + sinR + '<ul>' + det + '</ul></details></div>');
     }
+    // Pagos por confirmar de esta tienda: se ven, pero no suman hasta que se confirmen.
+    function htmlPend() {
+      var pd = pendDe(cod); if (!pd) return '';
+      var det = pd.pagos.map(function (x) { return '<li><span>' + esc(fechaCorta(x.fecha)) + (x.renglon ? ' · ' + esc(x.renglon) : '') + (x.texto ? ' · ' + esc(x.texto) : '') + (x.por ? ' · anotó ' + esc(x.por) : '') + '</span><b>' + plata(x.monto) + '</b></li>'; }).join('');
+      return '<div class="pe-pend" role="status"><details class="pe-banco-d"><summary>Por confirmar · ' + pd.n + (pd.n === 1 ? ' pago' : ' pagos') + ' · ' + plata(pd.monto) + '</summary>' +
+        '<p class="pe-banco-n">No suman todavía. Entran al total cuando se confirmen.</p><ul>' + det + '</ul></details></div>';
+    }
     var filas = f.gastos.map(function (g, i) {
       function envolver(html) { return window.BayolCaptura ? window.BayolCaptura.render(g, cod, i, html) : html; }
       // Con pagos en la tabla de movimientos, el renglón sale de ahí: no se escribe a mano (una sola fuente).
@@ -1344,7 +1371,7 @@
         '<input class="pe-g-m" data-i="' + i + '" inputmode="decimal" value="' + (g.monto === '' || g.monto == null ? '' : num(g.monto)) + '" placeholder="' + (function () { var a = enBlanco(g) ? montoAnterior(cod, g) : null; return a ? '≈ ' + Math.round(a).toLocaleString('es-DO') + ' (mes anterior)' : '0.00'; })() + '" oninput="BayolEquilibrio._m(' + cod + ',' + i + ',this.value)" aria-label="Monto de ' + esc(g.concepto) + '">' +
         '<button class="pe-x" title="Quitar" aria-label="Quitar" onclick="BayolEquilibrio._q(' + cod + ',' + i + ')"><span aria-hidden="true">×</span></button>' +
       '</div>' + trae);
-    }).join('') + le.filter(function (r) { return !r.g; }).map(htmlBanco).join('');
+    }).join('') + le.filter(function (r) { return !r.g; }).map(htmlBanco).join('') + htmlPend();
     var vars = '';
     if (esTienda) {
       var fv = f.variables || {};
@@ -1666,6 +1693,7 @@
         var nom = cod === 0 ? 'Gastos comunes' : TIENDAS.filter(function (t) { return t.cod === cod; })[0].nombre;
         gfil.push([nom.toUpperCase(), '']);
         listaEf(cod).forEach(function (x) { gfil.push(['   ' + x.concepto + (x.cub ? ' (ya contado en pagos registrados)' : x.banco != null ? ' (pagos registrados)' : ''), x.ef == null ? '' : x.ef]); });
+        var pdx = pendDe(cod); if (pdx) gfil.push(['   Por confirmar, no suma: ' + pdx.n + (pdx.n === 1 ? ' pago' : ' pagos') + ' por RD$ ' + pdx.monto.toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), '']);
         gfil.push(['   Total ' + nom, r2(totalFijos(cod))], []);
       });
       hoja('Gastos', gfil, [44, 16], { B: RD });
@@ -1741,6 +1769,7 @@
       '#conta-equilibrio .pe-g-m{text-align:right;font-variant-numeric:tabular-nums}',
       '#conta-equilibrio .pe-g input[readonly]{background:#f8fafc;color:#475569}',
       '#conta-equilibrio .pe-auto{width:44px;height:48px;display:grid;place-items:center;color:#94a3b8}',
+      '#conta-equilibrio .pe-pend{margin:6px 0 10px;border:1px dashed #f59e0b;border-radius:10px;background:#fffbeb;padding:2px 6px}#conta-equilibrio .pe-pend summary{color:#92400e;font-weight:600}',
       '#conta-equilibrio .pe-banco{margin:6px 0 10px}#conta-equilibrio .pe-banco .pe-g{margin-bottom:2px}#conta-equilibrio .pe-banco-x .pe-g-c{border-style:dashed}',
       '#conta-equilibrio .pe-banco-d{font-size:12px;color:#64748b;padding:0 4px}#conta-equilibrio .pe-banco-d summary{cursor:pointer;min-height:28px;display:flex;align-items:center}#conta-equilibrio .pe-banco-d ul{list-style:none;margin:4px 0 0;padding:0}#conta-equilibrio .pe-banco-d li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid #eef2f7}#conta-equilibrio .pe-banco-d li b{font-variant-numeric:tabular-nums;white-space:nowrap;color:#334155}#conta-equilibrio .pe-banco-n{margin:4px 0;color:#b45309}',
       '#conta-equilibrio .pe-meta{border:1px solid #fde4d8;background:#fff8f4;border-radius:12px;padding:12px;margin:10px 0}',
@@ -2032,7 +2061,7 @@
     _estado: function () { return st; },
     _pintar: pintar,
     _refrescar: refrescarCalculo,
-    _banco: bancoDe, _listaEf: listaEf, _movAgrupar: movAgrupar, _leerMovs: leerMovs,
+    _banco: bancoDe, _listaEf: listaEf, _movAgrupar: movAgrupar, _leerMovs: leerMovs, _movPend: movPend, _pend: pendDe,
     _m: editMonto, _c: editConcepto, _a: agregarConcepto, _q: quitarConcepto, _v: editVar, _d: editDias, _r: editComun, _rp: editRepartoPct, _n: sugerirNomina, _pb: editPrestamo, _pm: modoPrestamo, _pa: agregarPrestamo, _pq: quitarPrestamo, _mt: editMeta, _ms: usarMetaSugerida, _mp: mesPaso, _ma: abrirMeses, _vp: editVendPct, _vq: function (n) { st.vendQ = n; st.animar = true; pintar(); }, _hoy: function (d) { st.hoyIdx = (st.hoyIdx || 0) + d; pintar(); }, _vs: hojaVend, _vc: cerrarHoja, _anim: animarEntrada, _vm: editVendMonto, _vr: repartirVend, _cubre: cubreGastos, _ga: aprobarGanancia, _gan: function (cod) { var x = calcular().tiendas.filter(function (y) { return y.t.cod === cod; })[0]; return ganancia(x); }, _fa: irAFalta, _tn: traerNomina, _mas: recordarMas
   };
 

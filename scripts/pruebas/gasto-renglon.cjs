@@ -77,6 +77,7 @@ const EQ = [
     r = await ev(async () => { const s = document.getElementById('gs_renglon'); s.value = 'Luz (Edenorte)'; s.dispatchEvent(new Event('change')); await guardarGastoSimple(null); await w(60); return window.__ins.at(-1); });
     c('con renglón: guarda tipo gasto, Santiago, 9,500 y renglon_equilibrio «Luz (Edenorte)»',
       r && r.tb === 'conta_movimientos' && r.filas[0].renglon_equilibrio === 'Luz (Edenorte)' && r.filas[0].sucursal === 'Santiago' && r.filas[0].monto === 9500 && r.filas[0].tipo === 'gasto', r);
+    c('con renglón: entra confirmado y con quién lo anotó (si no, la base lo deja «por confirmar» y no suma)', r && r.filas[0].estado === 'confirmado' && r.filas[0].anotado_por === 'Admin', r);
     // Con «Otro» y nombre escrito.
     await abrir('Navarrete', '2026-12-10');
     r = await ev(async () => { document.getElementById('gs_monto').value = '1200'; const s = document.getElementById('gs_renglon'); s.value = '__otro'; s.dispatchEvent(new Event('change')); document.getElementById('gs_renglon_otro').value = '  Fumigación  '; await guardarGastoSimple(null); await w(60); return window.__ins.at(-1); });

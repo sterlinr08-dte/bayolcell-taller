@@ -3784,7 +3784,9 @@ async function guardarGastoSimple(btn) {
     if(itbis > monto) return toast('El ITBIS no puede ser mayor que el monto.', 'error');
     try {
         const { error } = await supabaseClient.from('conta_movimientos').insert([{ fecha, tipo: 'gasto', categoria, sucursal, monto, metodo_pago: metodo, descripcion: desc || null,
-            ncf: ncf || null, rnc_proveedor: rnc || null, proveedor_nombre: provNom || null, itbis, tipo_gasto_dgii: ncf ? tipoDgii : null, renglon_equilibrio: renglon }]);
+            ncf: ncf || null, rnc_proveedor: rnc || null, proveedor_nombre: provNom || null, itbis, tipo_gasto_dgii: ncf ? tipoDgii : null, renglon_equilibrio: renglon,
+            // Lo registra a mano alguien con permiso de contabilidad: entra confirmado (sin esto la base lo deja «por confirmar» y no sumaría).
+            estado: 'confirmado', anotado_por: (sessionUser && (sessionUser.nombre || sessionUser.usuario)) || null }]);
         if(error) throw error;
         toast('✅ Gasto registrado.' + (ncf ? ' 🧾 Saldrá en el 606.' : ''));
         cerrarGastoSimple();

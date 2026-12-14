@@ -33,6 +33,8 @@ function cliente(datos, reg) {
       reg.movs.push(q);
       if (datos.fallaMovs) return { data: null, error: { message: 'fallo simulado' } };
       const tipo = q.f.find(x => x[0] === 'eq' && x[1] === 'tipo');
+      const sel = q.f.find(x => x[0] === 'select');
+      if (!sel || !/(^|,)estado(,|$)/.test(String(sel[1]))) return { data: null, error: { message: 'la consulta no pide el estado: ' + JSON.stringify(sel) } };
       const m = /^mes_corresponde\.eq\.(\d{4}-\d{2}-01),and\(mes_corresponde\.is\.null,fecha\.gte\.(\d{4}-\d{2}-01),fecha\.lt\.(\d{4}-\d{2}-01)\)$/.exec(q.or || '');
       if (!tipo || tipo[2] !== 'gasto' || !m || m[1] !== m[2] || !q.rango) return { data: null, error: { message: 'filtro inesperado: ' + JSON.stringify(q) } };
       const filas = (datos.movs || []).filter(x => x.tipo === 'gasto' && (x.mes_corresponde === m[1] || (x.mes_corresponde == null && x.fecha >= m[2] && x.fecha < m[3])))
@@ -119,7 +121,9 @@ const FILAS = {
 };
 const VENTAS = { '2026-11': { 1: { venta: 900000, costo: 600000 }, 4: { venta: 500000, costo: 340000 }, 7: { venta: 300000, costo: 200000 } },
   '2026-12': { 1: { venta: 400000, costo: 270000 }, 4: { venta: 210000, costo: 140000 }, 7: { venta: 120000, costo: 80000 } } };
-const M = (id, tipo, fecha, monto, sucursal, renglon, mesC, prov) => ({ id, tipo, fecha, monto, sucursal, renglon_equilibrio: renglon, mes_corresponde: mesC || null, categoria: 'Inventada', descripcion: 'Pago inventado ' + id, proveedor_nombre: prov || null, metodo_pago: 'transferencia' });
+const M = (id, tipo, fecha, monto, sucursal, renglon, mesC, prov) => ({ id, tipo, fecha, monto, sucursal, renglon_equilibrio: renglon, mes_corresponde: mesC || null, categoria: 'Inventada', descripcion: 'Pago inventado ' + id, proveedor_nombre: prov || null, metodo_pago: 'transferencia', estado: 'confirmado', anotado_por: null });
+// Igual que M, pero con otro estado ('por_confirmar', o undefined para simular un pago sin estado) y quién lo anotó.
+const MP = (estado, por, ...a) => Object.assign(M(...a), { estado, anotado_por: por || null });
 const MOVS = [
   M('m01', 'gasto', '2026-12-03', 9500, 'Santiago', 'Luz (Edenorte)', null, 'Edenorte inventada'),          // llena un renglón en blanco
   M('m02', 'gasto', '2026-12-15', 40000, 'Santiago', 'Nómina de la tienda (sueldos)'),                       // dos pagos al mismo renglón:
@@ -229,6 +233,38 @@ async function correr() {
   c('dobles: total de Santiago = 99,500 + 90,700 estimado de noviembre = 190,200, sin sumar dos veces', esperado === 99500 && r[1] === 190200, r);
   c('dobles: la pantalla dice «Ya está contado» en los renglones cubiertos y lo guardado a mano no cambia',
     (p.html(1).match(/Ya está contado en los pagos registrados/g) || []).length === 2 && p.E._estado().filas[1].gastos[2].monto === 2400 && p.E._estado().sucio === false, 0);
+
+  // 10. Solo suma lo confirmado: lo que está «por confirmar» (o sin estado) se ve aparte y no entra al total.
+  const MPEND = [
+    MP('por_confirmar', 'Muse', 'p1', 'gasto', '2026-12-03', 9500, 'Santiago', 'Luz (Edenorte)', null, 'Edenorte inventada'),   // renglón en blanco: sigue estimado (9,000)
+    MP('por_confirmar', 'Muse', 'p2', 'gasto', '2026-12-15', 85000, 'Santiago', 'Nómina de la tienda (sueldos)'),               // renglón con monto a mano: sigue lo de a mano (80,000)
+    M('p3', 'gasto', '2026-12-10', 3100, 'Santiago', 'Internet y teléfono'),                                                    // confirmado: 3,100
+    MP('por_confirmar', 'Muse', 'p4', 'gasto', '2026-12-20', 900, 'Santiago', 'Internet y teléfono'),                           //   más uno por confirmar al mismo renglón: no suma
+    MP(undefined, null, 'p5', 'gasto', '2026-12-08', 1200, 'Moca', 'Fumigación'),                                               // sin estado: cuenta como por confirmar, no crea renglón aparte
+    MP('otro', null, 'p6', 'gasto', '2026-12-09', 800, 'General', null),                                                        // estado desconocido: tampoco suma
+    MP('por_confirmar', 'Muse', 'p7', 'compra', '2026-12-10', 500000, 'Santiago', 'Alquiler')                                   // mercancía: ni suma ni sale en por confirmar
+  ];
+  p = crear({ datos: { filas: FILAS, ventas: VENTAS, movs: MPEND } });
+  cal = await p.mes('2026-12'); r = p.resumen(cal); le = copia(p.E._listaEf(1));
+  const dp = n => le.find(x => x.concepto === n) || {};
+  c('por confirmar: Santiago = 165,400 de siempre + 100 del internet confirmado = 165,500; lo por confirmar no suma', r[1] === 165500, r);
+  c('por confirmar: luz sigue sin pago (se estima), nómina sigue con los 80,000 a mano', dp('Luz (Edenorte)').banco == null && dp('Nómina de la tienda (sueldos)').banco == null && dp('Nómina de la tienda (sueldos)').ef === 80000, [dp('Luz (Edenorte)'), dp('Nómina de la tienda (sueldos)')]);
+  c('por confirmar: internet toma solo el pago confirmado (3,100 en 1 pago)', dp('Internet y teléfono').banco === 3100 && dp('Internet y teléfono').n === 1, dp('Internet y teléfono'));
+  c('por confirmar: Moca 35,000 y comunes 31,500 como sin pagos; no aparece renglón aparte', r[4] === 35000 && r.comunes === 31500 && !copia(p.E._listaEf(4)).some(x => !x.g) && !copia(p.E._listaEf(0)).some(x => !x.g), r);
+  const pd1 = copia(p.E._pend(1)), pd4 = copia(p.E._pend(4)), pd0 = copia(p.E._pend(0));
+  c('por confirmar: Santiago 3 pagos por 95,400; Moca 1 por 1,200 (sin estado); comunes 1 por 800 (estado desconocido); la mercancía no sale', pd1 && pd1.n === 3 && pd1.monto === 95400 && pd4 && pd4.n === 1 && pd4.monto === 1200 && pd0 && pd0.n === 1 && pd0.monto === 800 && p.E._pend(7) === null, [pd1, pd4, pd0]);
+  h1 = p.html(1);
+  c('por confirmar: la pantalla de Santiago lo dice, con quién lo anotó y que no suma', /Por confirmar · 3 pagos/.test(h1) && /anotó Muse/.test(h1) && /No suman todavía/.test(h1) && /Por confirmar · 1 pago /.test(p.html(4)), 0);
+  c('por confirmar: nada escrito a mano cambia y no queda nada por guardar', p.E._estado().filas[1].gastos[2].monto === 80000 && p.E._estado().sucio === false, 0);
+  // Los mismos pagos, ya confirmados: ahora sí entran, y el aviso desaparece.
+  p = crear({ datos: { filas: FILAS, ventas: VENTAS, movs: MPEND.map(m => Object.assign({}, m, { estado: 'confirmado' })) } });
+  r = p.resumen(await p.mes('2026-12'));
+  // 50,000 + luz 9,500 + nómina 85,000 + TSS estimada 12,700 + comisiones 10,000 + internet 4,000 + agua estimada 700 = 171,900
+  c('ya confirmados: Santiago 171,900, Moca 36,200, y ningún «Por confirmar» en pantalla', r[1] === 171900 && r[4] === 36200 && p.E._pend(1) === null && !/Por confirmar/.test(p.html(1) + p.html(4) + p.html('comunes')), r);
+  // 2 (repaso): con todo confirmado no hay aviso de «Por confirmar».
+  p = crear({ datos: { filas: FILAS, ventas: VENTAS, movs: MOVS } });
+  await p.mes('2026-12');
+  c('todo confirmado (datos del escenario 2): sin aviso de «Por confirmar»', !/Por confirmar/.test(p.html(1) + p.html(4) + p.html(7) + p.html('comunes')), 0);
 
   console.log(fallos ? '\n' + fallos + ' FALLO(S)' : '\nTodo bien');
   return fallos;

@@ -110,17 +110,18 @@ para otro puerto; el servidor ya acepta `PUERTO`).
 
 ## equilibrio-movimientos.cjs (14-dic-2026)
 Punto de equilibrio leyendo los pagos registrados (`conta_movimientos`), con datos inventados. No usa navegador, servidor ni
-Internet: carga `conta-equilibrio.js` y `conta-captura.js` en Node con una base simulada. 35 comprobaciones en 9 escenarios:
+Internet: carga `conta-equilibrio.js` y `conta-captura.js` en Node con una base simulada. 44 comprobaciones en 10 escenarios:
 sin pagos registrados las cifras quedan iguales a las de hoy; con pagos, el renglón que tiene pagos usa la suma de la tabla y lo
 escrito a mano queda sin tocar (no se cuenta dos veces); el pago cae en su renglón por nombre o por clave (nómina, TSS,
 comisiones); el mes al que corresponde manda sobre la fecha de pago; compras, capital de préstamos, socio y pases entre cuentas
 no entran; noviembre 2026 y anteriores no consultan la tabla; el mes siguiente estima con lo que de verdad se pagó; un fallo de
 lectura se avisa y las cifras salen con lo anotado a mano; apagado con `localStorage.bc_pe_mov_off='1'`; más de 1,000 pagos se
-leen por páginas; dos renglones del mismo gasto (mismo nombre o misma clave) no suman lo anotado a mano encima de los pagos.
+leen por páginas; dos renglones del mismo gasto (mismo nombre o misma clave) no suman lo anotado a mano encima de los pagos;
+solo suma lo confirmado: un pago «por confirmar», sin estado o con un estado desconocido se ve aparte y no entra al total.
 Uso: `node scripts/pruebas/equilibrio-movimientos.cjs`.
 
 ## gasto-renglon.cjs (14-dic-2026)
 «Registrar gasto» pide a qué renglón del Punto de equilibrio va el pago (dueño, opción A), con datos inventados y navegador, a
 390 y 1280 px: la lista sale de los renglones de esa tienda en el mes del pago (o del mes anterior), sin repetir, con «Otro» al
-final; sin renglón no guarda; «Otro» pide el nombre; lo guardado lleva `renglon_equilibrio`; Navarrete está en las tiendas; si no
+final; sin renglón no guarda; «Otro» pide el nombre; lo guardado lleva `renglon_equilibrio`, estado «confirmado» y quién lo anotó; Navarrete está en las tiendas; si no
 se puede leer el equilibrio sale una lista básica; selector de 44 px o más. Uso: `node scripts/pruebas/gasto-renglon.cjs [carpeta]`.
