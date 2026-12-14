@@ -4864,6 +4864,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             <div class="form-row" style="margin-top:8px;"><label for="gs_renglon">¿A qué renglón del punto de equilibrio va? *</label>
                 <select id="gs_renglon" onchange="_gsRenglonCambio()"><option value="">Cargando…</option></select>
                 <input id="gs_renglon_otro" placeholder="Nombre del renglón (ej. Fumigación)" style="display:none; margin-top:6px;" aria-label="Nombre del renglón nuevo">
+                <small id="gs_renglon_aviso" style="display:none; color:#b45309; font-size:13px;">No se pudo leer la lista del punto de equilibrio: esta es una lista básica. Elija el nombre igual al que tiene el renglón o use «Otro».</small>
                 <small style="color:var(--text-muted); font-size:12px;">Este pago reemplaza lo anotado a mano en ese renglón, para no contarlo dos veces.</small></div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
                 <div class="form-row"><label>Monto (RD$) *</label><input type="number" step="0.01" min="0" id="gs_monto" placeholder="0.00" inputmode="decimal"></div>

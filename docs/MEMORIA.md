@@ -99,7 +99,7 @@ listas y sincronización.
   - pe36/pc4 de la otra sesión, tal cual (35/35), con la migración `20261214130719` (ya aplicada en la base).
   - Opción A del dueño: campo obligatorio de renglón en «Registrar gasto», más Navarrete en las tiendas (`gasto-renglon.cjs` bien a 390 y 1280).
   - Así un pago no se suma encima de lo anotado a mano.
-  - Bitácora `2026-12-14-1245-claude-gasto-pide-renglon.md`.
+  - Bitácoras `2026-12-14-1245-claude-gasto-pide-renglon.md` y `…-1315-…-revision.md` (filtro `or()` probado en el servidor real; pendiente decidir categorías que no van al equilibrio).
 - **Vendedoras: cruce de fechas (6-dic, PR por publicar):** solo la consulta más reciente actualiza datos/error/cargando; los datos llevan sus propias fechas; «Imprimir» apagado hasta que las cifras sean del período. `vv-cruce-fechas.cjs` 32 PASS (la versión vieja falla). Bit. 2026-12-06-1230.
 - **Probador de teléfonos propio + letra 13 px (6-dic, PR #442):** dueño «Omítelo» (mobile-agent-testers) → luego «haz una copia y hazlo tú». `scripts/pruebas/probador-movil.cjs` recorre 32 pantallas × 4 equipos (iPhone simulado en Chrome, datos de prueba). `bc-letra-min.css` sube controles de 11.5–12.5 px a 13 px (236 → 0). Pendiente: los de 10–11 px, con datos reales. Bit. 2026-12-06-1135.
 - 6-dic: el dueño mandó el repo `pierridotite/mobile-agent-testers` (probar en teléfonos con IA, US$0.15–0.55 por teléfono). Decisión: «Omítelo». No se instala.

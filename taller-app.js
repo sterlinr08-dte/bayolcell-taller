@@ -3723,15 +3723,16 @@ async function _gsCargarRenglones() {
     const cod = _GS_SUC_COD[document.getElementById('gs_sucursal').value || 'General'] ?? 0;
     const mes = fecha.slice(0, 7), d = new Date(mes + '-01T12:00:00'); d.setMonth(d.getMonth() - 1);
     const mesAnt = d.toISOString().slice(0, 7);
-    let lista = [];
+    let lista = [], fallo = false;
     try {
         const { data, error } = await supabaseClient.from('conta_equilibrio').select('mes,gastos').eq('codlocalidad', cod).in('mes', [mes + '-01', mesAnt + '-01']);
         if(error) throw error;
         const de = m => ((data || []).find(f => String(f.mes).slice(0, 7) === m) || {}).gastos || [];
         const nombres = g => (Array.isArray(g) ? g : []).map(x => String((x && x.concepto) || '').trim()).filter(Boolean);
         lista = nombres(de(mes)); if(!lista.length) lista = nombres(de(mesAnt));
-    } catch(e) { logError('gs renglones equilibrio', e); }
+    } catch(e) { fallo = true; logError('gs renglones equilibrio', e); }
     if(tok !== _gsRenglonesTok) return;
+    const av = document.getElementById('gs_renglon_aviso'); if(av) av.style.display = fallo ? '' : 'none'; // se avisa: con la lista básica un nombre distinto se contaría aparte
     if(!lista.length) lista = cod === 0 ? _GS_RENGLONES_BASE[0] : _GS_RENGLONES_BASE.tienda;
     const vistos = {}; lista = lista.filter(n => { const k = n.toLowerCase().replace(/\s+/g, ' '); if(vistos[k]) return false; vistos[k] = 1; return true; });
     sel.innerHTML = '<option value="">Elija el renglón…</option>' + lista.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('') + '<option value="__otro">Otro (escribir el nombre)</option>';

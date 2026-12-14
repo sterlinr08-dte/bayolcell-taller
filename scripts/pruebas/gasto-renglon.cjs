@@ -60,8 +60,11 @@ const EQ = [
     await abrir('General', '2026-12-05'); r = await opciones();
     c('General sin equilibrio: lista básica de comunes', r.includes('Contadora') && r.includes('Info Plus') && !r.includes('Alquiler'), r);
     // Si no se puede leer el equilibrio: lista básica, sin error en pantalla.
-    await ev(() => { window.__eqFalla = true; }); await abrir('Santiago', '2026-12-05'); r = await opciones(); await ev(() => { window.__eqFalla = false; });
+    await ev(() => { window.__eqFalla = true; }); await abrir('Santiago', '2026-12-05'); r = await opciones(); const avisoFallo = await ev(() => getComputedStyle(document.getElementById('gs_renglon_aviso')).display !== 'none'); await ev(() => { window.__eqFalla = false; });
     c('si falla la lectura: lista básica de tienda', r.includes('Luz (Edenorte)') && r.includes('Comisiones de vendedores'), r);
+    c('si falla la lectura: se ve el aviso de lista básica', avisoFallo, avisoFallo);
+    await abrir('Santiago', '2026-12-10');
+    c('con la lectura bien: el aviso no se ve', await ev(() => getComputedStyle(document.getElementById('gs_renglon_aviso')).display === 'none'));
 
     // Guardar sin renglón: no guarda y avisa.
     await abrir('Santiago', '2026-12-10');
