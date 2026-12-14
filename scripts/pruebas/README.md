@@ -107,3 +107,14 @@ leads sin hacer esperar; búsqueda sin recrear la lista en cada tecla; conteo ex
 Instagram y Facebook abren; empleado no administrador; y todo apagado con `localStorage.bc_crm_rapido_off='1'`.
 Uso: `node scripts/pruebas/servidor.cjs &` y `node scripts/pruebas/crm-rapido.cjs [carpeta-capturas]` (`PUERTO=xxxx` en los dos
 para otro puerto; el servidor ya acepta `PUERTO`).
+
+## equilibrio-movimientos.cjs (14-dic-2026)
+Punto de equilibrio leyendo los pagos registrados (`conta_movimientos`), con datos inventados. No usa navegador, servidor ni
+Internet: carga `conta-equilibrio.js` y `conta-captura.js` en Node con una base simulada. 35 comprobaciones en 9 escenarios:
+sin pagos registrados las cifras quedan iguales a las de hoy; con pagos, el renglón que tiene pagos usa la suma de la tabla y lo
+escrito a mano queda sin tocar (no se cuenta dos veces); el pago cae en su renglón por nombre o por clave (nómina, TSS,
+comisiones); el mes al que corresponde manda sobre la fecha de pago; compras, capital de préstamos, socio y pases entre cuentas
+no entran; noviembre 2026 y anteriores no consultan la tabla; el mes siguiente estima con lo que de verdad se pagó; un fallo de
+lectura se avisa y las cifras salen con lo anotado a mano; apagado con `localStorage.bc_pe_mov_off='1'`; más de 1,000 pagos se
+leen por páginas; dos renglones del mismo gasto (mismo nombre o misma clave) no suman lo anotado a mano encima de los pagos.
+Uso: `node scripts/pruebas/equilibrio-movimientos.cjs`.
