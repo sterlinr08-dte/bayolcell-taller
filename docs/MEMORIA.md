@@ -95,7 +95,7 @@ listas y sincronización.
 - `whatsapp-ia-responder` v32 (Haiku 5.5): usted, «Buenas, a la orden», estimado/a solo si el nombre lo deja claro, sin «mi amor», casi sin emojis. Saludo lee al cliente; formulario solo si el último mensaje lo pide. Aprende de `whatsapp_ia_ejemplos` (42 + correcciones). Seguimientos prendidos hasta el 24-oct (tope 400/día); el 25-oct se apagan (tope 150).
 
 ## 6. Pendientes y esperas
-- **El equilibrio lee los pagos registrados + «Registrar gasto» pide el renglón (14-dic-2026, rama `claude/equilibrio-movimientos`, SIN PUBLICAR):**
+- **El equilibrio lee los pagos registrados + «Registrar gasto» pide el renglón (14-dic-2026, rama `claude/equilibrio-movimientos`, PUBLICADO con el «Publícalo» del dueño del 14-dic):**
   - pe36/pc4 de la otra sesión, tal cual (35/35), con la migración `20261214130719` (ya aplicada en la base).
   - Opción A del dueño: campo obligatorio de renglón en «Registrar gasto», más Navarrete en las tiendas (`gasto-renglon.cjs` bien a 390 y 1280).
   - Así un pago no se suma encima de lo anotado a mano.
