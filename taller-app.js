@@ -17560,6 +17560,11 @@ function _despReporteAbrir(info, histId) {
       <div class="modal-body dr-body">
         <div class="dr-ruta">${escapeHtml(_nombreAlmacen(info.origen))} → ${escapeHtml(_nombreAlmacen(info.destino))} · ${info.equipos.length} equipo(s)
           ${histId ? `<button type="button" class="dr-btn" onclick="imprimirDespacho('${histId}')"><i class="ti ti-printer"></i> Imprimir conduce</button>` : ''}</div>
+        <div class="dr-sec dr-muse">
+          <div class="dr-h"><i class="ti ti-robot"></i> Que lo envíe Muse <small>un solo mensaje con todo</small></div>
+          <div class="dr-ayuda">Le manda a Muse los reportes ya escritos y a quién va cada uno; Muse se encarga de enviarlos.</div>
+          <div class="dr-fila"><span class="dr-n"><b>Muse</b><small id="drMuseTel">${escapeHtml(_despMuseTel() || 'sin número')}</small></span><button type="button" class="dr-btn" onclick="_despRepCambiarMuse()">Cambiar número</button><button type="button" class="dr-btn wa" onclick="_despRepPasarMuse(this)"><i class="ti ti-brand-whatsapp"></i> Pasar a Muse</button></div>
+        </div>
         <div class="dr-sec">
           <div class="dr-h"><i class="ti ti-users"></i> Reporte para el equipo <small>sin costos · para conocimiento</small></div>
           <div class="dr-ayuda">Toque <b>Enviar</b> en cada persona: se abre WhatsApp con el mensaje escrito y solo debe tocar Enviar allí. Sale del WhatsApp abierto en esta computadora (el 829-589-3292 si es el que está en WhatsApp Web).</div>
@@ -17578,7 +17583,52 @@ function _despReporteAbrir(info, histId) {
     document.body.appendChild(box);
     _despRepPintarContactos();
 }
-function _despAdminTel() { try { return localStorage.getItem(_DESP_ADMIN_KEY) || ''; } catch(_) { return ''; } }
+// 15-dic-2026 (dueño: «Y si ponemos a Muse para que se encargue de enviar?» → «Si, me enseña primero»): el número del dueño
+// y el de Muse se guardan en config_taller (reporte_admin_tel, muse_tel) para que sirvan en todas las computadoras; si la
+// columna todavía no existe o no se puede guardar, queda en esta computadora como antes.
+const _DESP_MUSE_KEY = 'bayolDespMuseTel';
+function _despCfgTel(campo, llave) {
+    const v = (typeof cache !== 'undefined' && cache.configTaller && cache.configTaller[campo]) || '';
+    if(v) return String(v);
+    try { return localStorage.getItem(llave) || ''; } catch(_) { return ''; }
+}
+async function _despCfgGuardar(campo, llave, tel) {
+    try { localStorage.setItem(llave, tel); } catch(_) {}
+    const ct = (typeof cache !== 'undefined' && cache.configTaller) || null;
+    if(!ct || ct.id == null) return false;
+    try {
+        const { error } = await supabaseClient.from('config_taller').update({ [campo]: tel }).eq('id', ct.id);
+        if(error) throw error;
+        ct[campo] = tel; return true;
+    } catch(e) { toast('Quedó guardado solo en esta computadora.', 'warning'); return false; }
+}
+function _despAdminTel() { return _despCfgTel('reporte_admin_tel', _DESP_ADMIN_KEY); }
+function _despMuseTel() { return _despCfgTel('muse_tel', _DESP_MUSE_KEY); }
+function _despTextoMuse(info) {
+    const L = ['🤖 *Para Muse: envíe este despacho*', ''];
+    const eq = _despContactos();
+    L.push('*1) Reporte para el equipo (sin costos)*');
+    L.push(eq.length ? 'Enviar a: ' + eq.map(p => `${p.nombre} (${p.tel})`).join(', ') : 'Enviar a: (no hay contactos en la lista)');
+    L.push('', _despReporteTexto(info, false));
+    if(isAdminUser() && _despAdminTel()) {
+        L.push('', '———', '', `*2) Reporte administrativo (con costos) · solo al dueño (${_despAdminTel()})*`, '', _despReporteTexto(info, true));
+    }
+    return L.join('\n');
+}
+async function _despRepCambiarMuse() {
+    const v = await pedirTexto('Número de WhatsApp de Muse:', { valor: _despMuseTel() });
+    if(v === null) return;
+    const tel = _despTelWa(v);
+    if(!tel) return toast('Número no válido.', 'error');
+    await _despCfgGuardar('muse_tel', _DESP_MUSE_KEY, tel);
+    const el = document.getElementById('drMuseTel'); if(el) el.textContent = tel;
+}
+async function _despRepPasarMuse(btn) {
+    if(!_despRepCtx) return;
+    if(!_despMuseTel()) { await _despRepCambiarMuse(); if(!_despMuseTel()) return; }
+    _despRepAbrirWa(_despMuseTel(), _despTextoMuse(_despRepCtx.info));
+    if(btn) { btn.classList.add('ok'); btn.innerHTML = '<i class="ti ti-check"></i> Abierto'; }
+}
 function _despRepPintarContactos() {
     const c = document.getElementById('drContactos'); if(!c) return;
     const lista = _despContactos();
@@ -17613,7 +17663,7 @@ async function _despRepCambiarAdmin() {
     if(v === null) return;
     const tel = _despTelWa(v);
     if(!tel) return toast('Número no válido.', 'error');
-    try { localStorage.setItem(_DESP_ADMIN_KEY, tel); } catch(_) {}
+    await _despCfgGuardar('reporte_admin_tel', _DESP_ADMIN_KEY, tel);
     const el = document.getElementById('drAdminTel'); if(el) el.textContent = tel;
 }
 async function _despRepEnviarAdmin() {
@@ -17635,6 +17685,7 @@ function _despRepEstilos() {
     .dr-ruta .dr-btn{margin-left:auto;}
     .dr-sec{border:1px solid #e2e8f0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;}
     .dr-admin{border-color:#fde68a;background:#fffdf5;}
+    .dr-muse{border-color:#c7d2fe;background:#f8f9ff;}
     .dr-h{font-weight:800;font-size:13px;color:#0f172a;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
     .dr-h small{font-weight:600;color:#64748b;font-size:11.5px;}
     .dr-ayuda{font-size:11.5px;color:#64748b;line-height:1.45;}
