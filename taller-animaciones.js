@@ -58,6 +58,13 @@ function animarNumero(el, viejo){
   setTimeout(function(){ if (el.textContent === nuevo){ propios.add(el); el.textContent = nuevo; } }, 900 + cambio * 45);
 }
 var ultimos = new WeakMap();
+/* 15-dic-2026 (dueño: «A y B», parpadeo): el refresco de cada 60 s vuelve a armar con innerHTML algunos resúmenes
+   (p. ej. «Mi trabajo») y el número nuevo se animaba desde vacío aunque fuera el mismo. Ahora se recuerda el último valor
+   por lugar (id del bloque + posición): si el número no cambió, no se anima; si cambió, sí. */
+var porLugar = new Map();
+function lugar(x){ var k = x.closest && x.closest('[id]'); if (!k) return null; return k.id + '#' + Array.prototype.indexOf.call(k.querySelectorAll(SEL_NUM), x); }
+function previo(x){ var l = lugar(x); return l && porLugar.has(l) ? porLugar.get(l) : ''; }
+function recordar(x, t){ var l = lugar(x); if (l) porLugar.set(l, t); }
 function vigilarNumeros(){
   if (quieto) return;
   document.querySelectorAll(SEL_NUM).forEach(function(el){ if (!ultimos.has(el)) ultimos.set(el, el.textContent); });
@@ -67,11 +74,11 @@ function vigilarNumeros(){
       var el = m.target.nodeType === 3 ? m.target.parentElement : m.target;
       el = el && el.closest ? el.closest(SEL_NUM) : null;
       if (el) vistos.add(el);
-      m.addedNodes && m.addedNodes.forEach(function(n){ if (n.nodeType === 1){ if (n.matches && n.matches(SEL_NUM)) ultimos.set(n, ''); n.querySelectorAll && n.querySelectorAll(SEL_NUM).forEach(function(x){ ultimos.set(x, ''); vistos.add(x); }); } });
+      m.addedNodes && m.addedNodes.forEach(function(n){ if (n.nodeType === 1){ if (n.matches && n.matches(SEL_NUM)) ultimos.set(n, previo(n)); n.querySelectorAll && n.querySelectorAll(SEL_NUM).forEach(function(x){ ultimos.set(x, previo(x)); vistos.add(x); }); } });
     });
     vistos.forEach(function(el){
       if (propios.has(el)){ propios.delete(el); return; }
-      var viejo = ultimos.get(el); var nuevo = el.textContent; ultimos.set(el, nuevo);
+      var viejo = ultimos.get(el); var nuevo = el.textContent; ultimos.set(el, nuevo); recordar(el, nuevo);
       if (viejo === undefined) return;
       animarNumero(el, viejo);
     });

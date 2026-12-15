@@ -109,6 +109,7 @@ La lista completa (con la regla y cómo se usan) está en **`docs/REFERENCIAS-DI
 | «No entendí, explícamelo más sencillo» | `/wait-what` (adaptada a español sencillo) |
 | «Vamos a seguir en otro chat» | `/handoff` (deja el resumen como entrada de `docs/bitacora/`) |
 | «Critica esta idea de negocio sin rodeos» | `/abogado-del-diablo` (8 ángulos y veredicto; solo lectura) |
+| «Se nota hecho con IA» / «quítale lo genérico» | `unslop` (heydamir, CC BY 4.0, 15-dic-2026): revisión de huellas de IA + dirección que el dueño aprueba antes de tocar |
 
 - **`puntos-de-control`** (23-oct-2026): forma de trabajar del dueño, inspirada en el plugin VibeWise (MIT; no instalado, solo la idea). Antes de código no trivial: 2–3 opciones con ventajas y desventajas, él decide; después, informe de qué cambió y qué pruebas pasaron. Se usa sola.
 
