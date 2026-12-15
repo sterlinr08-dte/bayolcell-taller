@@ -101,3 +101,8 @@ SOFTWARE.
 - Origen: github.com/Hainrixz/the-architect @ a25b09e, v2.6.0 (MIT, Copyright Enrique Henry / tododeia). Carpeta `the-architect` (licencia en su `LICENSE`).
 - Solo instrucciones (.md): SKILL.md, knowledge/, questions/, templates/, agents/, commands/. Sin scripts. La red solo se usa para leer versiones en registros públicos de paquetes. Sin telemetría (revisión del 20-oct-2026).
 - Uso: diseñar proyectos o funciones grandes antes de programar (entrevista → blueprint).
+
+## unslop (CC BY 4.0)
+- Origen: github.com/heydamir/unslop @ 896748a (11-dic-2026). Autor: Damir Sokolovsky (@heydamir).
+- Carpeta: `.claude/skills/unslop` (SKILL.md, references y scripts). Se quitó `agents/openai.yaml`, que es para Codex.
+- Licencia: Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/). Se conserva el crédito al autor en SKILL.md. Cambio hecho: una nota de instalación con las reglas del dueño.
