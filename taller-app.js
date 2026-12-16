@@ -17543,7 +17543,8 @@ function _despReporteTexto(info, admin) {
 function _despContactos() {
     let extra = [];
     try { extra = JSON.parse(localStorage.getItem(_DESP_CONTACTOS_KEY) || '[]') || []; } catch(_) {}
-    const emp = (cache.tecnicos || []).filter(t => _despTelWa(t.telefono || t.celular)).map(t => ({ id: 'emp:' + t.id, nombre: t.nombre || nombreEmpleado(t.id), tel: _despTelWa(t.telefono || t.celular), emp: true }));
+    // Solo vendedores (tipo_empleado «servicio», dueño 16-dic-2026) y activos; los contactos agregados a mano siguen.
+    const emp = (cache.tecnicos || []).filter(t => t.tipo_empleado === 'servicio' && t.activo !== false && _despTelWa(t.telefono || t.celular)).map(t => ({ id: 'emp:' + t.id, nombre: t.nombre || nombreEmpleado(t.id), tel: _despTelWa(t.telefono || t.celular), emp: true }));
     return emp.concat(extra.filter(c => _despTelWa(c.tel)).map((c, i) => ({ id: 'x:' + i, nombre: c.nombre, tel: _despTelWa(c.tel), emp: false, i })));
 }
 let _despRepCtx = null;
@@ -17560,17 +17561,12 @@ function _despReporteAbrir(info, histId) {
       <div class="modal-body dr-body">
         <div class="dr-ruta">${escapeHtml(_nombreAlmacen(info.origen))} → ${escapeHtml(_nombreAlmacen(info.destino))} · ${info.equipos.length} equipo(s)
           ${histId ? `<button type="button" class="dr-btn" onclick="imprimirDespacho('${histId}')"><i class="ti ti-printer"></i> Imprimir conduce</button>` : ''}</div>
-        <div class="dr-sec dr-muse">
-          <div class="dr-h"><i class="ti ti-robot"></i> Que lo envíe Muse <small>un solo mensaje con todo</small></div>
-          <div class="dr-ayuda">Le manda a Muse los reportes ya escritos y a quién va cada uno; Muse se encarga de enviarlos.</div>
-          <div class="dr-fila"><span class="dr-n"><b>Muse</b><small id="drMuseTel">${escapeHtml(_despMuseTel() || 'sin número')}</small></span><button type="button" class="dr-btn" onclick="_despRepCambiarMuse()">Cambiar número</button><button type="button" class="dr-btn wa" onclick="_despRepPasarMuse(this)"><i class="ti ti-brand-whatsapp"></i> Pasar a Muse</button></div>
-        </div>
         <div class="dr-sec">
-          <div class="dr-h"><i class="ti ti-users"></i> Reporte para el equipo <small>sin costos · para conocimiento</small></div>
+          <div class="dr-h"><i class="ti ti-users"></i> Reporte para los vendedores <small>sin costos · Muse o usted lo envía</small></div>
           <div class="dr-ayuda">Toque <b>Enviar</b> en cada persona: se abre WhatsApp con el mensaje escrito y solo debe tocar Enviar allí. Sale del WhatsApp abierto en esta computadora (el 829-589-3292 si es el que está en WhatsApp Web).</div>
           <div id="drContactos"></div>
           <div class="dr-add"><input id="drNomNuevo" placeholder="Nombre" autocomplete="off"><input id="drTelNuevo" placeholder="Número (809…)" inputmode="tel" autocomplete="off"><button type="button" class="dr-btn" onclick="_despRepAgregar()"><i class="ti ti-plus"></i> Agregar</button></div>
-          <details class="dr-prev"><summary>Ver el mensaje</summary><pre>${escapeHtml(_despReporteTexto(info, false))}</pre><button type="button" class="dr-btn" onclick="_despRepCopiar(false)"><i class="ti ti-copy"></i> Copiar texto</button></details>
+          <details class="dr-prev" open><summary>Mensaje para los vendedores</summary><pre>${escapeHtml(_despReporteTexto(info, false))}</pre><button type="button" class="dr-btn" onclick="_despRepCopiar(false)"><i class="ti ti-copy"></i> Copiar texto</button></details>
         </div>
         ${isAdminUser() ? `<div class="dr-sec dr-admin">
           <div class="dr-h"><i class="ti ti-lock"></i> Reporte administrativo <small>con costo y lote · solo para el dueño</small></div>
@@ -17583,10 +17579,9 @@ function _despReporteAbrir(info, histId) {
     document.body.appendChild(box);
     _despRepPintarContactos();
 }
-// 15-dic-2026 (dueño: «Y si ponemos a Muse para que se encargue de enviar?» → «Si, me enseña primero»): el número del dueño
-// y el de Muse se guardan en config_taller (reporte_admin_tel, muse_tel) para que sirvan en todas las computadoras; si la
-// columna todavía no existe o no se puede guardar, queda en esta computadora como antes.
-const _DESP_MUSE_KEY = 'bayolDespMuseTel';
+// 16-dic-2026 (dueño: Muse no tiene WhatsApp; «yo le informo a Muse para que entre y lo envíe», «a los vendedores»):
+// el número del dueño se guarda en config_taller.reporte_admin_tel para que sirva en todas las computadoras (si no se
+// puede, queda en esta computadora como antes). Muse entra al taller, abre el despacho y envía el mensaje a los vendedores.
 function _despCfgTel(campo, llave) {
     const v = (typeof cache !== 'undefined' && cache.configTaller && cache.configTaller[campo]) || '';
     if(v) return String(v);
@@ -17603,36 +17598,10 @@ async function _despCfgGuardar(campo, llave, tel) {
     } catch(e) { toast('Quedó guardado solo en esta computadora.', 'warning'); return false; }
 }
 function _despAdminTel() { return _despCfgTel('reporte_admin_tel', _DESP_ADMIN_KEY); }
-function _despMuseTel() { return _despCfgTel('muse_tel', _DESP_MUSE_KEY); }
-function _despTextoMuse(info) {
-    const L = ['🤖 *Para Muse: envíe este despacho*', ''];
-    const eq = _despContactos();
-    L.push('*1) Reporte para el equipo (sin costos)*');
-    L.push(eq.length ? 'Enviar a: ' + eq.map(p => `${p.nombre} (${p.tel})`).join(', ') : 'Enviar a: (no hay contactos en la lista)');
-    L.push('', _despReporteTexto(info, false));
-    if(isAdminUser() && _despAdminTel()) {
-        L.push('', '———', '', `*2) Reporte administrativo (con costos) · solo al dueño (${_despAdminTel()})*`, '', _despReporteTexto(info, true));
-    }
-    return L.join('\n');
-}
-async function _despRepCambiarMuse() {
-    const v = await pedirTexto('Número de WhatsApp de Muse:', { valor: _despMuseTel() });
-    if(v === null) return;
-    const tel = _despTelWa(v);
-    if(!tel) return toast('Número no válido.', 'error');
-    await _despCfgGuardar('muse_tel', _DESP_MUSE_KEY, tel);
-    const el = document.getElementById('drMuseTel'); if(el) el.textContent = tel;
-}
-async function _despRepPasarMuse(btn) {
-    if(!_despRepCtx) return;
-    if(!_despMuseTel()) { await _despRepCambiarMuse(); if(!_despMuseTel()) return; }
-    _despRepAbrirWa(_despMuseTel(), _despTextoMuse(_despRepCtx.info));
-    if(btn) { btn.classList.add('ok'); btn.innerHTML = '<i class="ti ti-check"></i> Abierto'; }
-}
 function _despRepPintarContactos() {
     const c = document.getElementById('drContactos'); if(!c) return;
     const lista = _despContactos();
-    c.innerHTML = lista.length ? lista.map(p => `<div class="dr-fila"><span class="dr-n"><b>${escapeHtml(p.nombre || 'Contacto')}</b><small>${escapeHtml(p.tel)}${p.emp ? ' · empleado' : ''}</small></span>${p.emp ? '' : `<button type="button" class="dr-btn ghost" title="Quitar" onclick="_despRepQuitar(${p.i})"><i class="ti ti-x"></i></button>`}<button type="button" class="dr-btn wa" id="drEnv-${p.tel}" onclick="_despRepEnviar('${p.tel}', this)"><i class="ti ti-brand-whatsapp"></i> Enviar</button></div>`).join('')
+    c.innerHTML = lista.length ? lista.map(p => `<div class="dr-fila"><span class="dr-n"><b>${escapeHtml(p.nombre || 'Contacto')}</b><small>${escapeHtml(p.tel)}${p.emp ? ' · vendedor' : ''}</small></span>${p.emp ? '' : `<button type="button" class="dr-btn ghost" title="Quitar" onclick="_despRepQuitar(${p.i})"><i class="ti ti-x"></i></button>`}<button type="button" class="dr-btn wa" id="drEnv-${p.tel}" onclick="_despRepEnviar('${p.tel}', this)"><i class="ti ti-brand-whatsapp"></i> Enviar</button></div>`).join('')
         : '<div class="dr-vacio">Todavía no hay contactos. Agregue abajo a quién se le envía el reporte.</div>';
 }
 function _despRepAgregar() {
@@ -17685,7 +17654,6 @@ function _despRepEstilos() {
     .dr-ruta .dr-btn{margin-left:auto;}
     .dr-sec{border:1px solid #e2e8f0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;}
     .dr-admin{border-color:#fde68a;background:#fffdf5;}
-    .dr-muse{border-color:#c7d2fe;background:#f8f9ff;}
     .dr-h{font-weight:800;font-size:13px;color:#0f172a;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
     .dr-h small{font-weight:600;color:#64748b;font-size:11.5px;}
     .dr-ayuda{font-size:11.5px;color:#64748b;line-height:1.45;}
