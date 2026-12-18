@@ -1,0 +1,46 @@
+-- DESHACER 20261218090000 (solo si algo se rompe). Devuelve los permisos exactos de antes.
+
+grant execute on function public.ajustar_stock_pieza(uuid, integer) to public, anon;
+grant execute on function public.app_actor_es_tecnico_activo() to public, anon;
+grant execute on function public.app_clave_cambiada() to public, anon;
+grant execute on function public.contribucion_vendedor(date, date) to public, anon;
+grant execute on function public.facturas_por_tienda(date, date) to public, anon;
+grant execute on function public.fin_solicitud_visible(uuid, uuid) to public, anon;
+grant execute on function public.ia_reservar_cupo(text, integer, integer) to public, anon;
+grant execute on function public.imei_historial(text) to public, anon;
+grant execute on function public.inv_reponer(integer) to public, anon;
+grant execute on function public.inv_reponer_resumen() to public, anon;
+grant execute on function public.push_destinatarios(uuid) to public, anon;
+grant execute on function public.push_destinatarios_admin() to public, anon;
+grant execute on function public.push_desuscribir(text) to public, anon;
+grant execute on function public.push_resultado(uuid, boolean, text, boolean) to public, anon;
+grant execute on function public.push_suscribir(text, text, text, text) to public, anon;
+grant execute on function public.push_token_valido(text) to public, anon;
+grant execute on function public.reacond_crear_lote(jsonb, jsonb) to public, anon;
+grant execute on function public.reacond_guardar_evaluacion(uuid, text, jsonb, jsonb, boolean, text[], text[], uuid) to public, anon;
+grant execute on function public.reacond_ip_liberar(uuid) to public, anon;
+grant execute on function public.reacond_ip_reservar(uuid, text) to public, anon;
+grant execute on function public.reacond_registrar_devolucion(uuid, text, text, text, text, uuid, text) to public, anon;
+grant execute on function public.stats_compra_presupuesto(integer, integer) to public, anon;
+grant execute on function public.stats_liquidar_parado(integer, integer) to public, anon;
+grant execute on function public.web_visitas_por_dia(integer) to public, anon;
+grant execute on function public.web_visitas_resumen() to public, anon;
+grant execute on function public.whatsapp_hilo_para_telefono(uuid, text, uuid) to public, anon;
+grant execute on function public.inv_reponer_aviso_semanal() to public, anon, authenticated;
+grant execute on function public.trg_clientes_ligar_whatsapp() to public, anon, authenticated;
+grant execute on function public.trg_equipo_devoluciones_guardia() to public, anon, authenticated;
+grant execute on function public.trg_refurb_guardia() to public, anon, authenticated;
+grant execute on function public.trg_refurb_guardia_fase3() to public, anon, authenticated;
+grant execute on function public.trg_refurb_lotes_guardia() to public, anon, authenticated;
+grant execute on function public.trg_refurb_transicion() to public, anon, authenticated;
+grant execute on function public.push_disparar_mensaje() to public, anon, authenticated;
+grant execute on function public.whatsapp_episodio_capturar_respuesta_humana() to public, anon, authenticated;
+grant execute on function public.whatsapp_ligar_cliente_por_telefono(uuid) to authenticated;  -- antes no tenía anon ni PUBLIC
+alter function public._raspa_codigo() reset search_path;
+alter function public._raspa_tel(text) reset search_path;
+alter function public.crm_conservar_ortografia_meta() reset search_path;
+alter function public.crm_conservar_ortografia_metadata() reset search_path;
+alter function public.crm_ortografia_config_sello() reset search_path;
+alter function public.imei_alm_codigo(text) reset search_path;
+alter function public.imei_alm_nombre(integer) reset search_path;
+alter function public.social_automatizaciones_marcar_activacion() reset search_path;
