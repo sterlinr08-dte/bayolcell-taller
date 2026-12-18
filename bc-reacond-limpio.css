@@ -99,3 +99,25 @@ html.bc-rlim #reacondEquiposLista .bcf-card > :not(.bcf-h):not(.bcf-sub):not(.bc
   html.bc-rlim #app #v-refurb #reacondListaLotes .reacond-overview-card > div:first-child .btn { white-space:nowrap; flex:none; }
 }
 @media (prefers-reduced-motion: reduce) { html.bc-rlim #reacondEquiposLista .bcf-card { transition:none; } }
+
+/* ---------- 5 · Revisión visual (17-dic-2026, dueño: «Empieza con Reacondicionados») ----------
+   a) El título «Reacondicionados» ya está en la barra de arriba: no se repite en la tarjeta.
+   b) PC: las 6 etapas caben en una línea (antes «06 Despachados» quedaba cortada a la derecha).
+   c) Celular: los 4 botones van en 2 columnas, a la vista (antes 2 quedaban fuera de la pantalla). */
+html.bc-rlim #app #v-refurb #reacondListaLotes .reacond-overview-card > div:first-child h3 { display:none !important; }
+@media (min-width: 901px) {
+  html.bc-rlim #app #v-refurb .reacond-tabs-scroll { display:grid !important; grid-template-columns:repeat(6, minmax(0,1fr)); gap:8px !important; overflow:visible !important; }
+  html.bc-rlim #app #v-refurb .reacond-tabs-scroll .tab-btn { min-width:0 !important; width:100%; justify-content:center; padding-left:8px !important; padding-right:8px !important; gap:6px; }
+  html.bc-rlim #app #v-refurb .reacond-tabs-scroll .tab-btn .reacond-stage-number { display:none !important; } /* el orden ya se ve de izquierda a derecha */
+  html.bc-rlim #app #v-refurb .reacond-tabs-scroll .tab-btn .reacond-stage-label { min-width:0; white-space:nowrap; }
+  html.bc-rlim #app #v-refurb .reacond-tabs-scroll .tab-btn > .badge { margin-left:0 !important; flex:none; }
+}
+@media (max-width: 900px) {
+  html.bc-rlim #app #v-refurb #reacondListaLotes .reacond-overview-card > div:first-child > div { display:grid !important; grid-template-columns:1fr 1fr; overflow:visible; }
+  html.bc-rlim #app #v-refurb #reacondListaLotes .reacond-overview-card > div:first-child .btn { white-space:normal; justify-content:center; text-align:center; line-height:1.2; padding-left:10px; padding-right:10px; }
+}
+/* d) Un solo botón destacado (dueño, 17-dic-2026): «Asignar equipo» (naranja) se usa a diario; «Traer del Taller» es
+      solo del administrador y de vez en cuando (crea un lote con lo que llegó al almacén Taller), así que queda blanco
+      como «Registrar pieza usada» y «Registrar equipo existente». */
+html.bc-rlim #app #v-refurb #reacondListaLotes .reacond-overview-card > div:first-child #btnTraerTaller { background:#fff !important; background-image:none !important; color:var(--rl-ink) !important; border:1px solid var(--rl-line) !important; box-shadow:none !important; }
+html.bc-rlim #app #v-refurb #reacondListaLotes .reacond-overview-card > div:first-child #btnTraerTaller i { color:var(--rl-mut) !important; }
