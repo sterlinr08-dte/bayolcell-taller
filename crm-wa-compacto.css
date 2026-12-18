@@ -20,7 +20,7 @@
   /* Línea 1: canales más bajitos (40 → 32) */
   body #v-crmLinea.active[data-social-channel] #bcSmartPlatforms{ padding:3px !important; }
   body #v-crmLinea.active[data-social-channel] #bcSmartPlatforms .bc-smart-platform{ height:32px !important; min-height:0 !important; }
-  body #v-crmLinea.active[data-social-channel] #bcSmartPlatforms .bc-motion-pill{ height:32px !important; top:-1px !important; }
+  body #v-crmLinea.active[data-social-channel] #bcSmartPlatforms .bc-motion-pill{ height:44px !important; top:-1px !important; } /* 18-dic-2026: igual que el botón (44 px); con 32 tapaba solo arriba y «Mensajes» quedaba blanco sobre fondo claro */
   body #v-crmLinea.active[data-social-channel] #bcSmartPlatforms .bc-smart-platform-icon{ width:24px !important; height:24px !important; }
   body #v-crmLinea.active[data-social-channel] .crm-tabs-row .crm-tabs-track{ min-height:0 !important; }
 

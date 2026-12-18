@@ -4,7 +4,7 @@
   if(window.__bcCrmExtensionsLoader)return;
   window.__bcCrmExtensionsLoader=true;
 
-  var V='20261102-or1';
+  var V='20261218-or2';
   var SOCIAL_HUB='20261110-ab1';
   var PERF='20261110-ab1';
   var FB_DIRECT='20261110-ab1';
@@ -194,7 +194,7 @@
 
     // WhatsApp idéntico a WhatsApp Web / app (solo la pestaña WhatsApp). Va después del diseño unificado.
     var waIdentico=document.createElement('script');
-    waIdentico.src='crm-wa-identico.js?v=20261110-w23'; // su VERSION interna (hojas de estilo) la fija el propio archivo
+    waIdentico.src='crm-wa-identico.js?v=20261218-w24'; // su VERSION interna (hojas de estilo) la fija el propio archivo
     document.head.appendChild(waIdentico);
 
     // Automatizaciones estilo ManyChat (Fase 1: comentario → privado en Instagram/Facebook). Solo admin.

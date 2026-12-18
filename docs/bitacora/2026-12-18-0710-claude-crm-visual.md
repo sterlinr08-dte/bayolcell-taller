@@ -1,0 +1,24 @@
+# CRM: pastilla de WhatsApp y Facebook legibles — rama, SIN publicar (18-dic-2026, ~7:10 a. m. RD)
+
+- **Pedido del dueño:** «Sigue con el CRM», después de la revisión visual (`2026-12-17-2330`).
+- **Diagnóstico:** se midió con `crm-rapido-stub.js` (120 chats de prueba) a 1280 px.
+  - El botón de canal mide 44 px, por la regla de toques de 44 px.
+  - El fondo oscuro de la pastilla (`.bc-motion-pill`) seguía en 32 px por `crm-wa-compacto.css` (7-oct).
+  - Por eso «Mensajes» (texto blanco) quedaba fuera del fondo y sobre fondo claro. A 390 px estaba bien (58 / 58).
+  - Facebook decía «Pendiente de conexión» y se cortaba en «Pendiente de co…».
+- **Cambio:**
+  - `crm-wa-compacto.css`: la pastilla mide 44 px, igual que el botón.
+  - `crm-social-polish-v2.js`: el texto de Facebook pasa a «Sin conectar».
+  - Versiones subidas para que los teléfonos tomen lo nuevo:
+    - `crm-wa-identico.js` VERSION `20261218-w24` (y su `?v=` en `crm-marketing-consent.js`);
+    - `V` de `crm-marketing-consent.js` `20261218-or2`;
+    - `taller.html` → `crm-marketing-consent.js?v=20261218-c4`.
+- **No cambia:**
+  - Los 6 botones de ícono ya tienen nombre al pasar el ratón («Configurar Agente de IA», «Actualizar»…), así que se dejan.
+  - La lupa y la fila de Contactos y Filtros, iguales.
+- **Pruebas:**
+  - Medición a 1280 px: botón 44 y pastilla 44; ningún subtítulo cortado; 0 errores.
+  - A 390 px, igual que antes.
+  - `crm-rapido.cjs`: 131 aprobadas y 8 fallidas, **las mismas 8 que en `main` antes del cambio** (solo cambia la hora del mensaje): A3, el envío que vence por tiempo, a 390 y 1280 px, y 2 conteos de consultas a 390 px.
+  - Esos 8 fallos ya existían y quedan como pendiente aparte.
+- **Estado:** rama `claude/crm-visual`. No publicado.

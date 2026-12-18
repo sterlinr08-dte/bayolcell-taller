@@ -16,7 +16,7 @@
   'use strict';
   if (window.__bcWaIdentico) return;
   window.__bcWaIdentico = true;
-  var VERSION = '20261110-w22';
+  var VERSION = '20261218-w24';
 
   // ---------- CSS (siempre de último) ----------
   function css(){

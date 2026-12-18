@@ -54,7 +54,7 @@
     const ig = $('#bcSmartAccount-instagram');
     const fb = $('#bcSmartAccount-facebook');
     const tt = $('#bcSmartAccount-tiktok');
-    if (fb && /pendiente/i.test(fb.textContent || '') && fb.textContent !== 'Pendiente de conexión') fb.textContent = 'Pendiente de conexión';
+    if (fb && /pendiente/i.test(fb.textContent || '') && fb.textContent !== 'Sin conectar') fb.textContent = 'Sin conectar'; // 18-dic-2026: corto, cabe sin cortarse
     if (tt && /pendiente/i.test(tt.textContent || '')) tt.textContent = 'Sin mensajería por API';
     if (ig && /cargando/i.test(ig.textContent || '')) ig.textContent = '@bayolcell';
     return true;
