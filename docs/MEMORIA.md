@@ -375,3 +375,4 @@ listas y sincronización.
 - **Opción B de velocidad (17-dic-2026):** ya estaba resuelta; la lista de chats pide 60 a la vez y la descarga de 20 mil no aparece en las últimas 24 h (el dato venía de estadísticas acumuladas desde mayo). No se cambió código. Bitácora `2026-12-17-2300-claude-opcion-b-ya-resuelta.md`.
 - **Revisión visual (17-dic-2026):** 4 pantallas (CRM, Reacondicionados, Prefactura, Mi trabajo) con lista de mejoras y maquetas de antes y después; no se cambió nada. Bitácora `2026-12-17-2330-claude-revision-visual.md`.
 - **Publicado 18-dic-2026:** Reacondicionados (PR #460) y menú lateral (PR #461), comprobados en vivo en bayolcell.com. Bitácora `2026-12-18-0635-claude-publicado-reacond-menu.md`.
+- **Publicado 18-dic-2026:** CRM legible (PR #462), comprobado en vivo. Bitácora `2026-12-18-0720-claude-publicado-crm.md`.
