@@ -1,4 +1,4 @@
--- Seguridad de funciones SECURITY DEFINER (18-dic-2026). Bitácora: 2026-12-18-*-claude-seguridad-funciones.md
+-- Seguridad de funciones SECURITY DEFINER (17-dic-2026). Bitácora: 2026-12-17-2230-claude-seguridad-funciones.md
 -- Antes: 38 funciones ejecutables por anon (y por PUBLIC). Después: solo 3 públicas a propósito
 -- (raspa_ver, raspa_jugar: página del raspa y gana; push_clave_publica: clave pública VAPID).
 -- No cambia el cuerpo de ninguna función ni borra nada. Las de empleados conservan su permiso a authenticated.
