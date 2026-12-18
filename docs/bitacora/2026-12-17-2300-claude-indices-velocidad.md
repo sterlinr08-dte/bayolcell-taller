@@ -17,3 +17,10 @@
   - En producción la mejora esperada es de unos 20 a 80 ms por consulta. El conteo total de la línea sigue leyendo los ~6 mil chats.
 - **No incluido:** borrar índices sin uso o respaldos viejos (solo se informó), unir las políticas duplicadas, y las opciones B y C.
 - **Estado:** rama `claude/indices-velocidad-taller`. No aplicado. Espera el «Publícalo» del dueño.
+
+## Aplicado (17-dic-2026, ~11:10 p. m. RD, con el «Publícalo» del dueño)
+- Aplicado en producción con `apply_migration` (`indices_velocidad`), una sola llamada. Los 5 índices quedaron creados.
+- **Verificación como empleado no administrador:** la página de 50 chats de una línea ya usa `whatsapp_hilos_linea_ultimo_idx` (Index Scan, sin ordenar en memoria).
+  - Antes: Bitmap Heap Scan + ordenar unos 6,400 chats, unos 10 ms.
+  - Ahora: menos de 0.1 ms.
+  - El resto de los ~19 ms de la medición es la subconsulta de la propia prueba que elige la línea.
