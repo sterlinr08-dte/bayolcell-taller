@@ -116,3 +116,8 @@ html.bc-rlim #app #v-refurb #reacondListaLotes .reacond-overview-card > div:firs
   html.bc-rlim #app #v-refurb #reacondListaLotes .reacond-overview-card > div:first-child > div { display:grid !important; grid-template-columns:1fr 1fr; overflow:visible; }
   html.bc-rlim #app #v-refurb #reacondListaLotes .reacond-overview-card > div:first-child .btn { white-space:normal; justify-content:center; text-align:center; line-height:1.2; padding-left:10px; padding-right:10px; }
 }
+/* d) Un solo botón destacado (dueño, 17-dic-2026): «Asignar equipo» (naranja) se usa a diario; «Traer del Taller» es
+      solo del administrador y de vez en cuando (crea un lote con lo que llegó al almacén Taller), así que queda blanco
+      como «Registrar pieza usada» y «Registrar equipo existente». */
+html.bc-rlim #app #v-refurb #reacondListaLotes .reacond-overview-card > div:first-child #btnTraerTaller { background:#fff !important; background-image:none !important; color:var(--rl-ink) !important; border:1px solid var(--rl-line) !important; box-shadow:none !important; }
+html.bc-rlim #app #v-refurb #reacondListaLotes .reacond-overview-card > div:first-child #btnTraerTaller i { color:var(--rl-mut) !important; }
