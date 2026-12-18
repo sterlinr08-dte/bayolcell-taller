@@ -1,0 +1,23 @@
+# Menú lateral reorganizado (opción A) — rama, SIN publicar (18-dic-2026, ~12:25 a. m. RD)
+
+- **Pedido del dueño:** «Vamos a organizar los botones laterales» y, entre las opciones, «A».
+- **Antes:** 31 botones en 8 secciones en MAYÚSCULAS. El CRM, la pantalla más usada según el uso real de las últimas 24 h, estaba de último y en la PC no se veía sin bajar dentro del menú.
+- **Cambio** (`taller.html`, mismos ids y `onclick`; solo cambia el orden):
+  - **Diario:** Inicio (antes «Dashboard»), CRM, Prefactura, Reacondicionados, Mi trabajo, Órdenes de servicio (y Mis incentivos, oculto).
+  - **Taller:** Atención al cliente, Diagnóstico, Piezas solicitadas, Despacho de almacén.
+  - **Inventario:** Inventario del taller, Inventario físico, Catálogo de artículos, Catálogo web, Compras y proveedores.
+  - **Administración:** Financiamientos, Cuentas por cobrar (la inserta `bc-cxc.js`), Cuentas por pagar, Contabilidad, Incentivos técnicos, Recursos humanos, Reportes, Estadísticas.
+  - **Herramientas:** Imprimir labels, Impresora, Configuración, Rifa por factura, Rifa (admin).
+  - Nombres en minúscula normal según el reglamento MICROCOPY: «Mi trabajo», «Órdenes de servicio»… «Config. Impresora» pasa a «Impresora» e «Impresión de Labels» a «Imprimir labels».
+  - El título inicial de la barra pasa de «Dashboard» a «Inicio».
+  - Script nuevo y corto en `taller.html`: esconde el título de una sección cuando el empleado no ve ninguno de sus botones (antes un técnico veía «Administración» vacío). No cambia permisos.
+- **Lo que no cambia:**
+  - Quien ya guardó un orden propio (Configuración → General, `bayol_menu_orden`) sigue viendo su orden. En ese caso el script no hace nada.
+  - Las etiquetas «ADMIN» y «PRIVADO» se quedan.
+- **Pruebas (banco local, datos de prueba):**
+  - Administrador a 1280 px: el CRM queda segundo y se ve sin bajar (y = 173 de 900). Antes estaba de último.
+  - Técnico con permisos de órdenes, recepción, WhatsApp y refurb: solo ve Diario, Taller y Herramientas; las secciones vacías no salen.
+  - Celular a 390 px: el menú se abre con el mismo orden y los botones miden 44 px.
+  - Pruebas existentes: `app-movil.cjs` «TODO BIEN» y `ui-global.cjs` «Todo bien» (29 OK). 0 errores de página.
+- **Estado:** rama `claude/menu-lateral`. No publicado.
+- **Pendiente aparte:** la rama `claude/reacond-visual` también espera su «Publícalo».
