@@ -11,7 +11,7 @@
   - A 920, 1024, 1280 y 1366 px: 6 de 6 etapas dentro de la tarjeta, ninguna etiqueta cortada, título sin repetir, 4 botones visibles, sin desplazamiento horizontal.
   - A 390 px: 4 de 4 botones dentro de la pantalla. Las etapas siguen deslizándose de lado, como antes.
   - Medidas táctiles: etapas 44 px y botones 44 px en PC, 49 px en el celular.
-  - Prueba existente `reacond-flujo-completo.cjs`: resultado en la entrada de publicación.
+  - **Prueba existente `reacond-flujo-completo.cjs`:** se traba en el paso 2 (el recorrido del equipo 1, línea 140) y se corta a los 15 min, **igual en `main` sin este cambio**. Es un fallo de la prueba que ya existía; no lo causa este CSS. Queda pendiente arreglar la prueba.
 - **No incluido** (queda para que el dueño decida):
   - Hay dos botones principales que compiten: «Traer del Taller» (azul) y «Asignar equipo» (naranja).
   - La lupa sigue sola en su renglón.
