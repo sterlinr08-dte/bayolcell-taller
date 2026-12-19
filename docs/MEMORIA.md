@@ -376,3 +376,4 @@ listas y sincronización.
 - **Revisión visual (17-dic-2026):** 4 pantallas (CRM, Reacondicionados, Prefactura, Mi trabajo) con lista de mejoras y maquetas de antes y después; no se cambió nada. Bitácora `2026-12-17-2330-claude-revision-visual.md`.
 - **Publicado 18-dic-2026:** Reacondicionados (PR #460) y menú lateral (PR #461), comprobados en vivo en bayolcell.com. Bitácora `2026-12-18-0635-claude-publicado-reacond-menu.md`.
 - **Publicado 18-dic-2026:** CRM legible (PR #462), comprobado en vivo. Bitácora `2026-12-18-0720-claude-publicado-crm.md`.
+- **Bloqueado «omir» (19-dic-2026, pedido del dueño):** técnico inactivo y cuenta omir@bayolcell.app bloqueada; no se borró nada. Bitácora `2026-12-19-0000-claude-bloqueo-omir.md`.
