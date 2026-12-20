@@ -378,3 +378,4 @@ listas y sincronización.
 - **Publicado 18-dic-2026:** CRM legible (PR #462), comprobado en vivo. Bitácora `2026-12-18-0720-claude-publicado-crm.md`.
 - **Bloqueado «omir» (19-dic-2026, pedido del dueño):** técnico inactivo y cuenta omir@bayolcell.app bloqueada; no se borró nada. Bitácora `2026-12-19-0000-claude-bloqueo-omir.md`.
 - **«omir» (20-dic-2026):** sus 2 sesiones cerradas; quedan 0 sesiones y 0 tokens. Bitácora `2026-12-20-0000-claude-omir-sesiones-cerradas.md`.
+- 20-dic-2026: video Vizzion con voz en off (Piper gratis, voz de hombre) y textos de beneficios y tamaños; Higgsfield sin créditos; voz de Anthony pendiente si graba. Bitácora 2026-12-20-1545.
