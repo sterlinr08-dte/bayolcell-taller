@@ -28,7 +28,8 @@
     { k: 'garantias_pct', t: 'Garantías y mermas', def: 1 },
     { k: 'otros_pct', t: 'Otros variables', def: 0 }
   ];
-  var TARJETA_DEF = { tarjeta_pct: 3, tarjeta_parte: 50 };
+  // 23-dic-2026 (dueño): 0 % de fábrica; no recibe pagos con tarjeta desde septiembre. Un mes guardado conserva lo suyo.
+  var TARJETA_DEF = { tarjeta_pct: 0, tarjeta_parte: 50 };
   var TSS_PCT = 16.29, PROV_PCT = 8.33;
   // Claves fijas de los gastos que el sistema llena solo (C4 de untangle, 08-nov-2026). Antes se reconocían por el texto
   // del concepto: si alguien lo renombraba, el cálculo dejaba de llenarlo sin avisar. La clave se guarda con el gasto;
