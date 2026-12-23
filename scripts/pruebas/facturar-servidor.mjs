@@ -14,7 +14,7 @@ const CONS = { Prefactura: [filaP(1001, 1, 1), filaP(1002, 1, 0), filaP(1003, 1,
 globalThis.fetch = async (u, o = {}) => {
   u = String(u); W.rutas.push(u); const J = (b, s = 200) => new Response(JSON.stringify(b), { status: s });
   if (u.endsWith('/Login')) return J({ Data: [{ jwt: 't' }] });
-  if ((o.method || 'GET') !== 'GET') { W.posts++; return J({ Data: [{ codfactura: 'CO9', ncf: 'R02' }] }); }
+  if ((o.method || 'GET') !== 'GET') { W.posts++; W.mandado = JSON.parse(o.body); return J({ Data: [{ codfactura: 'CO9', ncf: 'R02' }] }); }
   let m;
   if ((m = /PreFactura\?buscaruno=true&codprefactura=(\d+)/.exec(u))) { const l = PRE[m[1]]; return J({ Data: l ? [{ codprefactura: m[1], codempleado: '833', codlocalidad: '7', codcliente: m[1] === '1006' ? '55' : '1', nombre: 'ANA P', telefono: '809', fecha: '2026-12-22', hora: '14:12:23', codnivelprecio: 1, total: l.reduce((s, x) => s + x.precio * x.cantidad, 0), detallesPreFactura: l }] : [] }); }
   if (u.includes('Arqueo?codarqueo')) return J({ Data: [{ codarqueo: 'AN120', fecha: '2026-12-23', codlocalidad: 7, codempleado: '833', transferencia: 1500, total: 1500, fcon: 1500, detallearqueo2: [] }] });
@@ -26,14 +26,14 @@ globalThis.fetch = async (u, o = {}) => {
   throw new Error('ruta no simulada ' + u);
 };
 globalThis.__sb = () => ({
-  rpc: async (f, a) => ({ data: f === 'app_actor_tiene_permiso' ? (a.p_permiso === 'ventas_facturar_precio' ? W.precio : W.permiso) : f === 'app_actor_identity' ? [{ actor_type: 'x' }] : false, error: null }),
-  from: (t) => { const q = { data: t === 'infoplus_articulos' ? [10, 20, 30, 40, 41].map((c) => ({ codigo: String(c), descripcion: 'A' + c, costo: 5, niveles_min: c === 10 ? { 1: 250, 2: 200 } : null, niveles: { 1: c * 10, 2: c * 8 } })) : t === 'caja_factura_pagos' && W.pagosDia ? W.pagosDia : t === 'recepcion_prefacturas' ? (W.items ? [{ imei: W.imei, items: W.items }] : W.imei ? [{ imei: W.imei }] : []) : [], count: 0, error: null }; const p = new Proxy(q, { get: (o, k) => k === 'then' ? (r) => r(q) : k in o ? o[k] : k === 'maybeSingle' && t === 'caja_cuadres' ? () => { q.data = W.filas.caja_cuadres || null; return p; } : k === 'update' ? (v) => { (W.cambia = W.cambia || []).push([t, v]); return p; } : k === 'insert' ? (v) => { W.inserts++; W.filas[t] = v; if (t === 'caja_facturas') q.data = { id: 'f1' }; if (t === W.fallaEn) q.error = { code: 'x' }; return p; } : () => p }); return p; },
+  rpc: async (f, a) => ({ data: f === 'app_actor_tiene_permiso' ? (a.p_permiso === 'ventas_facturar_precio' ? W.precio : W.permiso) : f === 'app_actor_identity' ? [W.yo || { actor_type: 'tecnico', actor_ref_id: 't1' }] : false, error: null }),
+  from: (t) => { const q = { data: t === 'infoplus_articulos' ? [10, 20, 30, 40, 41].map((c) => ({ codigo: String(c), descripcion: 'A' + c, costo: 5, niveles_min: c === 10 ? { 1: 250, 2: 200 } : null, niveles: { 1: c * 10, 2: c * 8 } })) : t === 'caja_factura_pagos' && W.pagosDia ? W.pagosDia : t === 'recepcion_prefacturas' ? (W.items ? [{ imei: W.imei, items: W.items }] : W.imei ? [{ imei: W.imei }] : []) : [], count: 0, error: null }; const p = new Proxy(q, { get: (o, k) => k === 'then' ? (r) => r(q) : k in o ? o[k] : k === 'maybeSingle' && t === 'tecnicos' ? () => { q.data = { nombre: 'YOSMEIRY PRUEBA', infoplus_codempleado: W.cod === undefined ? '1192' : W.cod }; return p; } : k === 'maybeSingle' && t === 'caja_cuadres' ? () => { q.data = W.filas.caja_cuadres || null; return p; } : k === 'update' ? (v) => { (W.cambia = W.cambia || []).push([t, v]); return p; } : k === 'insert' ? (v) => { W.inserts++; W.filas[t] = v; if (t === 'caja_facturas') q.data = { id: 'f1' }; if (t === W.fallaEn) q.error = { code: 'x' }; return p; } : () => p }); return p; },
 });
 const D = '../../supabase/functions/';
 const { estadoPorCantidad, revisarPrefactura } = await import(D + '_shared/prefactura-estado.ts');
 const { armarFactura } = await import(D + '_shared/factura-armar.ts');
 const pago = (m) => [{ forma: 'efectivo', monto: m }];
-const arma = async (c, pagos, x = {}, opc = { fresca: true }) => armarFactura({ codprefactura: String(c), pagos, imeis: [], ...x }, 't', opc);
+const arma = async (c, pagos, x = {}, opc = { fresca: true }) => armarFactura({ codprefactura: String(c), pagos, imeis: [], ...x }, 't', { cajero: { tipo: 'tecnico', id: 't1', cod: '1192', nombre: 'YOSMEIRY PRUEBA' }, ...opc });
 let r;
 r = await arma(1001, pago(300)); ok('facturada: no deja seguir', !r.listo && r.vista.revision.estado === 'facturada' && r.vista.errores.length === 1, r.vista);
 r = await arma(1001, pago(300), { confirmar_revision: true }); ok('facturada: confirmar no la salta', !r.listo);
@@ -123,4 +123,10 @@ r = await arma(1014, pago(18000), { imeis: null, confirmar_revision: true }); ok
 ok('equipo con IMEI: vale la serie, no la cantidad', r.listo && !r.vista.lineas[0].corto); W.items = null; W.serie = [];
 W.hay = { 10: 0 }; W.posts = 0; W.cambia = []; [s, j] = await pedirA(enviar, { codprefactura: '1002', pagos: pago(300) }); ok('envío simulado encendido: sin existencia no se envía', s === 422 && !W.posts, j);
 W.hay = {}; [s, j] = await pedirA(enviar, { codprefactura: '1002', pagos: pago(300) }); ok('facturada: la prefactura del taller queda «facturada»', s === 200 && W.posts === 1 && W.cambia.some(([t, v]) => t === 'recepcion_prefacturas' && v.estado === 'facturada' && Object.keys(v).length === 1), [s, j, W.cambia]);
+ok('la factura sale a nombre de quien cobra y conserva el vendedor', W.mandado.codempleado3 === '1192' && W.mandado.codempleado2 === '833' && W.mandado.codempleado === null, W.mandado);
+await pedirA(enviar, { codprefactura: '1002', pagos: pago(300), cajero: { cod: '833' }, codempleado3: '833' }); ok('no se puede poner otro cajero desde la pantalla', W.mandado.codempleado3 === '1192', W.mandado);
+W.yo = { actor_type: 'usuario', actor_ref_id: '8ccbe4c8-e699-4cab-80a0-0d1634862d80' }; await pedirA(enviar, { codprefactura: '1002', pagos: pago(300) }); ok('si cobra el dueño, sale con su código 6', W.mandado.codempleado3 === '6', W.mandado);
+W.yo = { actor_type: 'usuario', actor_ref_id: 'otro' }; W.posts = 0; [s, j] = await pedirA(enviar, { codprefactura: '1002', pagos: pago(300) }); ok('otra cuenta sin código: no se envía', s === 422 && !W.posts, j);
+W.yo = null; W.cod = null; [s, j] = await pedirA(enviar, { codprefactura: '1002', pagos: pago(300) }); ok('empleado sin código: no se envía y lo dice', s === 422 && !W.posts && /código de Info Plus/.test(j.errores.join()), j); W.cod = undefined;
+await import(D + 'infoplus-factura-preparar/index.ts'); [s, j] = await pedirA(servir, { codprefactura: '1002', pagos: pago(300) }); ok('la vista previa dice quién cobra, sin su código', j.cajero === 'YOSMEIRY PRUEBA' && !/1192/.test(JSON.stringify(j)), j);
 console.log(mal ? mal + ' FALLOS' : 'TODO BIEN'); process.exit(mal ? 1 : 0);

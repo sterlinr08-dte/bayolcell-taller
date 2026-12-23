@@ -16,6 +16,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // - Aviso (no bloqueo) si la referencia de una transferencia ya se usó en otra factura del taller.
 // - 23-dic-2026: antes de enviar se vuelve a leer en Info Plus si la prefactura ya se facturó (_shared/prefactura-estado.ts).
 import { armarFactura, cors, json, SB_URL, SB_ANON, API, loginInfoPlus, hoyRD } from "../_shared/factura-armar.ts";
+import { quienCobra } from "../_shared/factura-cajero.ts";
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -35,19 +36,12 @@ Deno.serve(async (req: Request) => {
   const body = await req.json().catch(() => ({}));
   const tk = await loginInfoPlus();
   const { data: perPrecio } = adm === true ? { data: true } : await caller.rpc("app_actor_tiene_permiso", { p_permiso: "ventas_facturar_precio" });
-  const arm = await armarFactura(body, tk, { fresca: true, precio: perPrecio === true, admin: adm === true });
+  // Quién cobra: de la sesión. La factura sale con su código de Info Plus.
+  const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const yo = await quienCobra(caller, sb), nombre = yo.nombre;
+  const arm = await armarFactura(body, tk, { fresca: true, cajero: yo, precio: perPrecio === true, admin: adm === true });
   if (arm.falla) return json(arm.falla, arm.status);
   if (!arm.listo) return json({ ok: false, error: "La factura no está lista.", errores: arm.vista.errores, faltan_imeis: arm.vista.faltan_imeis, falta_pago: arm.vista.falta_pago, falta: arm.vista.falta, revision: arm.vista.revision }, 422);
-
-  // Quién cobra: de la sesión.
-  const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data: idn } = await caller.rpc("app_actor_identity");
-  const yo = Array.isArray(idn) ? idn[0] : idn;
-  let nombre = "";
-  if (yo?.actor_type === "tecnico" && yo?.actor_ref_id) {
-    const { data: t } = await sb.from("tecnicos").select("nombre").eq("id", yo.actor_ref_id).maybeSingle();
-    nombre = String(t?.nombre || "");
-  } else nombre = "Administrador";
 
   // Referencias de transferencia ya usadas en otra factura del taller: aviso, no bloqueo (una transferencia puede pagar dos).
   const refs = arm.pagosVista.filter((x: any) => x.forma === "transferencia");
@@ -62,7 +56,7 @@ Deno.serve(async (req: Request) => {
   const { fecha } = hoyRD();
   const { data: fila, error: eIns } = await sb.from("caja_facturas").insert({
     codprefactura: arm.factura.codprefactura, codlocalidad: Number(arm.loc), fecha, estado: "enviando", total: arm.total,
-    vendedor_cod: arm.vendedor, cajera_tipo: yo?.actor_type || null, cajera_id: yo?.actor_ref_id || null, cajera_nombre: nombre,
+    vendedor_cod: arm.vendedor, cajera_tipo: yo.tipo, cajera_id: yo.id, cajera_nombre: nombre,
   }).select("id").single();
   if (eIns) {
     if ((eIns as any).code === "23505") return json({ ok: false, error: `La prefactura ${arm.factura.codprefactura} ya se facturó o se está facturando desde el taller.` }, 409);
@@ -79,7 +73,7 @@ Deno.serve(async (req: Request) => {
 
   // Quién cambió qué (precio, nivel o artículos). Si no se puede anotar, no se envía.
   if (arm.cambios.length) {
-    const { error: eCam } = await sb.from("caja_factura_cambios").insert(arm.cambios.map((x: any) => ({ factura_id: fila.id, ...x, actor_tipo: yo?.actor_type || null, actor_id: yo?.actor_ref_id || null, actor_nombre: nombre })));
+    const { error: eCam } = await sb.from("caja_factura_cambios").insert(arm.cambios.map((x: any) => ({ factura_id: fila.id, ...x, actor_tipo: yo.tipo, actor_id: yo.id, actor_nombre: nombre })));
     if (eCam) {
       await sb.from("caja_facturas").update({ estado: "rechazada", error: "No se pudieron anotar los cambios; no se envió.", actualizado_en: new Date().toISOString() }).eq("id", fila.id);
       return json({ ok: false, error: "No se pudieron anotar los cambios. No se envió nada." }, 500);

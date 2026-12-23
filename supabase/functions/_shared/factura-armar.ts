@@ -1,6 +1,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { aplicarCambios, codigosExtra, hayCambios, NIVELES } from "./factura-cambios.ts";
 import { leerExistencia, llevaInventario, sinEntrada, sinExistencia } from "./factura-existencia.ts";
+import type { Cajero } from "./factura-cajero.ts";
 import { lectorConsulta, revisarPrefactura, type Revision } from "./prefactura-estado.ts";
 // 01-dic-2026 · Armado de la factura, compartido por «infoplus-factura-preparar» (vista previa) y «infoplus-factura-enviar»
 // (envío real, apagado por defecto). Un solo armado para que la vista previa y el envío nunca digan cosas distintas.
@@ -38,7 +39,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 const REVISADAS = new Map<string, { t: number; r: Revision }>();
 const EXISTENCIAS = new Map<string, { t: number; n: number; fuera: boolean }>();   // igual: 60 s en la vista previa; el envío lee de nuevo
 
-export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boolean; precio?: boolean; admin?: boolean } = {}): Promise<any> {
+export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boolean; precio?: boolean; admin?: boolean; cajero?: Cajero } = {}): Promise<any> {
   const codprefactura = String(body.codprefactura ?? "").replace(/\D/g, "");
   const forma = String(body.forma ?? "efectivo");
   // Pagos (30-nov-2026, dueño: «distribución por banco en el cuadre»): una o varias formas que suman el total.
@@ -62,6 +63,9 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   const errores: string[] = [];
   const avisos: string[] = [];
   if (!TIENDAS[loc]) return { falla: { ok: false, error: `La prefactura ${codprefactura} es de otra tienda. Por ahora solo se factura Navarrete.` }, status: 422 };
+  // La factura sale a nombre de quien cobra: hace falta su código de Info Plus.
+  const cajero = opc.cajero?.cod || "";
+  if (!cajero) errores.push("Su usuario no tiene código de Info Plus.");
   if (p.credito) errores.push("Es una venta a crédito. En esta etapa solo se factura de contado.");
 
   const BASE = (Deno.env.get("INFOPLUS_BASE") || "bayol").trim(), CLAVE = (Deno.env.get("INFOPLUS_CLAVE") || "").trim();
@@ -220,7 +224,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   const { fecha, hora } = hoyRD();
   const factura = {
     codcliente: String(p.codcliente ?? "1"), nombre: String(p.nombre ?? "CONTADO"),
-    codempleado: null, codempleado2: String(p.codempleado ?? ""), codempleado3: null,
+    codempleado: null, codempleado2: String(p.codempleado ?? ""), codempleado3: cajero || null,
     codlocalidad: Number(loc), codnivelprecio: cam.nivel, codprefactura: codprefactura,
     total, descuento: Number(p.descuento || 0), descuentototal: Number(p.descuentototal || 0), impuesto: 0, impuestoley: 0, impuestoIncluido: true, noitbi: false,
     credito: false, contraentrega: false, cobrada: false, efectivo: sumaCod(1), abono: 0, montodevuelto: 0,
@@ -253,6 +257,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
     resumen: { codprefactura, tienda: TIENDAS[loc] || loc, vendedor: String(p.codempleado ?? ""), vendedor_nombre: vendedorNombre, cliente_nombre: String(p.nombre ?? ""), tipo_venta: NIVELES[String(nivel)] || "Cliente final", nivel, cliente: String(p.codcliente ?? "1"), lineas: detalles.length, total, fecha_prefactura: p.fecha, pagado, diferencia },
     pagos: pagosVista.map(({ _cta, ...x }) => x),
     cuentas: cuentas.map((c) => ({ id: c.id, etiqueta: c.etiqueta })),
+    cajero: cajero ? opc.cajero!.nombre : "",
     puede_cambiar: !!(opc.precio || opc.admin), cambios: cam.registro.length,
     lineas: detalles.map((d, i) => ({ codarticulo: d.codarticulo, descripcion: d.descripcion, cantidad: d.cantidad, precio: d.precio, serial: d.serial, precio_antes: lineas[i].precio_antes ?? null, extra: !!lineas[i].extra, corto: cortos.get(d.codarticulo) ?? null })),
     imeis: factura.seriales,

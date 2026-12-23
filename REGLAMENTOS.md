@@ -82,6 +82,15 @@ La bitácora dice cuándo y por qué se escribió cada una.
 2. Factura **directa** (sin prefactura): hoy los administrativos la hacen en Info Plus; la pantalla del taller no la tiene.
 3. Permisos de Info Plus vistos en el usuario del dueño: Factura, FacturaPV, CobrarFactura, Prefactura, CambiarEmpleado, CambiarPrecios, ModificarFactura, NoRevisarPrecioMinimo, FacturarConExistenciaNegativa, Arqueo, CierreXZ, CierreFactura. **Los de los demás usuarios no se han leído.** Propuesta para la cajera, por confirmar con Dagoberto: cobrar, sin CambiarPrecios, ModificarFactura, NoRevisarPrecioMinimo ni FacturarConExistenciaNegativa.
 
+### A nombre de quién sale la factura (dueño, 23-dic-2026)
+
+> «El nombre de la factura es a nombre de quien cobra.»
+
+- El cajero es quien inició sesión y cobra. Yosmeiry sale con su código 1192; el dueño, con el 6. No se elige en la pantalla.
+- El vendedor es otro dato y viene de la prefactura.
+- Quien no tenga código de Info Plus en su ficha no puede facturar. Hoy le falta a Yves.
+- En Info Plus va en `codempleado3`. No está comprobado que la API lo respete, porque entra con el usuario del dueño: se verá con la primera factura real.
+
 ### Existencia al facturar (dueño, 23-dic-2026: «1-B»)
 
 - Sin existencia en la tienda no se factura. No hay excepción para el administrador.

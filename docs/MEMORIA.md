@@ -389,3 +389,4 @@ listas y sincronización.
 - **Manual de Info Plus (23-dic-2026):** el general de 2020 ya no está en el correo; hay uno público de 2011 en Scribd (hasta la página 50). Lo útil, en `REGLAMENTOS.md`. Pedirle a Dagoberto el vigente. Bit. 2026-12-23-1735.
 - **Arqueo de Info Plus verificado (23-dic-2026):** las facturas con `cobrada: false` sí entran al arqueo de su día; el arqueo es una foto y no toma una factura con fecha atrasada hecha después. En `REGLAMENTOS.md`. Bit. 2026-12-23-1712.
 - **Facturar y cuadre por banco PUBLICADOS (23-dic-2026), envío apagado:** migraciones y cuatro funciones en vivo. Falta probar con sesión real. Reemplaza los «SIN PUBLICAR» de la rama `claude/facturar-pendientes`. Bit. 2026-12-23-1800.
+- **Factura a nombre de quien cobra (dueño, 23-dic-2026):** el cajero es quien inició sesión (`codempleado3` = su código de Info Plus; el dueño, 6). No volver a preguntarlo. Rama `claude/facturar-cajero`, SIN PUBLICAR. Bit. 2026-12-23-1850.
