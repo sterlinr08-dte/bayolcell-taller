@@ -4500,7 +4500,6 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
                     <option value="servicio">‍Servicio al Cliente (recibe y entrega)</option>
                     <option value="admin">Administrador (gestiona todo)</option>
                 </select>
-                <small style="color:var(--text-muted); font-size:11px;">El técnico procesa reparaciones. Servicio al cliente recibe clientes. Administrador gestiona todo el sistema.</small>
             </div>
             <div class="form-row">
                 <label>Nombre completo *</label>
@@ -4514,13 +4513,16 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
                 <label>Especialidad</label>
                 <input id="mod_tec_especialidad" placeholder="Ej. iPhone, Samsung, Microsoldadura...">
             </div>
-            <div class="form-row">
-                <label>Código vendedor Info Plus (para prefacturas)</label>
-                <input id="mod_tec_infoplus" placeholder="Ej. 748" inputmode="numeric">
-                <small style="color:var(--text-muted); font-size:11px;">El código de este empleado como vendedor en Info Plus. Al crear prefacturas, el vendedor sale con este código.</small>
+            <div class="form-row" id="mod_tec_ip_fila">
+                <label>Código de Info Plus *</label>
+                <input id="mod_tec_infoplus" type="hidden">
+                <div id="mod_tec_ip"></div>
+            </div>
+            <div class="form-row" id="mod_tec_caja_fila">
+                <label><input id="mod_tec_caja" type="checkbox"><span>Cobra en caja</span></label>
             </div>
             <div class="form-row">
-                <label>Sucursal</label>
+                <label id="mod_tec_suc_label">Sucursal</label>
                 <select id="mod_tec_sucursal"><option value="">Todas las sucursales</option></select>
                 <small style="color:var(--text-muted); font-size:11px;">En el CRM solo verá los chats de esta sucursal. "Todas" = ve las 3.</small>
             </div>
@@ -5801,7 +5803,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 
 <!-- taller-app.min.js la genera scripts/minificar.sh (robot de GitHub al cambiar taller-app.js). El código fuente sigue en taller-app.js. -->
 <script defer src="crm-ortografia.js?v=20261102-or1"></script>
-<script defer src="taller-app.min.js?v=20261223-fp1"></script>
+<script defer src="taller-app.min.js?v=20261223-emp1"></script>
 <script defer src="crm-estilos.js?v=20261110-c1"></script>
 <script defer src="taller-app-movil.js?v=20261027-m3"></script>
 <script defer src="conta-base.js?v=20261108-cb2"></script>
@@ -5822,7 +5824,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 <script defer src="bc-compra-liquidar.js?v=20261209-cl2"></script>
 <script defer src="bc-raspa.js?v=20261029-r1"></script>
 <script defer src="bc-prefactura-imprimir.js?v=20261029-i12"></script>
-<script defer src="bc-permisos-listas.js?v=20261021-pl1"></script>
+<script defer src="bc-permisos-listas.js?v=20261223-pl2"></script>
 <script defer src="taller-info.js?v=20261101-t12"></script>
 <script defer src="taller-ui-inicio.js?v=20261026-a1"></script>
 <script defer src="taller-ui-ordenes.js?v=20261026-o1"></script>
@@ -5840,7 +5842,8 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 <script defer src="taller-reacond-rentabilidad.js?v=20261027-rr2"></script>
 <script defer src="taller-reponer.js?v=20261126-rep2"></script>
 <script defer src="taller-esim.js?v=20261130-esim3"></script>
-<script defer src="taller-caja-factura.js?v=20261223-caja15"></script>
+<script defer src="taller-empleado-infoplus.js?v=20261223-emp1"></script>
+<script defer src="taller-caja-factura.js?v=20261223-caja16"></script>
 <script defer src="taller-arqueo.js?v=20261223-arq8"></script>
 <script defer src="bc-dialogos.js?v=20261024-d1"></script>
 <script defer src="bc-excel-real.js?v=20261105-x1"></script>

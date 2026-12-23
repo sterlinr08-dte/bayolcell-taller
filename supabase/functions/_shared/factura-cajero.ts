@@ -3,14 +3,15 @@
 // El código es el de Info Plus guardado en la ficha del empleado, el mismo que usa Prefactura. Sin código no se factura.
 // No comprobado: que Info Plus respete `codempleado3` cuando la factura entra por la API. Se verá con la primera real.
 const DUENO_ID = "8ccbe4c8-e699-4cab-80a0-0d1634862d80", DUENO_COD = "6";   // cuenta «Administrador BAYOL CELL» → Esterlin
-export type Cajero = { tipo: string | null; id: string | null; cod: string; nombre: string };
+export type Cajero = { tipo: string | null; id: string | null; cod: string; nombre: string; loc?: string };   // loc = tienda de su caja en Info Plus
+const LOC: Record<string, string> = { STI: "1", MOC: "4", NAV: "7" };
 
 export async function quienCobra(caller: any, sb: any): Promise<Cajero> {
   const { data: idn } = await caller.rpc("app_actor_identity");
   const yo = Array.isArray(idn) ? idn[0] : idn, tipo = yo?.actor_type || null, id = yo?.actor_ref_id || null;
   if (tipo === "tecnico" && id) {
-    const { data: t } = await sb.from("tecnicos").select("nombre, infoplus_codempleado").eq("id", id).maybeSingle();
-    return { tipo, id, cod: String(t?.infoplus_codempleado ?? "").trim(), nombre: String(t?.nombre || "").trim() };
+    const { data: t } = await sb.from("tecnicos").select("nombre, infoplus_codempleado, sucursales(codigo)").eq("id", id).maybeSingle();
+    return { tipo, id, cod: String(t?.infoplus_codempleado ?? "").trim(), nombre: String(t?.nombre || "").trim(), loc: LOC[String((t as any)?.sucursales?.codigo || "")] || "" };
   }
   return { tipo, id, cod: tipo === "usuario" && id === DUENO_ID ? DUENO_COD : "", nombre: tipo === "usuario" && id === DUENO_ID ? "Esterlin" : "Administrador" };
 }

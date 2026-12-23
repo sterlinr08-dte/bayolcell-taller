@@ -319,7 +319,7 @@
     var p = document.getElementById('bccfPie'); if (!p) return;
     var total = d ? d.resumen.total : 0, listo = !!(d && d.listo && faltaRecibir() <= 0) && !_sucio;
     p.className = 'bccf-pie';
-    p.innerHTML = '<div class="bccf-tot"><span>Total a cobrar' + (d && d.cajero ? '<small class="bccf-cobra">Cobra ' + esc(nombreCorto(d.cajero)) + '</small>' : '') + '</span><b' + (d ? '>' + rd(total, true) : ' style="color:#cbd5e1">RD$ 0.00') + '</b></div>' +
+    p.innerHTML = '<div class="bccf-tot"><span>Total a cobrar' + (d && d.cajero ? '<small class="bccf-cobra">' + esc((d.caja || 'Caja') + ' · ' + nombreCorto(d.cajero)) + '</small>' : '') + '</span><b' + (d ? '>' + rd(total, true) : ' style="color:#cbd5e1">RD$ 0.00') + '</b></div>' +
       '<button type="button" class="bccf-pri" id="bccfFacturar" ' + (listo ? '' : 'disabled') + '><i class="ti ti-printer"></i>Guardar e imprimir<span class="bccf-kbd">Ctrl+Enter</span></button>' +
       '<div class="bccf-nota"><i class="ti ti-info-circle"></i>Envío apagado · Facture en Info Plus</div>';
     // 01-dic-2026 · Paso 2: el botón llama al envío real (infoplus-factura-enviar). El servidor lo tiene APAGADO hasta
@@ -364,7 +364,7 @@
     var yo = d.cajero || '';
     return '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(j.codfactura || 'Factura') + '</title><style>@page{size:80mm auto;margin:0}*{box-sizing:border-box}body{width:72mm;margin:0 auto;padding:3mm 0 8mm;font:12px/1.4 Arial,Helvetica,sans-serif;color:#000;font-variant-numeric:tabular-nums}.c{text-align:center}.t{font-size:15px;font-weight:800;margin:1mm 0}.hr{border-top:1px dashed #000;margin:2.5mm 0}.r{display:flex;justify-content:space-between;gap:3mm}.r span:last-child{white-space:nowrap}.b{font-weight:800;font-size:15px}.m{font-size:11px}</style></head><body>' +
       '<div class="c"><b>BAYOL CELL</b><div class="m">RNC 132095685</div>' + esc(s.tienda) + '<div class="t">FACTURA ' + esc(j.codfactura || '') + '</div>NCF ' + esc(j.ncf || 'pendiente') + '<div class="m">' + esc(new Date().toLocaleString('es-DO', { timeZone: 'America/Santo_Domingo', dateStyle: 'short', timeStyle: 'short' })) + '</div></div><div class="hr"></div>' +
-      (String(s.cliente) !== '1' ? 'Cliente: ' + esc(titulo(s.cliente_nombre)) + '<br>' : '') + 'Vendedor: ' + esc(nombreCorto(s.vendedor_nombre) || s.vendedor) + (yo ? '<br>Cobró: ' + esc(nombreCorto(yo)) : '') + '<div class="hr"></div>' +
+      (String(s.cliente) !== '1' ? 'Cliente: ' + esc(titulo(s.cliente_nombre)) + '<br>' : '') + 'Vendedor: ' + esc(nombreCorto(s.vendedor_nombre) || s.vendedor) + '<br>' + esc(d.caja || 'Caja') + (yo ? ' · ' + esc(nombreCorto(yo)) : '') + '<div class="hr"></div>' +
       d.lineas.map(function (l) { var x = ''; if (l.serial) for (var k = 0; k < Number(l.cantidad || 1) && im.length; k++) x += '<div class="m">IMEI ' + esc(im.shift()) + '</div>'; return r(esc(l.cantidad) + ' × ' + esc(titulo(l.descripcion || l.codarticulo)), num2(Number(l.precio) * Number(l.cantidad))) + x; }).join('') + '<div class="hr"></div>' +
       r('TOTAL RD$', num2(s.total), 'b') + est.pagos.map(function (x) { var f = FORMAS_T[x.forma] || x.forma, c = esBanco(x) ? (d.cuentas || []).filter(function (z) { return z.id === x.cuenta; })[0] : null; return r(f + (c ? ' ' + esc(c.etiqueta) : ''), num2(x.monto)); }).join('') +
       (efectivo(est) > 0 && Number(est.recibido) > 0 ? r('Recibido', num2(est.recibido)) + r('Devuelta', num2(dev)) : '') + '<div class="hr"></div><div class="c">Gracias por su compra</div></body></html>';

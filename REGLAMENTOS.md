@@ -101,6 +101,17 @@ La bitácora dice cuándo y por qué se escribió cada una.
 - Si alguien vende y también cobra, sale en los dos datos y comisiona como vendedor.
 - Con la primera factura real hay que comprobar que la API de consulta devuelva al vendedor en `codempleado`: al crearla va vacío, igual que en las facturas leídas por la API móvil.
 
+### Código de Info Plus en la ficha del empleado (dueño, 23-dic-2026)
+
+> «Cuando yo registre en el taller la cajera, tengo que elegir obligatoriamente el código del empleado.»
+
+- Es obligatorio para todos menos los técnicos. Se elige de la lista de Info Plus.
+- Un código no puede estar en dos empleados activos. El 6 es del dueño.
+- Quien cobra lleva «Cobra en caja» y una sucursal. Es el mismo permiso «Facturar prefacturas». No es un tipo aparte, porque Yosmeiry vende y cobra.
+- Una cajera solo cobra prefacturas de su sucursal. Un administrador puede en cualquiera.
+- La pantalla y el ticket dicen «Caja Navarrete · Yosmeiry». En Info Plus no hay campo de caja: queda el código de quien cobra y la tienda.
+- Un empleado ya registrado sin código sigue entrando. Se le pide la próxima vez que se guarde su ficha, salvo que sea para desactivarlo.
+
 ### Existencia al facturar (dueño, 23-dic-2026: «1-B»)
 
 - Sin existencia en la tienda no se factura. No hay excepción para el administrador.

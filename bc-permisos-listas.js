@@ -160,7 +160,7 @@
     DosListas(doc.getElementById('bcplEmpL'), {
       asignados: asig,
       marca: function (id) { var enRol = base[id] === true; if (asig.has(id)) return enRol ? ['Del rol', 'r'] : ['Extra', 'x']; return enRol ? ['Quitado', 'q'] : null; },
-      alMover: function (ids, alta) { ids.forEach(function (id) { if (alta) asig.add(id); else asig.delete(id); var enRol = base[id] === true; if (alta === enRol) delete emp.extra[id]; else emp.extra[id] = alta; }); },
+      alMover: function (ids, alta) { ids.forEach(function (id) { if (alta) asig.add(id); else asig.delete(id); var enRol = base[id] === true; if (alta === enRol) delete emp.extra[id]; else emp.extra[id] = alta; }); if (window.EmpIP) EmpIP.movido(ids, alta); },
       alPintar: function () {
         var T = todos(), ex = T.filter(function (p) { return emp.extra[p.id] === true; }), qu = T.filter(function (p) { return emp.extra[p.id] === false; });
         var el = doc.getElementById('bcplEmpRes'); if (!el) return;
@@ -188,21 +188,11 @@
       window.abrirModalTecnico = function () { var r = oA.apply(this, arguments); emp.id = null; emp.extra = {}; emp.original = '{}'; setTimeout(pintarEmp, 0); return r; };
       window.abrirModalTecnico._bcpl = true;
     }
-    if (typeof window.guardarTecnico === 'function' && !window.guardarTecnico._bcpl) {
-      var oG = window.guardarTecnico;
-      window.guardarTecnico = async function () {
-        // Lo de la persona se guarda antes, así la recarga de la lista ya lo trae.
-        if (emp.id && JSON.stringify(emp.extra) !== emp.original) {
-          try {
-            var res = await supabaseClient.from('tecnicos').update({ permisos_extra: emp.extra }).eq('id', emp.id);
-            if (res.error) throw res.error;
-            emp.original = JSON.stringify(emp.extra);
-          } catch (e) { try { toast('No se pudieron guardar los permisos de esta persona: ' + (e.message || e), 'error'); } catch (er) {} return; }
-        }
-        return oG.apply(this, arguments);
-      };
-      window.guardarTecnico._bcpl = true;
-    }
+    // 23-dic-2026: se guarda junto con la ficha (EmpIP.permisos), después de revisarla. Antes iba primero y quedaba aunque la ficha no pasara.
+    window.PermisosPersona = {
+      cambiados: function (id) { return emp.id && emp.id === id && JSON.stringify(emp.extra) !== emp.original ? Object.assign({}, emp.extra) : null; },
+      poner: function (id, alta) { if (!emp.id) return; var b = (rolSel() || {}).permisos || {}; if (alta === (b[id] === true)) delete emp.extra[id]; else emp.extra[id] = alta; pintarEmp(); }
+    };
     var tipo = doc.getElementById('mod_tec_tipo'); if (tipo && !tipo._bcpl) { tipo._bcpl = true; tipo.addEventListener('change', function () { setTimeout(pintarEmp, 0); }); }
   }
 

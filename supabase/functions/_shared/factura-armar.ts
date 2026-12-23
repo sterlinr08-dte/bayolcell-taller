@@ -66,6 +66,8 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   // La factura sale a nombre de quien cobra: hace falta su código de Info Plus.
   const cajero = opc.cajero?.cod || "";
   if (!cajero) errores.push("Su usuario no tiene código de Info Plus.");
+  // Cada cajera cobra en la caja de su tienda (dueño, 23-dic-2026). Los administradores, en la de la prefactura.
+  if (opc.cajero?.loc && opc.cajero.loc !== loc && !opc.admin) errores.push("Esta prefactura es de otra caja.");
   if (!Number(p.codempleado)) errores.push("La prefactura no tiene vendedor.");   // sin vendedor nadie comisiona (dueño, 23-dic-2026)
   if (p.credito) errores.push("Es una venta a crédito. En esta etapa solo se factura de contado.");
 
@@ -258,7 +260,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
     resumen: { codprefactura, tienda: TIENDAS[loc] || loc, vendedor: String(p.codempleado ?? ""), vendedor_nombre: vendedorNombre, cliente_nombre: String(p.nombre ?? ""), tipo_venta: NIVELES[String(nivel)] || "Cliente final", nivel, cliente: String(p.codcliente ?? "1"), lineas: detalles.length, total, fecha_prefactura: p.fecha, pagado, diferencia },
     pagos: pagosVista.map(({ _cta, ...x }) => x),
     cuentas: cuentas.map((c) => ({ id: c.id, etiqueta: c.etiqueta })),
-    cajero: cajero ? opc.cajero!.nombre : "",
+    cajero: cajero ? opc.cajero!.nombre : "", caja: "Caja " + TIENDAS[loc],
     puede_cambiar: !!(opc.precio || opc.admin), cambios: cam.registro.length,
     lineas: detalles.map((d, i) => ({ codarticulo: d.codarticulo, descripcion: d.descripcion, cantidad: d.cantidad, precio: d.precio, serial: d.serial, precio_antes: lineas[i].precio_antes ?? null, extra: !!lineas[i].extra, corto: cortos.get(d.codarticulo) ?? null })),
     imeis: factura.seriales,
