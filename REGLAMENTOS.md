@@ -100,3 +100,13 @@ La bitácora dice cuándo y por qué se escribió cada una.
 - Los IMEI van en una lista aparte de los artículos (`seriales`).
 - Al entrar, el modelo de usuario trae tienda, nivel, nivel de precio, si puede dar descuento y las pantallas bloqueadas. Sirve de referencia; los permisos del taller los ponemos nosotros.
 - El arqueo tiene campos separados para tarjeta, transferencia, cheques, devoluciones y permuta (equipos).
+
+**Lo leído en Info Plus con datos reales** (23-dic-2026, solo lectura, muestra de 3 prefacturas y 4 facturas de Navarrete):
+
+- Info Plus separa «Factura» y «FacturaPV» (punto de venta) también en los permisos.
+- El usuario de la API es el del dueño y puede casi todo: cambiar precios, **no revisar el precio mínimo** y **facturar con existencia negativa**. No se puede contar con que Info Plus frene eso: los frenos tienen que estar en el taller. El precio mínimo ya lo está; la existencia, no.
+- En las 4 facturas de la muestra, quien vendió y quien cobró es el mismo código de empleado, y no es el del dueño.
+- La factura real guarda el efectivo en `efectivo` y en `formasPago`, con las seis formas en el orden 1, 2, 3, 11, 6, 7. Coincide con lo que arma el taller. `codprefactura` llega vacío.
+- El nivel de precio puede cambiar entre la prefactura y la factura.
+- Localidades: 1 Santiago, 3 Garantía, 4 Moca, 5 Almacén 2do nivel, 6 Taller, 7 Navarrete.
+- La API da los tipos de NCF, no la secuencia ni su vencimiento. Tampoco da los permisos de cada empleado.
