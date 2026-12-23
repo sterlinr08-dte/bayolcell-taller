@@ -91,6 +91,16 @@ La bitácora dice cuándo y por qué se escribió cada una.
 - Quien no tenga código de Info Plus en su ficha no puede facturar. Hoy le falta a Yves.
 - En Info Plus va en `codempleado3`. No está comprobado que la API lo respete, porque entra con el usuario del dueño: se verá con la primera factura real.
 
+### Quién comisiona (dueño, 23-dic-2026)
+
+> «Quien cobra es cajera, pero quienes comisionan son los vendedores.»
+
+- La comisión por ventas va siempre al vendedor de la prefactura (`codempleado2`), nunca a quien cobra (`codempleado3`).
+- Los reportes del taller ya usan el vendedor: ventas con `infoplus_ventas.codempleado` e ingresos con `CodigoVendedor`. Ninguno lee `codempleado3`.
+- Una prefactura sin vendedor no se factura.
+- Si alguien vende y también cobra, sale en los dos datos y comisiona como vendedor.
+- Con la primera factura real hay que comprobar que la API de consulta devuelva al vendedor en `codempleado`: al crearla va vacío, igual que en las facturas leídas por la API móvil.
+
 ### Existencia al facturar (dueño, 23-dic-2026: «1-B»)
 
 - Sin existencia en la tienda no se factura. No hay excepción para el administrador.

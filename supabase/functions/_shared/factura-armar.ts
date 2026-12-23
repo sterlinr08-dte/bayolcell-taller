@@ -66,6 +66,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   // La factura sale a nombre de quien cobra: hace falta su código de Info Plus.
   const cajero = opc.cajero?.cod || "";
   if (!cajero) errores.push("Su usuario no tiene código de Info Plus.");
+  if (!Number(p.codempleado)) errores.push("La prefactura no tiene vendedor.");   // sin vendedor nadie comisiona (dueño, 23-dic-2026)
   if (p.credito) errores.push("Es una venta a crédito. En esta etapa solo se factura de contado.");
 
   const BASE = (Deno.env.get("INFOPLUS_BASE") || "bayol").trim(), CLAVE = (Deno.env.get("INFOPLUS_CLAVE") || "").trim();
