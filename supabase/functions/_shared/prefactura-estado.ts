@@ -18,22 +18,27 @@ export function estadoPorCantidad(filas: any[], cod: string): "nada" | "parcial"
   return mias.every((x) => N(x.CantidadFacturada) >= N(x.CantidadOrden)) ? "facturada" : "parcial";
 }
 
-// Venta de la misma tienda, desde el día de la prefactura, que lleva todos sus artículos cobrados.
-// El precio y el vendedor NO se comparan: pueden cambiar al facturar.
-export function ventaParecida(facturas: any[], loc: string, articulos: string[], desde: string): { factura: string; fecha: string } | null {
+// Venta de la misma tienda y vendedor, desde el día de la prefactura, con todos sus artículos cobrados y un monto parecido
+// (±20 %: el precio puede cambiar al facturar, como en la 122311). Medido con las ventas de diciembre de Navarrete: solo por
+// artículo avisaba en 55 % de las ventas; así, en 24 % (mismo día o el siguiente). Un equipo con IMEI vendido ya lo frena la serie.
+export type Buscada = { loc: string; vendedor: string; desde: string; lineas: { codarticulo: unknown; precio: unknown; cantidad: unknown }[] };
+export function ventaParecida(facturas: any[], b: Buscada): { factura: string; fecha: string } | null {
+  const cobradas = b.lineas.filter((l) => N(l.precio) > 0), articulos = [...new Set(cobradas.map((l) => String(l.codarticulo)))];
+  const total = cobradas.reduce((s, l) => s + N(l.precio) * N(l.cantidad), 0), { loc, desde } = b;
   if (!articulos.length) return null;
-  const g = new Map<string, { fecha: string; arts: Set<string> }>();
+  const g = new Map<string, { fecha: string; arts: Set<string>; monto: number }>();
   for (const x of facturas) {
     const id = String(x?.FacturaID ?? "");
-    if (!id || /^(CN|DSV)/i.test(id) || String(x.codlocalidad) !== loc || dia(x.FechaFactura) < desde) continue;
-    if (!g.has(id)) g.set(id, { fecha: dia(x.FechaFactura), arts: new Set() });
-    g.get(id)!.arts.add(String(x.ProductoID));
+    if (!id || /^(CN|DSV)/i.test(id) || String(x.codlocalidad) !== loc || dia(x.FechaFactura) < desde || (b.vendedor && String(x.codempleado ?? "") !== b.vendedor)) continue;
+    if (!g.has(id)) g.set(id, { fecha: dia(x.FechaFactura), arts: new Set(), monto: 0 });
+    const v = g.get(id)!; v.arts.add(String(x.ProductoID));
+    if (articulos.includes(String(x.ProductoID))) v.monto += N(x.PrecioVenta) * N(x.CantidadProducto);
   }
-  for (const [factura, v] of g) if (articulos.every((a) => v.arts.has(a))) return { factura, fecha: v.fecha };
+  for (const [factura, v] of g) if (articulos.every((a) => v.arts.has(a)) && v.monto >= total * 0.8 && v.monto <= total * 1.2) return { factura, fecha: v.fecha };
   return null;
 }
 
-export async function revisarPrefactura(p: { cod: string; loc: string; fecha: string; articulos: string[] }, hoy: string, leer: Leer): Promise<Revision> {
+export async function revisarPrefactura(p: { cod: string; loc: string; fecha: string; vendedor: string; lineas: Buscada["lineas"] }, hoy: string, leer: Leer): Promise<Revision> {
   const desde = dia(p.fecha);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(desde)) return { estado: "sin_comprobar" };
   try {
@@ -41,7 +46,7 @@ export async function revisarPrefactura(p: { cod: string; loc: string; fecha: st
     const e = estadoPorCantidad(pre, p.cod);
     if (e === "facturada" || e === "parcial") return { estado: e };
     if (e === "no_aparece") return { estado: "sin_comprobar" };
-    const v = ventaParecida(fac, p.loc, p.articulos, desde);
+    const v = ventaParecida(fac, { loc: p.loc, vendedor: p.vendedor, desde, lineas: p.lineas });
     return v ? { estado: "parecida", ...v } : { estado: "libre" };
   } catch (_e) { return { estado: "sin_comprobar" }; }
 }

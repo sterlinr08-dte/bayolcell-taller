@@ -66,12 +66,12 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   // ¿Ya se facturó? Facturada o en parte → no sigue. Venta parecida o sin poder comprobar → la cajera tiene que confirmarlo.
   const guardada = REVISADAS.get(codprefactura);
   const revisando: Promise<Revision> = !opc.fresca && guardada && Date.now() - guardada.t < 60000 ? Promise.resolve(guardada.r)
-    : revisarPrefactura({ cod: codprefactura, loc, fecha: String(p.fecha ?? ""), articulos: [...new Set(lineas.filter((l) => Number(l.precio || 0) > 0).map((l) => String(l.codarticulo)))] as string[] }, hoyRD().fecha, lectorConsulta(BASE, CLAVE));
+    : revisarPrefactura({ cod: codprefactura, loc, fecha: String(p.fecha ?? ""), vendedor: String(p.codempleado ?? ""), lineas: lineas.slice() }, hoyRD().fecha, lectorConsulta(BASE, CLAVE));
 
   // Costo y nombre de cada artículo (catálogo sincronizado de Info Plus).
   const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const cods = [...new Set([...lineas.map((l) => String(l.codarticulo)), ...(opc.precio || opc.admin ? codigosExtra(body.cambios) : [])])];
-  const { data: arts } = await sb.from("infoplus_articulos").select("codigo, descripcion, costo, niveles_min").in("codigo", cods);
+  const { data: arts } = await sb.from("infoplus_articulos").select("codigo, descripcion, costo, niveles, niveles_min").in("codigo", cods);
   const artMap = new Map((arts || []).map((a: any) => [String(a.codigo), a]));
 
   // Cambios de precio, nivel o artículos: solo con permiso (opc sale de la sesión, nunca de la petición).

@@ -34,7 +34,7 @@ Deno.serve(async (req: Request) => {
       const p: any = (await get("PreFactura?buscaruno=true&codprefactura=" + cod).catch(() => []))[0];
       const lineas: any[] = Array.isArray(p?.detallesPreFactura) ? p.detallesPreFactura : [];
       if (!lineas.length) return null;
-      const v = ventaParecida(fac, TIENDA, [...new Set(lineas.filter((l) => Number(l.precio || 0) > 0).map((l) => String(l.codarticulo)))] as string[], String(p.fecha || "").slice(0, 10));
+      const v = ventaParecida(fac, { loc: TIENDA, vendedor: String(p.codempleado ?? ""), desde: String(p.fecha || "").slice(0, 10), lineas });
       return { codprefactura: cod, fecha: String(p.fecha || "").slice(0, 10), hora: String(p.hora || "").slice(0, 5), total: Number(p.total || 0), credito: !!p.credito,
         cliente: String(p.codcliente ?? "1") === "1" ? "" : String(p.nombre || "").trim(), vendedor: emp.get(String(p.codempleado ?? "")) || "",
         articulo: String(lineas[0].descripcion || "").trim(), articulos: lineas.length, revisar: v ? v.factura : "" };

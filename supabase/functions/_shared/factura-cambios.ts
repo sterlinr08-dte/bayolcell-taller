@@ -1,7 +1,8 @@
 // 23-dic-2026 · Cambios al facturar: precio, nivel y artículos agregados (también regalos en 0).
 // Dueño: «la cajera no modifica precio, solo con permisos» → permiso «ventas_facturar_precio» o administrador, revisado en
 // el servidor. Sin permiso, cualquier cambio en la petición se rechaza entero. Todo cambio queda en `registro`.
-// Mínimo: por debajo del mínimo guardado del nivel, solo administrador. Sin mínimo guardado se permite y se avisa.
+// Mínimo (regla del dueño, 2-nov-2026, la misma de la prefactura): baja hasta el mínimo guardado del nivel; sin mínimo
+// guardado, solo subir. Un artículo agregado sin mínimo no baja del precio de su nivel. Administrador: libre, con aviso.
 // Función pura, sin imports: se prueba en scripts/pruebas/facturar-servidor.mjs.
 export const NIVELES: Record<string, string> = { "1": "Cliente final", "2": "Por mayor", "3": "Extremo" };
 export type Cambio = { campo: "precio" | "nivel" | "articulo"; codarticulo: string | null; antes: number | null; despues: number; cantidad: number | null };
@@ -21,10 +22,10 @@ export function aplicarCambios(lineas: any[], nivel: number, c: any, q: { permis
     else if (n !== nivel) { niv = n; registro.push({ campo: "nivel", codarticulo: null, antes: nivel, despues: n, cantidad: null }); }
   }
   const nombre = (cod: string) => String(q.arts.get(cod)?.descripcion || "Artículo " + cod).trim();
-  const revisar = (cod: string, precio: number) => {
+  const revisar = (cod: string, precio: number, antes: number) => {
     const min = Number(q.arts.get(cod)?.niveles_min?.[String(niv)] || 0);
     if (min > 0 && precio < min) { if (q.admin) avisos.push(`${nombre(cod)} queda por debajo del mínimo.`); else errores.push(`${nombre(cod)} no puede bajar de RD$ ${min.toLocaleString("en-US", { minimumFractionDigits: 2 })}.`); }
-    else if (!min) avisos.push(`${nombre(cod)} no tiene mínimo guardado.`);
+    else if (!min && precio < antes && !q.admin) errores.push(`${nombre(cod)} no tiene mínimo guardado. Solo puede subir.`);
   };
   for (const x of (Array.isArray(c.precios) ? c.precios.slice(0, 60) : [])) {
     const i = Number(x?.i), l = Number.isInteger(i) ? out[i] : null, precio = Number(x?.precio);
@@ -32,7 +33,7 @@ export function aplicarCambios(lineas: any[], nivel: number, c: any, q: { permis
     if (!(precio > 0) || precio > 9999999) { errores.push(`Precio no válido en ${nombre(String(l.codarticulo))}.`); continue; }
     if (r2(precio) === l.precio) continue;
     registro.push({ campo: "precio", codarticulo: String(l.codarticulo), antes: l.precio, despues: r2(precio), cantidad: l.cantidad });
-    l.precio_antes = l.precio; l.precio = r2(precio); revisar(String(l.codarticulo), l.precio);
+    l.precio_antes = l.precio; l.precio = r2(precio); revisar(String(l.codarticulo), l.precio, l.precio_antes);
   }
   (Array.isArray(c.extra) ? c.extra.slice(0, 10) : []).forEach((x: any) => {
     const cod = String(x?.codarticulo ?? "").replace(/\D/g, ""), precio = Number(x?.precio), cant = Number(x?.cantidad ?? 1);
@@ -40,7 +41,7 @@ export function aplicarCambios(lineas: any[], nivel: number, c: any, q: { permis
     if (!Number.isInteger(cant) || cant < 1 || cant > 20 || !(precio >= 0) || precio > 9999999) { errores.push(`Precio o cantidad no válidos en ${nombre(cod)}.`); return; }
     out.push({ codarticulo: cod, precio: r2(precio), cantidad: cant, codunidad: 1, descripcion: nombre(cod), extra: true });
     registro.push({ campo: "articulo", codarticulo: cod, antes: null, despues: r2(precio), cantidad: cant });
-    if (precio > 0) revisar(cod, r2(precio));
+    if (precio > 0) revisar(cod, r2(precio), Number(q.arts.get(cod)?.niveles?.[String(niv)] || Infinity));
   });
   return { lineas: out, nivel: niv, registro, errores, avisos };
 }

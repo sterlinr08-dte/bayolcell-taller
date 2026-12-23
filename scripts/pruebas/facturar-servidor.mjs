@@ -10,7 +10,7 @@ const L = (a, p, c = 1) => ({ codarticulo: a, precio: p, cantidad: c, codunidad:
 const PRE = { 1001: [L(10, 300)], 1002: [L(10, 300)], 1003: [L(20, 15000)], 1004: [L(30, 500)], 1005: [L(20, 9000)], 1006: [L(40, 700), L(41, 0)] };
 const filaP = (c, o, f, loc = 7) => ({ CodigoPedido: String(c), CodigoLocalidad: loc, CantidadOrden: o, CantidadFacturada: f, Costo: 5 });
 const CONS = { Prefactura: [filaP(1001, 1, 1), filaP(1002, 1, 0), filaP(1003, 1, 0), filaP(1004, 2, 1), filaP(1005, 1, 0), filaP(1006, 1, 0), filaP(1006, 1, 0), filaP(2001, 1, 0, 1)],
-  factura: [{ FacturaID: 'CO1', codlocalidad: 7, ProductoID: 20, FechaFactura: '2026-12-22T00:00:00' }, { FacturaID: 'CO1', codlocalidad: 7, ProductoID: 99, FechaFactura: '2026-12-22' }, { FacturaID: 'CO2', codlocalidad: 1, ProductoID: 40, FechaFactura: '2026-12-22' }, { FacturaID: 'CN3', codlocalidad: 7, ProductoID: 40, FechaFactura: '2026-12-22' }] };
+  factura: [['CO1', 7, 20, 14500, '833'], ['CO1', 7, 99, 0, '833'], ['CO2', 1, 40, 700, '833'], ['CN3', 7, 40, 700, '833'], ['CO4', 7, 10, 300, '1192'], ['CO5', 7, 10, 100, '833']].map(([f, t, a, p, e]) => ({ FacturaID: f, codlocalidad: t, ProductoID: a, PrecioVenta: p, CantidadProducto: 1, codempleado: e, FechaFactura: '2026-12-22T00:00:00' })) };
 globalThis.fetch = async (u, o = {}) => {
   u = String(u); W.rutas.push(u); const J = (b, s = 200) => new Response(JSON.stringify(b), { status: s });
   if (u.endsWith('/Login')) return J({ Data: [{ jwt: 't' }] });
@@ -25,7 +25,7 @@ globalThis.fetch = async (u, o = {}) => {
 };
 globalThis.__sb = () => ({
   rpc: async (f, a) => ({ data: f === 'app_actor_tiene_permiso' ? (a.p_permiso === 'ventas_facturar_precio' ? W.precio : W.permiso) : f === 'app_actor_identity' ? [{ actor_type: 'x' }] : false, error: null }),
-  from: (t) => { const q = { data: t === 'infoplus_articulos' ? [10, 20, 30, 40, 41].map((c) => ({ codigo: String(c), descripcion: 'A' + c, costo: 5, niveles_min: c === 10 ? { 1: 250, 2: 200 } : null })) : t === 'recepcion_prefacturas' ? (W.imei ? [{ imei: W.imei }] : []) : [], count: 0, error: null }; const p = new Proxy(q, { get: (o, k) => k === 'then' ? (r) => r(q) : k in o ? o[k] : k === 'insert' ? (v) => { W.inserts++; W.filas[t] = v; if (t === 'caja_facturas') q.data = { id: 'f1' }; if (t === W.fallaEn) q.error = { code: 'x' }; return p; } : () => p }); return p; },
+  from: (t) => { const q = { data: t === 'infoplus_articulos' ? [10, 20, 30, 40, 41].map((c) => ({ codigo: String(c), descripcion: 'A' + c, costo: 5, niveles_min: c === 10 ? { 1: 250, 2: 200 } : null, niveles: { 1: c * 10, 2: c * 8 } })) : t === 'recepcion_prefacturas' ? (W.imei ? [{ imei: W.imei }] : []) : [], count: 0, error: null }; const p = new Proxy(q, { get: (o, k) => k === 'then' ? (r) => r(q) : k in o ? o[k] : k === 'insert' ? (v) => { W.inserts++; W.filas[t] = v; if (t === 'caja_facturas') q.data = { id: 'f1' }; if (t === W.fallaEn) q.error = { code: 'x' }; return p; } : () => p }); return p; },
 });
 const D = '../../supabase/functions/';
 const { estadoPorCantidad, revisarPrefactura } = await import(D + '_shared/prefactura-estado.ts');
@@ -36,7 +36,7 @@ let r;
 r = await arma(1001, pago(300)); ok('facturada: no deja seguir', !r.listo && r.vista.revision.estado === 'facturada' && r.vista.errores.length === 1, r.vista);
 r = await arma(1001, pago(300), { confirmar_revision: true }); ok('facturada: confirmar no la salta', !r.listo);
 r = await arma(1004, pago(500), { confirmar_revision: true }); ok('en parte: no deja seguir', !r.listo && r.vista.revision.estado === 'parcial', r.vista);
-r = await arma(1002, pago(300)); ok('pendiente: lista', r.listo && r.vista.revision.estado === 'libre', r.vista);
+r = await arma(1002, pago(300)); ok('pendiente: lista (otra venta del artículo, de otro vendedor o a otro precio, no alarma)', r.listo && r.vista.revision.estado === 'libre', r.vista);
 W.serie = ['350000000000001'];
 r = await arma(1003, pago(15000), { imeis: ['350000000000001'] }); ok('caso 122311 (otro precio): avisa con la factura', !r.listo && r.vista.revision.estado === 'parecida' && r.vista.revision.factura === 'CO1' && r.vista.revision.confirmar, r.vista);
 r = await arma(1003, pago(15000), { imeis: ['350000000000001'], confirmar_revision: true }); ok('parecida confirmada: sigue', r.listo, r.vista);
@@ -44,7 +44,7 @@ r = await arma(1006, pago(700)); ok('otra tienda y nota de crédito no cuentan c
 for (const f of ['cae', 'texto']) { W.consulta = f; r = await arma(1002, pago(300)); ok(`Info Plus falla (${f}): sin comprobar, no lista`, !r.listo && r.vista.revision.estado === 'sin_comprobar' && r.vista.revision.confirmar, r.vista); }
 W.consulta = 'bien';
 ok('respuesta sin los campos: no se adivina', estadoPorCantidad([{ CodigoPedido: '5' }], '5') === 'no_aparece');
-ok('fecha rara: sin comprobar', (await revisarPrefactura({ cod: '1', loc: '7', fecha: '', articulos: [] }, '2026-12-23', async () => [])).estado === 'sin_comprobar');
+ok('fecha rara: sin comprobar', (await revisarPrefactura({ cod: '1', loc: '7', fecha: '', vendedor: '', lineas: [] }, '2026-12-23', async () => [])).estado === 'sin_comprobar');
 r = await arma(1002, []); ok('sin forma de pago: falta, sin error rojo', !r.listo && r.vista.falta_pago && !r.vista.errores.length, r.vista);
 r = await arma(1002, undefined); ok('pantalla publicada hoy (sin lista de pagos): sigue igual, efectivo', r.listo && r.vista.pagos[0].forma === 'efectivo', r.vista);
 r = await arma(1002, pago(200)); ok('pago incompleto: no lista', !r.listo);
@@ -59,7 +59,7 @@ const pedir = async (body = {}, h = { Authorization: 'Bearer x' }) => { const q 
 await import(D + 'infoplus-prefacturas-pendientes/index.ts'); W.serie = [];
 const RealDate = Date; globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : ['2026-12-23T16:00:00Z'])); } static now() { return RealDate.parse('2026-12-23T16:00:00Z'); } };
 let [s, j] = await pedir(); const n = (j.prefacturas || []).map((x) => x.codprefactura);
-ok('lista: solo sin facturar, de Navarrete, nuevas primero', s === 200 && n.join() === '1006,1005,1003,1002', j);
+ok('lista: solo sin facturar, de Navarrete, nuevas primero', s === 200 && n.join() === '1006,1005,1003,1002' && j.prefacturas.filter((x) => x.revisar).length === 1, j);
 ok('lista: marca la 122311 para revisar', j.prefacturas.find((x) => x.codprefactura === '1003').revisar === 'CO1');
 ok('lista: sin costos, teléfono ni código de cliente', !/costo|809|codcliente|"55"/i.test(JSON.stringify(j)), j);
 W.permiso = false; [s] = await pedir(); ok('lista: sin permiso 403', s === 403); [s] = await pedir({}, {}); ok('lista: sin sesión 401', s === 401); W.permiso = true;
@@ -78,6 +78,10 @@ r = await arma(1002, pago(100), C({ precios: [{ i: 0, codarticulo: 10, precio: 1
 r = await arma(1002, pago(100), C({ precios: [{ i: 0, codarticulo: 10, precio: 100 }] }), { fresca: true, admin: true }); ok('bajo el mínimo: administrador sí, con aviso', r.listo && r.vista.avisos.length === 1, r.vista);
 r = await arma(1002, pago(210), C({ nivel: 2, precios: [{ i: 0, codarticulo: 10, precio: 210 }] }), P); ok('nivel nuevo usa el mínimo de ese nivel', r.listo && r.factura.codnivelprecio === 2 && r.cambios.length === 2, r.vista);
 r = await arma(1002, pago(300), C({ extra: [{ codarticulo: 41, precio: 0, cantidad: 1 }] }), P); ok('regalo en 0: entra y no cambia el total', r.listo && r.total === 300 && r.factura.detallesFactura.length === 2 && r.vista.lineas[1].extra, r.vista);
+r = await arma(1006, pago(600), C({ precios: [{ i: 0, codarticulo: 40, precio: 600 }] }), P); ok('sin mínimo guardado: no baja', !r.listo && /Solo puede subir/.test(r.vista.errores[0]), r.vista);
+r = await arma(1006, pago(800), C({ precios: [{ i: 0, codarticulo: 40, precio: 800 }] }), P); ok('sin mínimo guardado: sí sube', r.listo, r.vista);
+r = await arma(1002, pago(400), C({ extra: [{ codarticulo: 41, precio: 100 }] }), P); ok('agregado sin mínimo: no baja del precio de su nivel', !r.listo, r.vista);
+r = await arma(1002, pago(710), C({ extra: [{ codarticulo: 41, precio: 410 }] }), P); ok('agregado al precio de su nivel: entra', r.listo, r.vista);
 W.serie = ['350000000000001']; r = await arma(1002, pago(9300), C({ extra: [{ codarticulo: 20, precio: 9000 }] }), P); ok('equipo agregado: pide su IMEI', !r.listo && r.vista.faltan_imeis.length === 1, r.vista); W.serie = [];
 for (const [n, c] of [['0', { precios: [{ i: 0, codarticulo: 10, precio: 0 }] }], ['negativo', { precios: [{ i: 0, codarticulo: 10, precio: -5 }] }], ['otra línea', { precios: [{ i: 0, codarticulo: 99, precio: 300 }] }], ['artículo inventado', { extra: [{ codarticulo: 777, precio: 5 }] }], ['cantidad 1.5', { extra: [{ codarticulo: 41, precio: 5, cantidad: 1.5 }] }], ['nivel 9', { nivel: 9 }]]) { r = await arma(1002, pago(300), C(c), P); ok('valor malo no pasa: ' + n, !r.listo && r.vista.errores.length > 0, r.vista); }
 W.precio = false; W.posts = 0; [s, j] = await pedir({ codprefactura: '1002', pagos: pago(260), imeis: [], ...C({ precios: [{ i: 0, codarticulo: 10, precio: 260 }] }) }); ok('envío: sin permiso no cambia el precio', s === 403 && !W.posts, j);
