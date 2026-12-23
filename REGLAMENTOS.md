@@ -69,3 +69,15 @@ La bitácora dice cuándo y por qué se escribió cada una.
 - Datos de Bayol salen solo de su Info Plus; escribir en Info Plus exige autorización expresa del dueño.
 - Publicar a `main` solo con «publícalo» (vale para esa entrega). Secretos nunca en el repo, el chat ni la bitácora.
 - Todo lo que se toca mide ≥44 px; campos 48 px con letra 16 px; se mide con Playwright a 390 y 1280 px.
+
+## Accesos al facturar (dueño, 23-dic-2026)
+
+| Quién | Qué hace | Qué no hace |
+|---|---|---|
+| **Empleados** | Hacen la prefactura | No facturan |
+| **Cajera** (entra una nueva en 2027; será la única que factura prefacturas) | Busca la prefactura, la jala, ve el monto, pone la forma de pago, guarda e imprime | No modifica nada: ni precio, ni artículos, ni nivel |
+| **Administrativos** | Facturan directo, agregan artículos y modifican lo que sea | — |
+
+1. En el taller: cajera = `ventas_facturar`; cambiar = `ventas_facturar_precio` o administrador. El servidor lo revisa, no solo la pantalla.
+2. Factura **directa** (sin prefactura): hoy los administrativos la hacen en Info Plus; la pantalla del taller no la tiene.
+3. Permisos de Info Plus vistos en el usuario del dueño: Factura, FacturaPV, CobrarFactura, Prefactura, CambiarEmpleado, CambiarPrecios, ModificarFactura, NoRevisarPrecioMinimo, FacturarConExistenciaNegativa, Arqueo, CierreXZ, CierreFactura. **Los de los demás usuarios no se han leído.** Propuesta para la cajera, por confirmar con Dagoberto: cobrar, sin CambiarPrecios, ModificarFactura, NoRevisarPrecioMinimo ni FacturarConExistenciaNegativa.
