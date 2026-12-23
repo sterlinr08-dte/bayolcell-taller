@@ -121,6 +121,14 @@ La bitácora dice cuándo y por qué se escribió cada una.
 - Localidades: 1 Santiago, 3 Garantía, 4 Moca, 5 Almacén 2do nivel, 6 Taller, 7 Navarrete.
 - La API da los tipos de NCF, no la secuencia ni su vencimiento. Tampoco da los permisos de cada empleado.
 
+**Cómo cuenta el arqueo** (leído el 23-dic-2026: arqueos y 107 facturas de Navarrete, del 16 al 22 de diciembre):
+
+- Las facturas de contado entran al arqueo de su día aunque digan `cobrada: false`. Todas las reales lo dicen, igual que las que arma el taller. En 5 de 6 días cuadró al peso, también el efectivo y las transferencias por separado.
+- **El arqueo es una foto.** El 21 contó RD$ 4,350 menos que las ventas de ese día: es la suma exacta de dos facturas con fecha del 21 pero con número muy posterior, así que parecen hechas después de cerrar el arqueo. Una factura con fecha atrasada no entra al arqueo ya hecho.
+- El 19 hubo una devolución de una factura anterior y el arqueo no la muestra ni la resta.
+- El arqueo separa efectivo y transferencia. No hubo pagos con equipo en esos días: falta ver dónde sale.
+- Que una factura enviada por la API entre igual solo se sabrá con la primera real.
+
 **Lo que dice el manual general de Info Plus** (versión 5.2.723, junio de 2011, programa de escritorio; está público en Scribd y solo se lee hasta la página 50 de más de 127. Es viejo: sirve de guía, no prueba cómo funciona hoy):
 
 - **Niveles de acceso:** cada clave tiene un nivel. Los ejemplos del manual coinciden con la regla del dueño: «Caja y vendedores» hace factura, punto de venta, cotización, desembolso e ingreso; «Encargado de caja» además modifica artículos en la factura, facturas e ingresos.
