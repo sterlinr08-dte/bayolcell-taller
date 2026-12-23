@@ -15,6 +15,7 @@
   try { if (localStorage.getItem('bc_caja_off') === '1') return; } catch (_e) { /* sin almacenamiento */ }
 
   var PERMISO = 'ventas_facturar';
+  var ENCENDIDO = false;   // pasa a true en la misma publicación en que el dueño apruebe el envío real (INFOPLUS_FACTURA_ENVIO)
   var ESTADO = nuevo('');
   var FORMAS = [['efectivo', 'Efectivo', 'ti-cash'], ['transferencia', 'Transf.', 'ti-building-bank'], ['deposito', 'Depósito', 'ti-cash-banknote'], ['equipo', 'Equipo', 'ti-device-mobile-down']];
 
@@ -408,7 +409,7 @@
         extra = puestos.map(function (im) { return '<span class="bccf-pill bccf-ok" style="height:22px">IMEI ···' + esc(String(im).slice(-4)) + '</span>'; }).join('');
         if (puestos.length < n) extra += '<span class="bccf-pill bccf-am" style="height:22px">Falta IMEI</span>';
       } else if (Number(l.precio) === 0) extra = 'Regalo';
-      if (l.corto) extra += '<span class="bccf-pill bccf-er" style="height:22px">' + (l.corto.fuera ? 'Sin entrada' : l.corto.hay > 0 ? 'Hay ' + esc(l.corto.hay) : 'Sin existencia') + (l.corto.otras > 0 ? ' · ' + esc(l.corto.otras) + ' en otras' : '') + '</span>';
+      if (l.corto) extra += '<span class="bccf-pill bccf-er" style="height:22px">' + (l.corto.fuera ? 'Fuera de inventario' : l.corto.hay > 0 ? 'Hay ' + esc(l.corto.hay) : 'Sin existencia') + (l.corto.otras > 0 ? ' · ' + esc(l.corto.otras) + ' en otras' : '') + '</span>';
       h += '<div class="bccf-it"><div class="ic"><i class="ti ' + icono(l) + '"></i></div>' +
         '<div class="d">' + (Number(l.cantidad) > 1 ? '<b class="qm">' + esc(l.cantidad) + ' × </b>' : '') + esc(titulo(l.descripcion || l.codarticulo)) + (extra ? '<small>' + extra + '</small>' : '') + '</div>' +
         '<div class="q">' + esc(l.cantidad) + '</div><div class="pu">' + rd(l.precio) + '</div>' +
@@ -621,7 +622,8 @@
     mt.parentNode.insertBefore(b, mt.nextSibling);
   }
   window.abrirCajaFactura = abrir;
-  window.puedeCajaFactura = puede;
+  // El atajo desde Prefactura sale cuando el envío real esté encendido: antes llevaría a un paso que no se puede terminar.
+  window.puedeCajaFactura = function () { return ENCENDIDO && puede(); };
   setInterval(boton, 1500);
   document.addEventListener('DOMContentLoaded', boton);
 })();

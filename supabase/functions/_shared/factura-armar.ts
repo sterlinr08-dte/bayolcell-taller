@@ -128,7 +128,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   const cortos = new Map(sinExistencia(lineas, hay).map((x) => {
     const ex: any = artMap.get(x.cod)?.existencias || {};
     const otras = Object.keys(ex).filter((a) => a !== loc).reduce((s, a) => s + Math.max(0, Number(ex[a]) || 0), 0);
-    errores.push(fuera.has(x.cod) ? `Falta darle entrada en Info Plus a ${bonito(x.cod)}.` : x.hay > 0 ? `Pide ${x.pide} y hay ${x.hay} en ${TIENDAS[loc]} de ${bonito(x.cod)}.` : `Sin existencia en ${TIENDAS[loc]} de ${bonito(x.cod)}.`);
+    errores.push(fuera.has(x.cod) ? `Info Plus no lleva en inventario ${bonito(x.cod)}.` : x.hay > 0 ? `Pide ${x.pide} y hay ${x.hay} en ${TIENDAS[loc]} de ${bonito(x.cod)}.` : `Sin existencia en ${TIENDAS[loc]} de ${bonito(x.cod)}.`);
     return [x.cod, { hay: x.hay, otras, fuera: fuera.has(x.cod) }];
   }));
 

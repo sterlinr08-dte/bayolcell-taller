@@ -88,7 +88,7 @@ La bitácora dice cuándo y por qué se escribió cada una.
 - Los regalos y los artículos agregados también cuentan.
 - No se revisan servicio técnico (1121 y los que empiezan con SERVICIO), envío (1161), recarga (1186) ni activación (1187): no llevan inventario.
 - Los equipos con IMEI se comprueban con su serie en la tienda, no con la cantidad.
-- Un artículo que Info Plus no lleva en inventario también se frena (dueño, 23-dic-2026: «B»). Hay que darle entrada en Info Plus. Son las pegas 1357 y 1451 y, según parece, las pantallas «Clase A».
+- Un artículo que Info Plus no lleva en inventario también se frena (dueño, 23-dic-2026: «B»). No está comprobado que darle entrada lo haga aparecer: falta preguntarle a Dagoberto. Son las pegas 1357 y 1451 y, según parece, las pantallas «Clase A».
 - Si Info Plus no contesta, no se toma como 0: pide intentar de nuevo.
 - **Yosmeiry sigue facturando en Navarrete** hasta que entre la cajera (dueño: «2- Si»). El permiso de Michelle sigue sin decidir.
 
@@ -120,3 +120,13 @@ La bitácora dice cuándo y por qué se escribió cada una.
 - El nivel de precio puede cambiar entre la prefactura y la factura.
 - Localidades: 1 Santiago, 3 Garantía, 4 Moca, 5 Almacén 2do nivel, 6 Taller, 7 Navarrete.
 - La API da los tipos de NCF, no la secuencia ni su vencimiento. Tampoco da los permisos de cada empleado.
+
+**Lo que dice el manual general de Info Plus** (versión 5.2.723, junio de 2011, programa de escritorio; está público en Scribd y solo se lee hasta la página 50 de más de 127. Es viejo: sirve de guía, no prueba cómo funciona hoy):
+
+- **Niveles de acceso:** cada clave tiene un nivel. Los ejemplos del manual coinciden con la regla del dueño: «Caja y vendedores» hace factura, punto de venta, cotización, desembolso e ingreso; «Encargado de caja» además modifica artículos en la factura, facturas e ingresos.
+- **Cambio de usuario:** antes de entrar con otro usuario hay que cerrar el punto de venta; si no, la factura abierta puede salir a nombre del cajero anterior. En el taller no se comparten sesiones para cobrar.
+- **«Login en factura»:** opción por computadora que pide la clave en cada factura.
+- **Arqueo:** hay opciones que cambian el resultado: incluir facturas no cobradas, no descontar devoluciones, descontar devoluciones de facturas anteriores y ver la forma de pago. Falta saber cómo están puestas.
+- **Existencia:** «Presentar mensaje existencia» solo informa. El freno del taller es nuestro.
+- **NCF:** se puede unificar la secuencia entre localidades o separarla entre crédito y contado, y hay una opción para que pregunte por el NCF en cada factura.
+- **Anular** elimina el proceso. «Imprimir Log» guarda quién creó, modificó, borró o imprimió, desde qué computadora y a qué hora.

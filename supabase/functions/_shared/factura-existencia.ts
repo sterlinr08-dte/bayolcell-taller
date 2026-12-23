@@ -7,7 +7,7 @@ export const llevaInventario = (cod: string, descripcion: unknown) => !SIN_INVEN
 
 // Respuesta de «listaarticulos» de un almacén. null = no se pudo leer (nunca se toma como 0).
 // Comprobado en vivo el 23-dic-2026: un artículo en 0 aparece con 0; una lista vacía es que Info Plus no lo lleva en inventario.
-// Ese también se frena (dueño: «B»), con su propio aviso: hay que darle entrada en Info Plus.
+// Ese también se frena (dueño: «B»), con su propio aviso.
 export function leerExistencia(j: any, cod: string): number | null {
   if (j?.status && j.status !== 200) return null;
   const l = Array.isArray(j) ? j : j?.data ?? j?.Data;

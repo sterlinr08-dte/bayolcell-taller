@@ -21,7 +21,7 @@ let mal = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n, 
       const f = { invoke: async (fn, o) => { LOG.push([fn, o && o.body]); const c = o && o.body && o.body.codprefactura;
         if (/pendientes/.test(fn)) return { data: { ok: true, tienda: 'Navarrete', prefacturas: [] } };
         if (/enviar/.test(fn)) return { data: { ok: true, enviado: true, codfactura: 'CO00109999', ncf: 'R0200000001' } };
-        if (/preparar/.test(fn)) { const pg = o.body.pagos, corto = HAY < 1; return { data: { ok: true, listo: !!pg.length && !corto, falta_pago: !pg.length, falta: [], errores: corto ? ['Sin existencia en Navarrete de Protector Cristal.'] : [], avisos: [], faltan_imeis: [], revision: { estado: 'libre' }, resumen: { codprefactura: c, tienda: 'Navarrete', vendedor: '1', vendedor_nombre: 'ANA PRUEBA', cliente: '1', nivel: 1, total: 700 }, pagos: pg, cuentas: [], lineas: [{ codarticulo: '3301', descripcion: 'PROTECTOR CRISTAL', cantidad: 2, precio: 350, corto: corto ? { hay: 0, otras: 7 } : null }], imeis: [] } }; }
+        if (/preparar/.test(fn)) { const pg = o.body.pagos, corto = HAY < 1; return { data: { ok: true, listo: !!pg.length && !corto, falta_pago: !pg.length, falta: [], errores: corto ? ['Sin existencia en Navarrete de Protector Cristal.'] : [], avisos: [], faltan_imeis: [], revision: { estado: 'libre' }, resumen: { codprefactura: c, tienda: 'Navarrete', vendedor: '1', vendedor_nombre: 'ANA PRUEBA', cliente: '1', nivel: 1, total: 700 }, pagos: pg, cuentas: [], lineas: [{ codarticulo: '3301', descripcion: 'PROTECTOR CRISTAL', cantidad: 2, precio: 350, corto: corto ? { hay: 0, otras: window.FUERA ? 0 : 7, fuera: !!window.FUERA } : null }], imeis: [] } }; }
         return { data: { ok: true } }; } };
       Object.defineProperty(supabaseClient, 'functions', { value: f, configurable: true }); window.supabaseClient = supabaseClient;
     });
@@ -29,7 +29,9 @@ let mal = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n, 
     // Guardar real de la capa (limpia la pantalla); solo se simula la respuesta de Info Plus.
     const guardar = async (num) => { await p.evaluate((num) => { _rpCrearPrefactura = window._rpCrearPrefactura = async () => { _rpState.codprefactura = num; _rpState.estado = 'sincronizada'; return true; }; window._rpProblemasFactura = _rpProblemasFactura = () => []; return _rpGuardar(false); }, num); await w(500); };
     const barra = () => p.evaluate(() => { const o = {}; document.querySelectorAll('#v-recepcion .bcpf-bar button').forEach((x) => { const r = x.getBoundingClientRect(); if (x.offsetParent) o[x.className.replace('bb ', '')] = [x.textContent.trim(), Math.round(r.width), Math.round(r.height), Math.round(r.right)]; }); return o; });
-    await poner(); let z = await barra(); ok(n('nueva: Guardar, sin Facturar'), z.bg && !z.bfac, z);
+    await poner(); await guardar('122389'); let z = await barra(); ok(n('envío apagado: no ofrece Facturar'), !z.bfac && z.bg, z);
+    await p.evaluate(() => { window.puedeCajaFactura = () => window.PUEDE; }); // como quedará con el envío encendido
+    await poner(); z = await barra(); ok(n('nueva: Guardar, sin Facturar'), z.bg && !z.bfac, z);
     await guardar('122390'); z = await barra(); ok(n('guardada: el botón pasa a «Facturar 122390»'), z.bfac && z.bfac[0] === 'Facturar 122390' && !z.bg && !z.bgi, z); ok(n('mide 44 o más y no se sale'), z.bfac && z.bfac[1] >= min && z.bfac[2] >= min && z.bfac[3] <= W, z);
     if (SHOTS) { await w(3000); await p.screenshot({ path: `${SHOTS}/${W}-pf-guardada.png` }); }
     await p.click('#v-recepcion .bfac'); await w(400);
@@ -42,6 +44,7 @@ let mal = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n, 
     z = await barra(); ok(n('una guardada abierta: Facturar junto a Guardar'), z['bfac junto'] && z.bg && !z.bgi && Object.values(z).every((x) => x[3] <= W && x[1] >= min && x[2] >= min), z); if (SHOTS) { await w(3000); await p.screenshot({ path: `${SHOTS}/${W}-pf-abierta.png` }); }
     await p.evaluate(() => { HAY = 0; }); await p.click('#v-recepcion .bfac'); await w(400); await p.click('.bccf-seg button[data-f="efectivo"]'); await w(500);
     ok(n('sin existencia: marca la línea y no factura'), /Sin existencia · 7 en otras/.test(await p.locator('.bccf-it').innerText()) && await p.locator('#bccfFacturar').isDisabled()); if (SHOTS) await p.screenshot({ path: `${SHOTS}/${W}-sin-existencia.png` });
+    await p.evaluate(() => { FUERA = 1; }); await p.click('#bccfBuscar'); await w(300); ok(n('fuera de inventario: lo dice y no factura'), /Fuera de inventario/.test(await p.locator('.bccf-it').innerText()) && await p.locator('#bccfFacturar').isDisabled());
     await p.click('#bccfCerrar'); await p.evaluate(() => document.dispatchEvent(new CustomEvent('caja:facturada', { detail: { codprefactura: '122392' } }))); z = await barra();
     ok(n('facturada: la prefactura abierta queda cerrada'), !z.bg && !z['bfac junto'] && await p.evaluate(() => _rpState.estado === 'facturada' && !document.querySelector('.bcpf-bar .bfin').hidden && cache.recepcionPrefacturas[0].estado === 'facturada'), z);
     await p.evaluate(() => { PUEDE = false; limpiarRecepcion(); _rpInit(); document.getElementById('rxAlmacen').value = '7'; }); await poner(); await guardar('122393'); z = await barra(); ok(n('sin permiso: no sale Facturar'), !z.bfac, z);
