@@ -1,0 +1,70 @@
+// Prueba del servidor de «Facturar» con Info Plus simulado (node --experimental-strip-types). No sale a internet.
+import { register } from 'node:module';
+const FAKE = 'data:text/javascript,' + encodeURIComponent('export const createClient=(...a)=>globalThis.__sb(...a);');
+register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s,c,n){return s.startsWith('jsr:')?{url:${JSON.stringify(FAKE)},shortCircuit:true}:n(s,c)}`));
+let mal = 0; const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n, c ? '' : JSON.stringify(x)); if (!c) mal++; };
+const env = { INFOPLUS_BASE: 'x', INFOPLUS_CLAVE: 'k', INFOPLUS_MOVIL_USUARIO: 'a@b', INFOPLUS_MOVIL_CLAVE: 'c', SUPABASE_URL: 'http://sb', SUPABASE_ANON_KEY: 'a', SUPABASE_SERVICE_ROLE_KEY: 's' };
+let servir = null; globalThis.Deno = { env: { get: (k) => env[k] }, serve: (f) => { servir = f; } };
+const W = { permiso: true, consulta: 'bien', imei: '', serie: [], posts: 0, inserts: 0, rutas: [] };
+const L = (a, p, c = 1) => ({ codarticulo: a, precio: p, cantidad: c, codunidad: 1, descripcion: 'ART ' + a });
+const PRE = { 1001: [L(10, 300)], 1002: [L(10, 300)], 1003: [L(20, 15000)], 1004: [L(30, 500)], 1005: [L(20, 9000)], 1006: [L(40, 700), L(41, 0)] };
+const filaP = (c, o, f, loc = 7) => ({ CodigoPedido: String(c), CodigoLocalidad: loc, CantidadOrden: o, CantidadFacturada: f, Costo: 5 });
+const CONS = { Prefactura: [filaP(1001, 1, 1), filaP(1002, 1, 0), filaP(1003, 1, 0), filaP(1004, 2, 1), filaP(1005, 1, 0), filaP(1006, 1, 0), filaP(1006, 1, 0), filaP(2001, 1, 0, 1)],
+  factura: [{ FacturaID: 'CO1', codlocalidad: 7, ProductoID: 20, FechaFactura: '2026-12-22T00:00:00' }, { FacturaID: 'CO1', codlocalidad: 7, ProductoID: 99, FechaFactura: '2026-12-22' }, { FacturaID: 'CO2', codlocalidad: 1, ProductoID: 40, FechaFactura: '2026-12-22' }, { FacturaID: 'CN3', codlocalidad: 7, ProductoID: 40, FechaFactura: '2026-12-22' }] };
+globalThis.fetch = async (u, o = {}) => {
+  u = String(u); W.rutas.push(u); const J = (b, s = 200) => new Response(JSON.stringify(b), { status: s });
+  if (u.endsWith('/Login')) return J({ Data: [{ jwt: 't' }] });
+  if ((o.method || 'GET') !== 'GET') { W.posts++; return J({ Data: [{ codfactura: 'CO9', ncf: 'R02' }] }); }
+  let m;
+  if ((m = /PreFactura\?buscaruno=true&codprefactura=(\d+)/.exec(u))) { const l = PRE[m[1]]; return J({ Data: l ? [{ codprefactura: m[1], codempleado: '833', codlocalidad: '7', codcliente: m[1] === '1006' ? '55' : '1', nombre: 'ANA P', telefono: '809', fecha: '2026-12-22', hora: '14:12:23', codnivelprecio: 1, total: l.reduce((s, x) => s + x.precio * x.cantidad, 0), detallesPreFactura: l }] : [] }); }
+  if (u.includes('Empleado?')) return J({ Data: [{ codempleado: '833', nombre: 'JOSE PRUEBA' }] });
+  if (u.includes('ListaArticulos')) return J({ data: /codarticulo=20\b/.test(u) && /codalmacen=7/.test(u) ? W.serie.map((s) => ({ serie: s, localidad: 'NAVARRETE' })) : [] });
+  if (u.includes('cuentabanco')) return J({ data: [{ Cuenta: '1234567890', Banco: 'BANCO BHD', Moneda: 'DOP' }] });
+  if ((m = /apicliente.*\/api\/(Prefactura|factura)\?/.exec(u))) { if (W.consulta === 'cae') throw new Error('red'); if (W.consulta === 'texto') return J({ status: 200, message: 'Input string was not in a correct format.', data: null }); return J({ status: 200, data: CONS[m[1]] }); }
+  throw new Error('ruta no simulada ' + u);
+};
+globalThis.__sb = () => ({
+  rpc: async (f) => ({ data: f === 'app_actor_tiene_permiso' ? W.permiso : f === 'app_actor_identity' ? [{ actor_type: 'x' }] : false, error: null }),
+  from: (t) => { const q = { data: t === 'infoplus_articulos' ? [10, 20, 30, 40, 41].map((c) => ({ codigo: String(c), descripcion: 'A' + c, costo: 5 })) : t === 'recepcion_prefacturas' ? (W.imei ? [{ imei: W.imei }] : []) : [], count: 0, error: null }; const p = new Proxy(q, { get: (o, k) => k === 'then' ? (r) => r(q) : k in o ? o[k] : k === 'insert' ? () => { W.inserts++; return p; } : () => p }); return p; },
+});
+const D = '../../supabase/functions/';
+const { estadoPorCantidad, revisarPrefactura } = await import(D + '_shared/prefactura-estado.ts');
+const { armarFactura } = await import(D + '_shared/factura-armar.ts');
+const pago = (m) => [{ forma: 'efectivo', monto: m }];
+const arma = async (c, pagos, x = {}, opc = { fresca: true }) => armarFactura({ codprefactura: String(c), pagos, imeis: [], ...x }, 't', opc);
+let r;
+r = await arma(1001, pago(300)); ok('facturada: no deja seguir', !r.listo && r.vista.revision.estado === 'facturada' && r.vista.errores.length === 1, r.vista);
+r = await arma(1001, pago(300), { confirmar_revision: true }); ok('facturada: confirmar no la salta', !r.listo);
+r = await arma(1004, pago(500), { confirmar_revision: true }); ok('en parte: no deja seguir', !r.listo && r.vista.revision.estado === 'parcial', r.vista);
+r = await arma(1002, pago(300)); ok('pendiente: lista', r.listo && r.vista.revision.estado === 'libre', r.vista);
+W.serie = ['350000000000001'];
+r = await arma(1003, pago(15000), { imeis: ['350000000000001'] }); ok('caso 122311 (otro precio): avisa con la factura', !r.listo && r.vista.revision.estado === 'parecida' && r.vista.revision.factura === 'CO1' && r.vista.revision.confirmar, r.vista);
+r = await arma(1003, pago(15000), { imeis: ['350000000000001'], confirmar_revision: true }); ok('parecida confirmada: sigue', r.listo, r.vista);
+r = await arma(1006, pago(700)); ok('otra tienda y nota de crédito no cuentan como parecida; regalo en 0 pasa', r.listo && r.vista.lineas[1].precio === 0, r.vista);
+for (const f of ['cae', 'texto']) { W.consulta = f; r = await arma(1002, pago(300)); ok(`Info Plus falla (${f}): sin comprobar, no lista`, !r.listo && r.vista.revision.estado === 'sin_comprobar' && r.vista.revision.confirmar, r.vista); }
+W.consulta = 'bien';
+ok('respuesta sin los campos: no se adivina', estadoPorCantidad([{ CodigoPedido: '5' }], '5') === 'no_aparece');
+ok('fecha rara: sin comprobar', (await revisarPrefactura({ cod: '1', loc: '7', fecha: '', articulos: [] }, '2026-12-23', async () => [])).estado === 'sin_comprobar');
+r = await arma(1002, []); ok('sin forma de pago: falta, sin error rojo', !r.listo && r.vista.falta_pago && !r.vista.errores.length, r.vista);
+r = await arma(1002, undefined); ok('pantalla publicada hoy (sin lista de pagos): sigue igual, efectivo', r.listo && r.vista.pagos[0].forma === 'efectivo', r.vista);
+r = await arma(1002, pago(200)); ok('pago incompleto: no lista', !r.listo);
+r = await arma(1002, [{ forma: 'efectivo', monto: 300, precio: 1 }], { total: 1, lineas: [{ codarticulo: 10, precio: 1 }] }); ok('precio alterado en la petición: se ignora', r.factura.total === 300 && r.factura.detallesFactura[0].precio === 300);
+W.imei = '350000000000001';
+r = await arma(1005, pago(9000), { imeis: null, confirmar_revision: true }); ok('IMEI guardado: viene puesto', r.listo && r.vista.imeis[0] === W.imei, r.vista);
+r = await arma(1005, pago(9000), { imeis: [], confirmar_revision: true }); ok('IMEI quitado por la cajera: no vuelve solo', r.vista.imeis.length === 0 && !r.listo);
+W.imei = '359999999999999'; r = await arma(1005, pago(9000), { imeis: null }); ok('IMEI guardado que ya no está: avisa y pide otro', r.vista.avisos.length === 1 && r.vista.faltan_imeis.length === 1, r.vista);
+W.rutas = []; await arma(1002, pago(300), {}, {}); await arma(1002, pago(300), {}, {}); ok('vista previa: la revisión se reutiliza', W.rutas.filter((u) => /api\/Prefactura\?/.test(u) && u.includes('apicliente')).length <= 1);
+ok('la vista no lleva costos', !/costo/i.test(JSON.stringify(r.vista)));
+const pedir = async (body = {}, h = { Authorization: 'Bearer x' }) => { const q = await servir(new Request('http://f', { method: 'POST', headers: h, body: JSON.stringify(body) })); return [q.status, await q.json()]; };
+await import(D + 'infoplus-prefacturas-pendientes/index.ts'); W.serie = [];
+const RealDate = Date; globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : ['2026-12-23T16:00:00Z'])); } static now() { return RealDate.parse('2026-12-23T16:00:00Z'); } };
+let [s, j] = await pedir(); const n = (j.prefacturas || []).map((x) => x.codprefactura);
+ok('lista: solo sin facturar, de Navarrete, nuevas primero', s === 200 && n.join() === '1006,1005,1003,1002', j);
+ok('lista: marca la 122311 para revisar', j.prefacturas.find((x) => x.codprefactura === '1003').revisar === 'CO1');
+ok('lista: sin costos, teléfono ni código de cliente', !/costo|809|codcliente|"55"/i.test(JSON.stringify(j)), j);
+W.permiso = false; [s] = await pedir(); ok('lista: sin permiso 403', s === 403); [s] = await pedir({}, {}); ok('lista: sin sesión 401', s === 401); W.permiso = true;
+W.consulta = 'texto'; [s, j] = await pedir(); ok('lista: si Info Plus falla dice error, no «vacía»', s === 502 && !j.ok); W.consulta = 'bien';
+await import(D + 'infoplus-factura-enviar/index.ts'); W.posts = 0; W.inserts = 0; W.rutas = [];
+[s, j] = await pedir({ codprefactura: '1002', pagos: pago(300) }); ok('envío apagado: 423, sin registro y sin tocar Info Plus', s === 423 && j.apagado && !W.posts && !W.inserts && !W.rutas.length, j);
+env.INFOPLUS_FACTURA_ENVIO = 'encendido'; [s, j] = await pedir({ codprefactura: '1001', pagos: pago(300), confirmar_revision: true }); ok('simulado encendido: una facturada no se envía', s === 422 && !W.posts && !W.inserts, j);
+console.log(mal ? mal + ' FALLOS' : 'TODO BIEN'); process.exit(mal ? 1 : 0);

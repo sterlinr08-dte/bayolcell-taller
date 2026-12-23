@@ -1,4 +1,5 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { lectorConsulta, revisarPrefactura, type Revision } from "./prefactura-estado.ts";
 // 01-dic-2026 · Armado de la factura, compartido por «infoplus-factura-preparar» (vista previa) y «infoplus-factura-enviar»
 // (envío real, apagado por defecto). Un solo armado para que la vista previa y el envío nunca digan cosas distintas.
 // Todo sale de Info Plus en el servidor: del navegador solo llegan número de prefactura, forma(s) de pago e IMEI.
@@ -31,13 +32,18 @@ export const hoyRD = () => {
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 
-export async function armarFactura(body: any, tkIn?: string): Promise<any> {
+// La revisión «¿ya se facturó?» se guarda 60 s para la vista previa (la cajera cambia el pago varias veces). El envío la repite.
+const REVISADAS = new Map<string, { t: number; r: Revision }>();
+
+export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boolean } = {}): Promise<any> {
   const codprefactura = String(body.codprefactura ?? "").replace(/\D/g, "");
   const forma = String(body.forma ?? "efectivo");
   // Pagos (30-nov-2026, dueño: «distribución por banco en el cuadre»): una o varias formas que suman el total.
   // Cada transferencia lleva la cuenta de banco (de las de Info Plus) y la referencia; el equipo recibido, su descripción.
-  const pagosIn: any[] | null = Array.isArray(body.pagos) && body.pagos.length ? body.pagos.slice(0, 6) : null;
-  const imeis: string[] = [...new Set((Array.isArray(body.imeis) ? body.imeis : []).map((x: unknown) => String(x ?? "").replace(/\D/g, "")).filter((x: string) => x.length >= 14))] as string[];
+  // 23-dic-2026: una lista vacía significa «todavía no eligió» (la pantalla empieza sin forma de pago). Sin lista, como antes.
+  const pagosIn: any[] | null = Array.isArray(body.pagos) ? body.pagos.slice(0, 6) : null;
+  const faltaPago = !!pagosIn && !pagosIn.length;
+  let imeis: string[] = [...new Set((Array.isArray(body.imeis) ? body.imeis : []).map((x: unknown) => String(x ?? "").replace(/\D/g, "")).filter((x: string) => x.length >= 14))] as string[];
   if (!codprefactura) return { falla: { ok: false, error: "Escriba el número de la prefactura." }, status: 400 };
   if (!FORMAS[forma] && !pagosIn) return { falla: { ok: false, error: "Forma de pago no permitida en esta etapa." }, status: 400 };
 
@@ -55,6 +61,12 @@ export async function armarFactura(body: any, tkIn?: string): Promise<any> {
   if (!TIENDAS[loc]) return { falla: { ok: false, error: `La prefactura ${codprefactura} es de otra tienda. Por ahora solo se factura Navarrete.` }, status: 422 };
   if (p.credito) errores.push("Es una venta a crédito. En esta etapa solo se factura de contado.");
 
+  const BASE = (Deno.env.get("INFOPLUS_BASE") || "bayol").trim(), CLAVE = (Deno.env.get("INFOPLUS_CLAVE") || "").trim();
+  // ¿Ya se facturó? Facturada o en parte → no sigue. Venta parecida o sin poder comprobar → la cajera tiene que confirmarlo.
+  const guardada = REVISADAS.get(codprefactura);
+  const revisando: Promise<Revision> = !opc.fresca && guardada && Date.now() - guardada.t < 60000 ? Promise.resolve(guardada.r)
+    : revisarPrefactura({ cod: codprefactura, loc, fecha: String(p.fecha ?? ""), articulos: [...new Set(lineas.filter((l) => Number(l.precio || 0) > 0).map((l) => String(l.codarticulo)))] as string[] }, hoyRD().fecha, lectorConsulta(BASE, CLAVE));
+
   // Costo y nombre de cada artículo (catálogo sincronizado de Info Plus).
   const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const cods = [...new Set(lineas.map((l) => String(l.codarticulo)))];
@@ -63,7 +75,6 @@ export async function armarFactura(body: any, tkIn?: string): Promise<any> {
 
   // ¿Lleva IMEI? Si Info Plus tiene series del artículo: en compras sincronizadas o en listaserie de cualquier almacén.
   // Y las series que hay HOY en el almacén de la tienda (listaserie con codalmacen y codarticulo; Dagoberto, 22-oct-2026).
-  const BASE = (Deno.env.get("INFOPLUS_BASE") || "bayol").trim(), CLAVE = (Deno.env.get("INFOPLUS_CLAVE") || "").trim();
   const listaserie = async (alm: string, c: string): Promise<any[] | null> => {
     try {
       const rr = await fetch(`https://apicliente.infoplusplatinum.com/api/ListaArticulos?basedatos=${encodeURIComponent(BASE)}&clave=${encodeURIComponent(CLAVE)}&tipo=listaserie&codalmacen=${alm}&codarticulo=${encodeURIComponent(c)}`);
@@ -87,6 +98,16 @@ export async function armarFactura(body: any, tkIn?: string): Promise<any> {
       }
     }
     if (serial) conSerie.add(c);
+  }
+
+  // IMEI guardado por el taller en la prefactura: se propone solo la primera vez (sin lista) y solo si hoy está en la tienda.
+  if (!Array.isArray(body.imeis)) {
+    const { data: pt } = await sb.from("recepcion_prefacturas").select("imei").eq("codprefactura", codprefactura).limit(1);
+    const guardado = String(pt?.[0]?.imei ?? "").replace(/\D/g, "");
+    if (guardado.length >= 14) {
+      if ([...conSerie].some((c) => enTienda[c]?.has(guardado))) imeis = [guardado];
+      else if (conSerie.size) avisos.push(`El IMEI guardado (···${guardado.slice(-4)}) ya no está en la tienda. Escanee otro.`);
+    }
   }
 
   // IMEI: cada uno tiene que estar HOY en el almacén de la tienda, como serie de un artículo con IMEI de esta prefactura.
@@ -151,7 +172,7 @@ export async function armarFactura(body: any, tkIn?: string): Promise<any> {
   }
   const pagado = r2(pagosVista.reduce((s2, x) => s2 + x.monto, 0));
   const diferencia = r2(total - pagado);
-  if (Math.abs(diferencia) > 0.009) errores.push(diferencia > 0 ? `Faltan ${diferencia.toFixed(2)} por cobrar.` : `Los pagos pasan del total por ${(-diferencia).toFixed(2)}.`);
+  if (!faltaPago && Math.abs(diferencia) > 0.009) errores.push(diferencia > 0 ? `Faltan ${diferencia.toFixed(2)} por cobrar.` : `Los pagos pasan del total por ${(-diferencia).toFixed(2)}.`);
   const transf = pagosVista.filter((x) => x.forma === "transferencia" && x._cta);
   if (transf.length > 2) errores.push("Info Plus acepta hasta 2 transferencias por factura.");
   const sumaCod = (c: number) => r2(pagosVista.filter((x) => FORMAS[x.forma] === c).reduce((s2, x) => s2 + x.monto, 0));
@@ -178,11 +199,17 @@ export async function armarFactura(body: any, tkIn?: string): Promise<any> {
     const e = (Array.isArray(je?.Data) ? je.Data : []).find((x: any) => String(x.codempleado) === String(p.codempleado ?? ""));
     vendedorNombre = String(e?.nombre || "").trim();
   } catch (_e) { /* el nombre es solo para mostrar */ }
+  const revision = await revisando;
+  if (revision.estado === "sin_comprobar") REVISADAS.delete(codprefactura); else REVISADAS.set(codprefactura, { t: Date.now(), r: revision });
+  if (revision.estado === "facturada") errores.push("Esta prefactura ya está facturada en Info Plus.");
+  if (revision.estado === "parcial") errores.push("Esta prefactura está facturada en parte. Revísela en Info Plus.");
+  const confirmar = (revision.estado === "parecida" || revision.estado === "sin_comprobar") && body.confirmar_revision !== true;
+  const listo = errores.length === 0 && faltan.length === 0 && !faltaPago && !confirmar;
   const vista = {
-    ok: true, modo: "vista_previa", enviado: false,
-    listo: errores.length === 0 && faltan.length === 0,
+    ok: true, modo: "vista_previa", enviado: false, listo, falta_pago: faltaPago,
+    revision: { ...revision, confirmar },
     errores, avisos, faltan_imeis: faltan,
-    aviso_fijo: "Antes de facturar, confirme que esta prefactura no se facturó ya en Info Plus. El sistema todavía no lo puede comprobar.",
+    aviso_fijo: revision.estado === "sin_comprobar" ? "Antes de facturar, confirme que esta prefactura no se facturó ya en Info Plus. El sistema no lo pudo comprobar." : "",
     resumen: { codprefactura, tienda: TIENDAS[loc] || loc, vendedor: String(p.codempleado ?? ""), vendedor_nombre: vendedorNombre, cliente_nombre: String(p.nombre ?? ""), tipo_venta: nivel === 2 ? "Por mayor" : "Cliente final", nivel, cliente: String(p.codcliente ?? "1"), lineas: detalles.length, total, fecha_prefactura: p.fecha, pagado, diferencia },
     pagos: pagosVista.map(({ _cta, ...x }) => x),
     cuentas: cuentas.map((c) => ({ id: c.id, etiqueta: c.etiqueta })),
@@ -190,5 +217,5 @@ export async function armarFactura(body: any, tkIn?: string): Promise<any> {
     imeis: factura.seriales,
     // La factura completa (con costos) se queda en el servidor; el navegador solo ve lo de arriba.
   };
-  return { vista, factura, listo: errores.length === 0 && faltan.length === 0, loc, total, pagosVista: pagosVista.map(({ _cta, ...x }) => ({ ...x, codformadepago: FORMAS[x.forma] })), vendedor: String(p.codempleado ?? "") };
+  return { vista, factura, listo, loc, total, pagosVista: pagosVista.map(({ _cta, ...x }) => ({ ...x, codformadepago: FORMAS[x.forma] })), vendedor: String(p.codempleado ?? "") };
 }

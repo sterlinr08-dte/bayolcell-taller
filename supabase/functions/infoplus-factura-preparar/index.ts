@@ -12,7 +12,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // - Etapa 1: solo Navarrete (localidad 7), solo de contado, sin RNC (consumidor final; Info Plus pone el NCF).
 // - Los IMEI se validan con listaserie de Info Plus: deben estar HOY en el almacén de la tienda y ser del artículo de la línea
 //   (un equipo ya vendido no aparece). Un artículo lleva IMEI si Info Plus tiene series de él (compras o listaserie).
-// - Aviso fijo: todavía no se sabe distinguir una prefactura ya facturada; la cajera debe confirmarlo.
+// - 23-dic-2026: una prefactura ya facturada no se deja seguir (_shared/prefactura-estado.ts). Si no se puede comprobar, la cajera confirma.
 // - Formas de pago (por el orden de la pantalla de Info Plus; falta que Dagoberto lo confirme):
 //   1 efectivo, 2 cheque, 3 tarjeta de crédito, 11 nota de crédito, 6 transferencia, 7 intercambio de equipo.
 //
