@@ -178,7 +178,8 @@
       '<div class="bccf-nota" style="justify-content:flex-start;margin-top:16px"><i class="ti ti-keyboard"></i>F2 prefactura · Alt+1–4 forma de pago · Ctrl+Enter facturar</div></div>';
   }
 
-  function abrir() {
+  // abrir(número): desde Prefactura llega con la recién guardada. Desde un botón llega el evento y se ignora.
+  function abrir(num) {
     if (!puede()) { if (typeof toast === 'function') toast('Necesita el permiso «Facturar prefacturas (cajera)».', 'error'); return; }
     css(); cerrar();
     ESTADO = nuevo('');
@@ -204,6 +205,7 @@
     pintarLadoVacio();
     pintarPie(null); vacio();
     pendientes();
+    if (typeof num === 'string' && /^\d+$/.test(num)) { inp.value = num; buscar(); return; }
     // En el teléfono no se abre el teclado encima de la lista.
     if (window.matchMedia('(min-width:1024px)').matches) setTimeout(function () { inp.focus(); }, 60);
   }
@@ -353,6 +355,7 @@
     document.getElementById('bccfOtra').onclick = volverALista;
     var html = ticket(j, est, dev); document.getElementById('bccfReimp').onclick = function () { imprimir(html); };
     imprimir(html);
+    document.dispatchEvent(new CustomEvent('caja:facturada', { detail: { codprefactura: String(est.pref) } }));
   }
   // Ticket de 80 mm: número y NCF son los que devolvió Info Plus; aquí no se inventa ninguno.
   function ticket(j, est, dev) {
@@ -405,6 +408,7 @@
         extra = puestos.map(function (im) { return '<span class="bccf-pill bccf-ok" style="height:22px">IMEI ···' + esc(String(im).slice(-4)) + '</span>'; }).join('');
         if (puestos.length < n) extra += '<span class="bccf-pill bccf-am" style="height:22px">Falta IMEI</span>';
       } else if (Number(l.precio) === 0) extra = 'Regalo';
+      if (l.corto) extra += '<span class="bccf-pill bccf-er" style="height:22px">' + (l.corto.hay > 0 ? 'Hay ' + esc(l.corto.hay) : 'Sin existencia') + (l.corto.otras > 0 ? ' · ' + esc(l.corto.otras) + ' en otras' : '') + '</span>';
       h += '<div class="bccf-it"><div class="ic"><i class="ti ' + icono(l) + '"></i></div>' +
         '<div class="d">' + (Number(l.cantidad) > 1 ? '<b class="qm">' + esc(l.cantidad) + ' × </b>' : '') + esc(titulo(l.descripcion || l.codarticulo)) + (extra ? '<small>' + extra + '</small>' : '') + '</div>' +
         '<div class="q">' + esc(l.cantidad) + '</div><div class="pu">' + rd(l.precio) + '</div>' +
@@ -617,6 +621,7 @@
     mt.parentNode.insertBefore(b, mt.nextSibling);
   }
   window.abrirCajaFactura = abrir;
+  window.puedeCajaFactura = puede;
   setInterval(boton, 1500);
   document.addEventListener('DOMContentLoaded', boton);
 })();

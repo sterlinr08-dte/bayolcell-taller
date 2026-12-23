@@ -1,5 +1,6 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { aplicarCambios, codigosExtra, hayCambios, NIVELES } from "./factura-cambios.ts";
+import { leerExistencia, llevaInventario, sinExistencia } from "./factura-existencia.ts";
 import { lectorConsulta, revisarPrefactura, type Revision } from "./prefactura-estado.ts";
 // 01-dic-2026 · Armado de la factura, compartido por «infoplus-factura-preparar» (vista previa) y «infoplus-factura-enviar»
 // (envío real, apagado por defecto). Un solo armado para que la vista previa y el envío nunca digan cosas distintas.
@@ -35,6 +36,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 // La revisión «¿ya se facturó?» se guarda 60 s para la vista previa (la cajera cambia el pago varias veces). El envío la repite.
 const REVISADAS = new Map<string, { t: number; r: Revision }>();
+const EXISTENCIAS = new Map<string, { t: number; n: number }>();   // igual: 60 s en la vista previa; el envío lee de nuevo
 
 export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boolean; precio?: boolean; admin?: boolean } = {}): Promise<any> {
   const codprefactura = String(body.codprefactura ?? "").replace(/\D/g, "");
@@ -71,7 +73,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   // Costo y nombre de cada artículo (catálogo sincronizado de Info Plus).
   const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const cods = [...new Set([...lineas.map((l) => String(l.codarticulo)), ...(opc.precio || opc.admin ? codigosExtra(body.cambios) : [])])];
-  const { data: arts } = await sb.from("infoplus_articulos").select("codigo, descripcion, costo, niveles, niveles_min").in("codigo", cods);
+  const { data: arts } = await sb.from("infoplus_articulos").select("codigo, descripcion, costo, niveles, niveles_min, existencias").in("codigo", cods);
   const artMap = new Map((arts || []).map((a: any) => [String(a.codigo), a]));
 
   // Cambios de precio, nivel o artículos: solo con permiso (opc sale de la sesión, nunca de la petición).
@@ -108,13 +110,39 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
     if (serial) conSerie.add(c);
   }
 
+  // Existencia de hoy en la tienda (dueño, 23-dic-2026: sin existencia no se factura). Los que llevan IMEI ya se comprueban con su serie.
+  const nombreArt = (c: string) => String(artMap.get(c)?.descripcion || lineas.find((l) => String(l.codarticulo) === c)?.descripcion || c).replace(/\s+/g, " ").trim();
+  const bonito = (c: string) => nombreArt(c).toLowerCase().replace(/(^|\s)(\S)/g, (_m, a, b) => a + b.toUpperCase()).replace(/\bIphone\b/g, "iPhone").replace(/\bIpad\b/g, "iPad");
+  const hay: Record<string, number | null> = {};
+  await Promise.all([...new Set(lineas.map((l) => String(l.codarticulo)))].filter((c) => !conSerie.has(c) && llevaInventario(c, nombreArt(c))).map(async (c) => {
+    const k = `${loc}:${c}`, g = EXISTENCIAS.get(k);
+    if (!opc.fresca && g && Date.now() - g.t < 60000) { hay[c] = g.n; return; }
+    try {
+      const rr = await fetch(`https://apicliente.infoplusplatinum.com/api/listaarticulos?basedatos=${encodeURIComponent(BASE)}&clave=${encodeURIComponent(CLAVE)}&codarticulo=${encodeURIComponent(c)}&codalmacen=${loc}`, { signal: AbortSignal.timeout(20000) });
+      hay[c] = rr.ok ? leerExistencia(await rr.json(), c) : null;
+    } catch (_e) { hay[c] = null; }
+    if (hay[c] === null) { EXISTENCIAS.delete(k); errores.push(`No se pudo comprobar la existencia de ${bonito(c)}. Intente de nuevo.`); }
+    else EXISTENCIAS.set(k, { t: Date.now(), n: hay[c] as number });
+  }));
+  const cortos = new Map(sinExistencia(lineas, hay).map((x) => {
+    const ex: any = artMap.get(x.cod)?.existencias || {};
+    const otras = Object.keys(ex).filter((a) => a !== loc).reduce((s, a) => s + Math.max(0, Number(ex[a]) || 0), 0);
+    errores.push(x.hay > 0 ? `Pide ${x.pide} y hay ${x.hay} en ${TIENDAS[loc]} de ${bonito(x.cod)}.` : `Sin existencia en ${TIENDAS[loc]} de ${bonito(x.cod)}.`);
+    return [x.cod, { hay: x.hay, otras }];
+  }));
+
   // IMEI guardado por el taller en la prefactura: se propone solo la primera vez (sin lista) y solo si hoy está en la tienda.
   if (!Array.isArray(body.imeis)) {
-    const { data: pt } = await sb.from("recepcion_prefacturas").select("imei").eq("codprefactura", codprefactura).limit(1);
-    const guardado = String(pt?.[0]?.imei ?? "").replace(/\D/g, "");
-    if (guardado.length >= 14) {
-      if ([...conSerie].some((c) => enTienda[c]?.has(guardado))) imeis = [guardado];
-      else if (conSerie.size) avisos.push(`El IMEI guardado (···${guardado.slice(-4)}) ya no está en la tienda. Escanee otro.`);
+    const { data: pt } = await sb.from("recepcion_prefacturas").select("imei, items").eq("codprefactura", codprefactura).limit(1);
+    // Los IMEI de cada línea (módulo Prefactura) y el del equipo. Se ponen solo hasta la cantidad pedida.
+    const deLineas = (Array.isArray(pt?.[0]?.items) ? pt![0].items : []).flatMap((x: any) => Array.isArray(x?.imeis) ? x.imeis : []);
+    const guardados = [...new Set([...deLineas, pt?.[0]?.imei].map((x) => String(x ?? "").replace(/\D/g, "")).filter((x) => x.length >= 14))];
+    const cupo: Record<string, number> = {};
+    for (const l of lineas) if (conSerie.has(String(l.codarticulo))) cupo[String(l.codarticulo)] = (cupo[String(l.codarticulo)] || 0) + Number(l.cantidad || 0);
+    for (const g of guardados) {
+      const c = Object.keys(cupo).find((k) => enTienda[k]?.has(g));
+      if (c && cupo[c] > 0) { cupo[c]--; imeis.push(g); }
+      else if (!c && conSerie.size) avisos.push(`El IMEI guardado (···${g.slice(-4)}) ya no está en la tienda. Escanee otro.`);
     }
   }
 
@@ -225,7 +253,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
     pagos: pagosVista.map(({ _cta, ...x }) => x),
     cuentas: cuentas.map((c) => ({ id: c.id, etiqueta: c.etiqueta })),
     puede_cambiar: !!(opc.precio || opc.admin), cambios: cam.registro.length,
-    lineas: detalles.map((d, i) => ({ codarticulo: d.codarticulo, descripcion: d.descripcion, cantidad: d.cantidad, precio: d.precio, serial: d.serial, precio_antes: lineas[i].precio_antes ?? null, extra: !!lineas[i].extra })),
+    lineas: detalles.map((d, i) => ({ codarticulo: d.codarticulo, descripcion: d.descripcion, cantidad: d.cantidad, precio: d.precio, serial: d.serial, precio_antes: lineas[i].precio_antes ?? null, extra: !!lineas[i].extra, corto: cortos.get(d.codarticulo) ?? null })),
     imeis: factura.seriales,
     // La factura completa (con costos) se queda en el servidor; el navegador solo ve lo de arriba.
   };

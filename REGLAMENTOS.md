@@ -82,6 +82,15 @@ La bitácora dice cuándo y por qué se escribió cada una.
 2. Factura **directa** (sin prefactura): hoy los administrativos la hacen en Info Plus; la pantalla del taller no la tiene.
 3. Permisos de Info Plus vistos en el usuario del dueño: Factura, FacturaPV, CobrarFactura, Prefactura, CambiarEmpleado, CambiarPrecios, ModificarFactura, NoRevisarPrecioMinimo, FacturarConExistenciaNegativa, Arqueo, CierreXZ, CierreFactura. **Los de los demás usuarios no se han leído.** Propuesta para la cajera, por confirmar con Dagoberto: cobrar, sin CambiarPrecios, ModificarFactura, NoRevisarPrecioMinimo ni FacturarConExistenciaNegativa.
 
+### Existencia al facturar (dueño, 23-dic-2026: «1-B»)
+
+- Sin existencia en la tienda no se factura. No hay excepción para el administrador.
+- Los regalos y los artículos agregados también cuentan.
+- No se revisan servicio técnico (1121 y los que empiezan con SERVICIO), envío (1161), recarga (1186) ni activación (1187): no llevan inventario.
+- Los equipos con IMEI se comprueban con su serie en la tienda, no con la cantidad.
+- Si Info Plus no contesta, no se toma como 0: pide intentar de nuevo.
+- **Yosmeiry sigue facturando en Navarrete** hasta que entre la cajera (dueño: «2- Si»). El permiso de Michelle sigue sin decidir.
+
 ### Cómo factura Info Plus (respuestas del dueño, 23-dic-2026)
 
 1. **En la prefactura no se cobra.** Se jala a la factura y se cobra en la factura.

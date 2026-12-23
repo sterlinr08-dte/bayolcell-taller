@@ -19,6 +19,7 @@ globalThis.fetch = async (u, o = {}) => {
   if ((m = /PreFactura\?buscaruno=true&codprefactura=(\d+)/.exec(u))) { const l = PRE[m[1]]; return J({ Data: l ? [{ codprefactura: m[1], codempleado: '833', codlocalidad: '7', codcliente: m[1] === '1006' ? '55' : '1', nombre: 'ANA P', telefono: '809', fecha: '2026-12-22', hora: '14:12:23', codnivelprecio: 1, total: l.reduce((s, x) => s + x.precio * x.cantidad, 0), detallesPreFactura: l }] : [] }); }
   if (u.includes('Arqueo?codarqueo')) return J({ Data: [{ codarqueo: 'AN120', fecha: '2026-12-23', codlocalidad: 7, codempleado: '833', transferencia: 1500, total: 1500, fcon: 1500, detallearqueo2: [] }] });
   if (u.includes('Empleado?')) return J({ Data: [{ codempleado: '833', nombre: 'JOSE PRUEBA' }] });
+  if ((m = /listaarticulos\?.*codarticulo=(\d+)&codalmacen=7$/.exec(u))) { W.leeHay = (W.leeHay || 0) + 1; const x = (W.hay || {})[m[1]]; if (x === 'cae') throw new Error('red'); if (x === 'texto') return J({ status: 200, message: 'Input string was not in a correct format.', data: null }); return J({ data: x === 'no' ? [] : [{ codigo: m[1], cantidad: x ?? 99 }] }); }
   if (u.includes('ListaArticulos')) return J({ data: /codarticulo=20\b/.test(u) && /codalmacen=7/.test(u) ? W.serie.map((s) => ({ serie: s, localidad: 'NAVARRETE' })) : [] });
   if (u.includes('cuentabanco')) return J({ data: [{ Cuenta: '1234567890', Banco: 'BANCO BHD', Moneda: 'DOP' }] });
   if ((m = /apicliente.*\/api\/(Prefactura|factura)\?/.exec(u))) { if (W.consulta === 'cae') throw new Error('red'); if (W.consulta === 'texto') return J({ status: 200, message: 'Input string was not in a correct format.', data: null }); return J({ status: 200, data: CONS[m[1]] }); }
@@ -26,7 +27,7 @@ globalThis.fetch = async (u, o = {}) => {
 };
 globalThis.__sb = () => ({
   rpc: async (f, a) => ({ data: f === 'app_actor_tiene_permiso' ? (a.p_permiso === 'ventas_facturar_precio' ? W.precio : W.permiso) : f === 'app_actor_identity' ? [{ actor_type: 'x' }] : false, error: null }),
-  from: (t) => { const q = { data: t === 'infoplus_articulos' ? [10, 20, 30, 40, 41].map((c) => ({ codigo: String(c), descripcion: 'A' + c, costo: 5, niveles_min: c === 10 ? { 1: 250, 2: 200 } : null, niveles: { 1: c * 10, 2: c * 8 } })) : t === 'caja_factura_pagos' && W.pagosDia ? W.pagosDia : t === 'recepcion_prefacturas' ? (W.imei ? [{ imei: W.imei }] : []) : [], count: 0, error: null }; const p = new Proxy(q, { get: (o, k) => k === 'then' ? (r) => r(q) : k in o ? o[k] : k === 'maybeSingle' && t === 'caja_cuadres' ? () => { q.data = W.filas.caja_cuadres || null; return p; } : k === 'insert' ? (v) => { W.inserts++; W.filas[t] = v; if (t === 'caja_facturas') q.data = { id: 'f1' }; if (t === W.fallaEn) q.error = { code: 'x' }; return p; } : () => p }); return p; },
+  from: (t) => { const q = { data: t === 'infoplus_articulos' ? [10, 20, 30, 40, 41].map((c) => ({ codigo: String(c), descripcion: 'A' + c, costo: 5, niveles_min: c === 10 ? { 1: 250, 2: 200 } : null, niveles: { 1: c * 10, 2: c * 8 } })) : t === 'caja_factura_pagos' && W.pagosDia ? W.pagosDia : t === 'recepcion_prefacturas' ? (W.items ? [{ imei: W.imei, items: W.items }] : W.imei ? [{ imei: W.imei }] : []) : [], count: 0, error: null }; const p = new Proxy(q, { get: (o, k) => k === 'then' ? (r) => r(q) : k in o ? o[k] : k === 'maybeSingle' && t === 'caja_cuadres' ? () => { q.data = W.filas.caja_cuadres || null; return p; } : k === 'update' ? (v) => { (W.cambia = W.cambia || []).push([t, v]); return p; } : k === 'insert' ? (v) => { W.inserts++; W.filas[t] = v; if (t === 'caja_facturas') q.data = { id: 'f1' }; if (t === W.fallaEn) q.error = { code: 'x' }; return p; } : () => p }); return p; },
 });
 const D = '../../supabase/functions/';
 const { estadoPorCantidad, revisarPrefactura } = await import(D + '_shared/prefactura-estado.ts');
@@ -65,7 +66,7 @@ ok('lista: marca la 122311 para revisar', j.prefacturas.find((x) => x.codprefact
 ok('lista: sin costos, teléfono ni código de cliente', !/costo|809|codcliente|"55"/i.test(JSON.stringify(j)), j);
 W.permiso = false; [s] = await pedir(); ok('lista: sin permiso 403', s === 403); [s] = await pedir({}, {}); ok('lista: sin sesión 401', s === 401); W.permiso = true;
 W.consulta = 'texto'; [s, j] = await pedir(); ok('lista: si Info Plus falla dice error, no «vacía»', s === 502 && !j.ok); W.consulta = 'bien';
-await import(D + 'infoplus-factura-enviar/index.ts'); W.posts = 0; W.inserts = 0; W.rutas = [];
+await import(D + 'infoplus-factura-enviar/index.ts'); const enviar = servir, pedirA = async (f, body) => { const q = await f(new Request('http://f', { method: 'POST', headers: { Authorization: 'Bearer x' }, body: JSON.stringify(body) })); return [q.status, await q.json()]; }; W.posts = 0; W.inserts = 0; W.rutas = [];
 [s, j] = await pedir({ codprefactura: '1002', pagos: pago(300) }); ok('envío apagado: 423, sin registro y sin tocar Info Plus', s === 423 && j.apagado && !W.posts && !W.inserts && !W.rutas.length, j);
 env.INFOPLUS_FACTURA_ENVIO = 'encendido'; [s, j] = await pedir({ codprefactura: '1001', pagos: pago(300), confirmar_revision: true }); ok('simulado encendido: una facturada no se envía', s === 422 && !W.posts && !W.inserts, j);
 
@@ -101,4 +102,25 @@ W.pagosDia = [pg(1000, 'transferencia', 'T1', 'CO1'), pg(300, 'deposito', 'D1', 
 [s, j] = await pedir({ accion: 'ver', codarqueo: 'AN120' }); const db = (j.taller_banco_detalle || {})['7890']; ok('cuadre: separa transferencia y depósito por banco', s === 200 && j.taller_por_banco['7890'] === 1500 && db.transferencias === 1200 && db.depositos === 300 && db.pagos.length === 3 && db.pagos[1].referencia === 'D1', j);
 W.fallaEn = ''; W.filas = {}; [s, j] = await pedir({ accion: 'cerrar', codarqueo: 'AN120', reparto: [{ cuenta: '7890', monto: 1400 }] }); ok('cuadre: si el reparto no suma igual, no cierra', s === 422 && !W.filas.caja_cuadres, j);
 [s, j] = await pedir({ accion: 'cerrar', codarqueo: 'AN120', reparto: [{ cuenta: '7890', monto: 1500 }] }); ok('cuadre cerrado: guarda el detalle del banco', W.filas.caja_cuadres && W.filas.caja_cuadres.banco_reparto[0].taller.depositos === 300, [s, j]);
+// Existencia (dueño, 23-dic-2026: «1-B»): sin existencia no se factura
+Object.assign(PRE, { 1010: [L(10, 300, 2)], 1011: [L(10, 300), L(10, 0)], 1012: [L(1121, 500), L(1161, 100), L(1187, 100), L(1186, 25)], 1013: [L(40, 700), L(41, 0)], 1014: [L(20, 9000, 2)] });
+Object.keys(PRE).filter((c) => c > 1009).forEach((c) => PRE[c].forEach((l) => CONS.Prefactura.push(filaP(c, l.cantidad, 0))));
+W.imei = ''; W.serie = []; const hayErr = (x, re) => !x.listo && x.vista.errores.some((e) => re.test(e));
+W.hay = { 10: 0 }; r = await arma(1002, pago(300)); ok('existencia 0: no deja facturar y marca la línea', hayErr(r, /Sin existencia en Navarrete/) && r.vista.lineas[0].corto.hay === 0, r.vista);
+r = await arma(1002, pago(300), { confirmar_revision: true }, { fresca: true, admin: true, precio: true }); ok('existencia 0: el administrador tampoco la salta', hayErr(r, /Sin existencia/), r.vista);
+W.hay = { 10: -2 }; r = await arma(1002, pago(300)); ok('existencia negativa: igual que 0', hayErr(r, /Sin existencia/) && r.vista.lineas[0].corto.hay === 0, r.vista);
+W.hay = { 10: 'no' }; r = await arma(1002, pago(300)); ok('artículo que no aparece en la tienda: cuenta 0', hayErr(r, /Sin existencia/), r.vista);
+W.hay = { 10: 1 }; r = await arma(1010, pago(600)); ok('pide 2 y hay 1: no deja', hayErr(r, /Pide 2 y hay 1/), r.vista);
+r = await arma(1011, pago(300)); ok('vendido más regalo del mismo artículo: suma los dos', hayErr(r, /Pide 2 y hay 1/), r.vista);
+W.hay = { 10: 2 }; r = await arma(1010, pago(600)); ok('justo lo que hay: pasa', r.listo && !r.vista.lineas[0].corto, r.vista);
+for (const f of ['cae', 'texto']) { W.hay = { 10: f }; r = await arma(1002, pago(300)); ok(`existencia sin leer (${f}): no dice 0, pide intentar de nuevo`, hayErr(r, /No se pudo comprobar la existencia/) && !r.vista.errores.some((e) => /Sin existencia/.test(e)), r.vista); }
+W.hay = { 1121: 0, 1161: 0, 1187: 0, 1186: 0 }; W.leeHay = 0; r = await arma(1012, pago(725)); ok('servicio, envío, activación y recarga: no se revisan', r.listo && !W.leeHay, r.vista);
+W.hay = { 41: 0 }; r = await arma(1013, pago(700)); ok('regalo sin existencia: tampoco sale', hayErr(r, /Sin existencia/), r.vista);
+W.hay = { 40: 0 }; r = await arma(1002, pago(700), { cambios: { nivel: null, precios: [], extra: [{ codarticulo: 40, precio: 400, cantidad: 1 }] } }, { fresca: true, admin: true, precio: true }); ok('artículo agregado sin existencia: no deja', hayErr(r, /Sin existencia/), r.vista);
+W.hay = {}; W.leeHay = 0; await arma(1002, pago(300), {}, {}); await arma(1002, pago(300), {}, {}); const c1 = W.leeHay; await arma(1002, pago(300)); ok('vista previa reutiliza 60 s; el envío lee de nuevo', c1 <= 1 && W.leeHay === c1 + 1, [c1, W.leeHay]);
+W.serie = ['350000000000001', '350000000000002', '350000000000003']; W.items = [{ cod: '20', imeis: W.serie.slice() }]; W.hay = { 20: 0 };
+r = await arma(1014, pago(18000), { imeis: null, confirmar_revision: true }); ok('IMEI de las líneas: pone los 2 que pide y no sobra', r.listo && r.vista.imeis.length === 2, r.vista);
+ok('equipo con IMEI: vale la serie, no la cantidad', r.listo && !r.vista.lineas[0].corto); W.items = null; W.serie = [];
+W.hay = { 10: 0 }; W.posts = 0; W.cambia = []; [s, j] = await pedirA(enviar, { codprefactura: '1002', pagos: pago(300) }); ok('envío simulado encendido: sin existencia no se envía', s === 422 && !W.posts, j);
+W.hay = {}; [s, j] = await pedirA(enviar, { codprefactura: '1002', pagos: pago(300) }); ok('facturada: la prefactura del taller queda «facturada»', s === 200 && W.posts === 1 && W.cambia.some(([t, v]) => t === 'recepcion_prefacturas' && v.estado === 'facturada' && Object.keys(v).length === 1), [s, j, W.cambia]);
 console.log(mal ? mal + ' FALLOS' : 'TODO BIEN'); process.exit(mal ? 1 : 0);

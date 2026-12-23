@@ -102,6 +102,9 @@ Deno.serve(async (req: Request) => {
   const codfactura = String(d?.codfactura ?? d?.CodFactura ?? "").trim();
   if (status >= 200 && status < 300 && codfactura) {
     await marcar({ estado: "enviada", codfactura, ncf: String(d?.ncf ?? d?.NCF ?? "") || null, respuesta: j, enviado_en: new Date().toISOString() });
+    // La prefactura del taller queda «Facturada» y ya no se edita. Si no se puede marcar, la factura sigue siendo buena.
+    const { error: eMar } = await sb.from("recepcion_prefacturas").update({ estado: "facturada" }).eq("codprefactura", arm.factura.codprefactura);
+    if (eMar) console.error("[infoplus-factura-enviar] no se marcó la prefactura");
     return json({ ok: true, enviado: true, codfactura, ncf: d?.ncf ?? null });
   }
   if (status >= 400 && status < 500) {
