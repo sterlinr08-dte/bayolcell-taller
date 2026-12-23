@@ -14117,6 +14117,10 @@ function renderTecnicos() {
         const rolPersonalBadge = rolPersonalizado 
             ? `<span class="badge" style="background:#ede9fe; color:#5b21b6;"><i class="ti ti-shield"></i> ${escapeHtml(rolPersonalizado.nombre)}</span>` 
             : '';
+        const cajaBadge = EmpIP.cobra(t)
+            ? '<span class="badge" style="background:#dbeafe; color:#1e40af;"><i class="ti ti-cash-register"></i> Caja</span>' : '';
+        const codBadge = (t.activo && ['servicio','admin'].includes(t.tipo_empleado) && !t.infoplus_codempleado)
+            ? '<span class="badge" style="background:#fee2e2; color:#991b1b;">Sin código de Info Plus</span>' : '';
         const loginBadge = t.usuario 
             ? `<span class="badge" style="background:#d1fae5; color:#065f46;"><i class="ti ti-key"></i> ${escapeHtml(t.usuario)}</span>` 
             : '<span class="badge" style="background:#f1f5f9; color:#475569;"><i class="ti ti-lock-off"></i> Sin login</span>';
@@ -14127,6 +14131,7 @@ function renderTecnicos() {
                         <b style="font-size:15px;">${escapeHtml(t.nombre)}</b>
                         ${tipoBadge}
                         ${rolPersonalBadge}
+                        ${cajaBadge}${codBadge}
                         ${loginBadge}
                         ${activoBadge}
                     </div>
@@ -14182,7 +14187,7 @@ function abrirModalTecnico() {
     document.getElementById('mod_tec_nombre').value = '';
     document.getElementById('mod_tec_telefono').value = '';
     document.getElementById('mod_tec_especialidad').value = '';
-    const _mti = document.getElementById('mod_tec_infoplus'); if(_mti) _mti.value = '';
+    EmpIP.abrir(null);
     document.getElementById('mod_tec_rol').value = 'tecnico';
     document.getElementById('mod_tec_notas').value = '';
     document.getElementById('mod_tec_usuario').value = '';
@@ -14205,9 +14210,7 @@ function actualizarCamposPorTipoEmpleado() {
     const espRow = document.getElementById('mod_tec_especialidad')?.closest('.form-row');
     // La especialidad solo aplica a técnicos
     if(espRow) espRow.style.display = (tipo === 'tecnico') ? '' : 'none';
-    // El código de vendedor Info Plus solo aplica a administradores y servicio (vendedores), NO técnicos
-    const ipRow = document.getElementById('mod_tec_infoplus')?.closest('.form-row');
-    if(ipRow) ipRow.style.display = (tipo === 'tecnico') ? 'none' : '';
+    EmpIP.ajustar(); // código de Info Plus y «Cobra en caja» (taller-empleado-infoplus.js)
     // El "rol del sistema" (oculto) se ajusta automático: admin si el tipo es admin
     const rolEl = document.getElementById('mod_tec_rol');
     if(rolEl) rolEl.value = (tipo === 'admin') ? 'admin' : 'tecnico';
@@ -14248,7 +14251,7 @@ function editarTecnico(id) {
     document.getElementById('mod_tec_nombre').value = t.nombre || '';
     document.getElementById('mod_tec_telefono').value = t.telefono || '';
     document.getElementById('mod_tec_especialidad').value = t.especialidad || '';
-    const _mti2 = document.getElementById('mod_tec_infoplus'); if(_mti2) _mti2.value = t.infoplus_codempleado || '';
+    EmpIP.abrir({ ...t, tipo_empleado: tipoEmp });
     _tecLlenarSucursales(t.sucursal_id || '').catch(e => logError('Sucursales empleado', e));
     document.getElementById('mod_tec_rol').value = t.rol || 'tecnico';
     document.getElementById('mod_tec_notas').value = t.notas || '';
@@ -14269,22 +14272,12 @@ function cerrarModalTecnico() {
     document.getElementById('modalTecnico').classList.remove('active');
 }
 
-// Avisos del código de vendedor Info Plus (no bloquean: la persona decide). 1) Ya lo tiene otro empleado: sus prefacturas
-// se mezclarían. 2) Info Plus nunca lo ha usado en una venta (infoplus_ventas): puede estar mal escrito. Si la consulta
-// falla, se guarda sin ese aviso. Devuelve true para guardar.
-async function _tecAvisosCodInfoplus(cod, id) {
-    cod = String(cod).trim();
-    const otro = (cache.tecnicos || []).find(t => t.id !== id && String(t.infoplus_codempleado || '').trim() === cod);
-    if(otro && !await confirmar(`El código ${cod} ya lo tiene ${otro.nombre || 'otro empleado'}.\n\nSi los dos usan el mismo código, sus prefacturas y ventas se mezclan en Info Plus.`, { ok: 'Guardar igual', cancel: 'Corregir' })) return false;
-    try {
-        const { data, error } = await supabaseClient.from('infoplus_ventas').select('id').eq('codempleado', cod).limit(1);
-        if(!error && Array.isArray(data) && data.length === 0 &&
-           !await confirmar(`Info Plus nunca ha usado el código ${cod} en una venta.\n\nRevise que esté bien escrito. Si es un vendedor nuevo, puede guardarlo igual.`, { ok: 'Guardar igual', cancel: 'Corregir', peligro: false })) return false;
-    } catch(e) { logError('Aviso código Info Plus', e); }
-    return true;
-}
-
+let _guardandoTec = false;
 async function guardarTecnico() {
+    if(_guardandoTec) return; _guardandoTec = true;
+    try { await _guardarTecnico(); } finally { _guardandoTec = false; }
+}
+async function _guardarTecnico() {
     const id = document.getElementById('mod_tec_id').value;
     const nombre = document.getElementById('mod_tec_nombre').value.trim();
     if(!nombre) return toast('El nombre es obligatorio.', 'error');
@@ -14315,10 +14308,12 @@ async function guardarTecnico() {
         datos.debe_cambiar_clave = true; // forzar cambio en primer login (la clave va al acceso seguro, no a la tabla)
     }
 
-    // 28-oct-2026 (dueño): el código de vendedor se escribe a mano, con dos avisos antes de guardar.
-    if(datos.infoplus_codempleado && !await _tecAvisosCodInfoplus(datos.infoplus_codempleado, id)) return;
-
     try {
+        // 23-dic-2026 (dueño): código de Info Plus obligatorio y sin repetir, menos en técnicos.
+        const problema = await EmpIP.revisar(datos, id);
+        if(problema) return toast(problema, 'error');
+        const permisosCaja = await EmpIP.permisos(datos, id);
+        if(permisosCaja) datos.permisos_extra = permisosCaja;
         let nuevoId = id;
         if(id) {
             const { error } = await supabaseClient.from('tecnicos').update(datos).eq('id', id);

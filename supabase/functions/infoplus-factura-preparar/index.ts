@@ -19,14 +19,15 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // 01-dic-2026: el armado vive en ../_shared/factura-armar.ts (lo comparte con infoplus-factura-enviar). Esta función sigue
 // siendo SOLO VISTA PREVIA: no tiene ningún POST a Factura.
 import { armarFactura, cors, json, SB_URL, SB_ANON } from "../_shared/factura-armar.ts";
+import { quienCobra } from "../_shared/factura-cajero.ts";
 
-async function permisos(auth: string): Promise<{ cobrar: boolean; precio: boolean; admin: boolean }> {
+async function permisos(auth: string): Promise<{ cobrar: boolean; precio: boolean; admin: boolean; caller?: any }> {
   if (!/^Bearer\s+\S+/i.test(auth)) return { cobrar: false, precio: false, admin: false };
   const caller = createClient(SB_URL, SB_ANON, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
   const { data: adm, error: e1 } = await caller.rpc("app_is_admin");
-  if (!e1 && adm === true) return { cobrar: true, precio: true, admin: true };
+  if (!e1 && adm === true) return { cobrar: true, precio: true, admin: true, caller };
   const [c, p] = await Promise.all(["ventas_facturar", "ventas_facturar_precio"].map((x) => caller.rpc("app_actor_tiene_permiso", { p_permiso: x })));
-  return { cobrar: !c.error && c.data === true, precio: !p.error && p.data === true, admin: false };
+  return { cobrar: !c.error && c.data === true, precio: !p.error && p.data === true, admin: false, caller };
 }
 
 Deno.serve(async (req: Request) => {
@@ -35,7 +36,8 @@ Deno.serve(async (req: Request) => {
   const per = await permisos(req.headers.get("Authorization") || "");
   if (!per.cobrar) return json({ ok: false, error: "No tiene permiso para facturar prefacturas (cajera)." }, 403);
   const body = await req.json().catch(() => ({}));
-  const r = await armarFactura(body, undefined, { precio: per.precio, admin: per.admin });
+  const cajero = await quienCobra(per.caller, createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!));
+  const r = await armarFactura(body, undefined, { precio: per.precio, admin: per.admin, cajero });
   if (r.falla) return json(r.falla, r.status);
   return json(r.vista);
 });
