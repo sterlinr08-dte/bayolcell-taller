@@ -87,6 +87,6 @@ La bitácora dice cuándo y por qué se escribió cada una.
 1. **En la prefactura no se cobra.** Se jala a la factura y se cobra en la factura.
 2. Al facturar, la prefactura sale de pendientes y queda bloqueada; el NCF se pone solo; el IMEI se descuenta solo.
 3. El vendedor viene de la prefactura. El cajero es quien entra a caja con su usuario y le da a cobrar.
-4. Una factura guardada se puede modificar y conserva número y NCF. **Si ya está arqueada, Info Plus avisa «ya está arqueada».** En pantalla se vio «Anular» apagado en las arqueadas; falta confirmar que tampoco deje modificar.
+4. Una factura guardada se puede modificar y conserva número y NCF. **Si ya está arqueada, Info Plus avisa «ya está arqueada».** Modificarla cambia también el arqueo: si varía el monto, queda un sobrante o un faltante; si el monto sigue igual, el arqueo sigue igual. («Anular» sí se vio apagado en las arqueadas.) El cuadre cerrado del taller es una foto: no cambia, y avisa si Info Plus cambió después.
 5. Una devolución genera una nota de crédito. No son lo mismo.
 6. Todo esto es de Info Plus en pantalla. **Falta que Dagoberto confirme que por la API pasa igual.**
