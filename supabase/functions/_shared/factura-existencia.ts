@@ -6,7 +6,8 @@ const SIN_INVENTARIO = new Set(["1121", "1161", "1186", "1187"]);
 export const llevaInventario = (cod: string, descripcion: unknown) => !SIN_INVENTARIO.has(cod) && !/^SERVICIO\b/i.test(String(descripcion ?? "").trim());
 
 // Respuesta de «listaarticulos» de un almacén. null = no se pudo leer (nunca se toma como 0).
-// Una lista bien leída donde el artículo no aparece cuenta como 0, igual que «infoplus-existencia-art».
+// Comprobado en vivo el 23-dic-2026: un artículo en 0 aparece con 0; una lista vacía es que Info Plus no lo lleva en inventario.
+// Ese también se frena (dueño: «B»), con su propio aviso: hay que darle entrada en Info Plus.
 export function leerExistencia(j: any, cod: string): number | null {
   if (j?.status && j.status !== 200) return null;
   const l = Array.isArray(j) ? j : j?.data ?? j?.Data;
@@ -16,6 +17,8 @@ export function leerExistencia(j: any, cod: string): number | null {
   const n = x.cantidad == null || x.cantidad === "" ? NaN : Number(x.cantidad);
   return Number.isFinite(n) ? n : null;
 }
+
+export const sinEntrada = (j: any, cod: string) => { const l = Array.isArray(j) ? j : j?.data ?? j?.Data; return Array.isArray(l) && !l.some((a: any) => String(a?.codigo).trim() === cod); };
 
 // Suma lo pedido por artículo (regalos y agregados también gastan existencia) y dice cuáles no alcanzan.
 export function sinExistencia(lineas: { codarticulo: unknown; cantidad?: unknown }[], hay: Record<string, number | null>): { cod: string; pide: number; hay: number }[] {

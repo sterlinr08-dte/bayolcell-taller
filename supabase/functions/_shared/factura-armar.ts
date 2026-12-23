@@ -1,6 +1,6 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { aplicarCambios, codigosExtra, hayCambios, NIVELES } from "./factura-cambios.ts";
-import { leerExistencia, llevaInventario, sinExistencia } from "./factura-existencia.ts";
+import { leerExistencia, llevaInventario, sinEntrada, sinExistencia } from "./factura-existencia.ts";
 import { lectorConsulta, revisarPrefactura, type Revision } from "./prefactura-estado.ts";
 // 01-dic-2026 · Armado de la factura, compartido por «infoplus-factura-preparar» (vista previa) y «infoplus-factura-enviar»
 // (envío real, apagado por defecto). Un solo armado para que la vista previa y el envío nunca digan cosas distintas.
@@ -36,7 +36,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 // La revisión «¿ya se facturó?» se guarda 60 s para la vista previa (la cajera cambia el pago varias veces). El envío la repite.
 const REVISADAS = new Map<string, { t: number; r: Revision }>();
-const EXISTENCIAS = new Map<string, { t: number; n: number }>();   // igual: 60 s en la vista previa; el envío lee de nuevo
+const EXISTENCIAS = new Map<string, { t: number; n: number; fuera: boolean }>();   // igual: 60 s en la vista previa; el envío lee de nuevo
 
 export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boolean; precio?: boolean; admin?: boolean } = {}): Promise<any> {
   const codprefactura = String(body.codprefactura ?? "").replace(/\D/g, "");
@@ -113,22 +113,23 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   // Existencia de hoy en la tienda (dueño, 23-dic-2026: sin existencia no se factura). Los que llevan IMEI ya se comprueban con su serie.
   const nombreArt = (c: string) => String(artMap.get(c)?.descripcion || lineas.find((l) => String(l.codarticulo) === c)?.descripcion || c).replace(/\s+/g, " ").trim();
   const bonito = (c: string) => nombreArt(c).toLowerCase().replace(/(^|\s)(\S)/g, (_m, a, b) => a + b.toUpperCase()).replace(/\bIphone\b/g, "iPhone").replace(/\bIpad\b/g, "iPad");
-  const hay: Record<string, number | null> = {};
+  const hay: Record<string, number | null> = {}, fuera = new Set<string>();   // fuera: Info Plus no lo lleva en inventario
   await Promise.all([...new Set(lineas.map((l) => String(l.codarticulo)))].filter((c) => !conSerie.has(c) && llevaInventario(c, nombreArt(c))).map(async (c) => {
     const k = `${loc}:${c}`, g = EXISTENCIAS.get(k);
-    if (!opc.fresca && g && Date.now() - g.t < 60000) { hay[c] = g.n; return; }
+    if (!opc.fresca && g && Date.now() - g.t < 60000) { hay[c] = g.n; if (g.fuera) fuera.add(c); return; }
     try {
       const rr = await fetch(`https://apicliente.infoplusplatinum.com/api/listaarticulos?basedatos=${encodeURIComponent(BASE)}&clave=${encodeURIComponent(CLAVE)}&codarticulo=${encodeURIComponent(c)}&codalmacen=${loc}`, { signal: AbortSignal.timeout(20000) });
-      hay[c] = rr.ok ? leerExistencia(await rr.json(), c) : null;
+      const jj = await rr.json(); hay[c] = rr.ok ? leerExistencia(jj, c) : null;
+      if (hay[c] === 0 && sinEntrada(jj, c)) fuera.add(c);
     } catch (_e) { hay[c] = null; }
     if (hay[c] === null) { EXISTENCIAS.delete(k); errores.push(`No se pudo comprobar la existencia de ${bonito(c)}. Intente de nuevo.`); }
-    else EXISTENCIAS.set(k, { t: Date.now(), n: hay[c] as number });
+    else EXISTENCIAS.set(k, { t: Date.now(), n: hay[c] as number, fuera: fuera.has(c) });
   }));
   const cortos = new Map(sinExistencia(lineas, hay).map((x) => {
     const ex: any = artMap.get(x.cod)?.existencias || {};
     const otras = Object.keys(ex).filter((a) => a !== loc).reduce((s, a) => s + Math.max(0, Number(ex[a]) || 0), 0);
-    errores.push(x.hay > 0 ? `Pide ${x.pide} y hay ${x.hay} en ${TIENDAS[loc]} de ${bonito(x.cod)}.` : `Sin existencia en ${TIENDAS[loc]} de ${bonito(x.cod)}.`);
-    return [x.cod, { hay: x.hay, otras }];
+    errores.push(fuera.has(x.cod) ? `Falta darle entrada en Info Plus a ${bonito(x.cod)}.` : x.hay > 0 ? `Pide ${x.pide} y hay ${x.hay} en ${TIENDAS[loc]} de ${bonito(x.cod)}.` : `Sin existencia en ${TIENDAS[loc]} de ${bonito(x.cod)}.`);
+    return [x.cod, { hay: x.hay, otras, fuera: fuera.has(x.cod) }];
   }));
 
   // IMEI guardado por el taller en la prefactura: se propone solo la primera vez (sin lista) y solo si hoy está en la tienda.

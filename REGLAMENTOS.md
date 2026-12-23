@@ -88,6 +88,7 @@ La bitácora dice cuándo y por qué se escribió cada una.
 - Los regalos y los artículos agregados también cuentan.
 - No se revisan servicio técnico (1121 y los que empiezan con SERVICIO), envío (1161), recarga (1186) ni activación (1187): no llevan inventario.
 - Los equipos con IMEI se comprueban con su serie en la tienda, no con la cantidad.
+- Un artículo que Info Plus no lleva en inventario también se frena (dueño, 23-dic-2026: «B»). Hay que darle entrada en Info Plus. Son las pegas 1357 y 1451 y, según parece, las pantallas «Clase A».
 - Si Info Plus no contesta, no se toma como 0: pide intentar de nuevo.
 - **Yosmeiry sigue facturando en Navarrete** hasta que entre la cajera (dueño: «2- Si»). El permiso de Michelle sigue sin decidir.
 
