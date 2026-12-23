@@ -264,6 +264,8 @@ html.bc-pf #v-recepcion .bcpf-bar .bb i { font-size: 18px; }
 html.bc-pf #v-recepcion .bcpf-bar .bgi { background: #0a0a0a; border-color: #0a0a0a; color: #fffefa; }
 /* 24-oct-2026 (auditoría visual): blanco sobre naranja claro daba 3.3:1; con el naranja oscuro pasa de 4.5:1. */
 html.bc-pf #v-recepcion .bcpf-bar .bg { background: linear-gradient(135deg, #cf4a22, #b8401f); border-color: #a33718; color: #fff; box-shadow: 0 4px 12px rgba(184,64,31,.32); }
+html.bc-pf #v-recepcion .bcpf-bar .bfac { background: linear-gradient(135deg, #cf4a22, #b8401f); border-color: #a33718; color: #fff; box-shadow: 0 4px 12px rgba(184,64,31,.32); }
+html.bc-pf #v-recepcion .bcpf-bar .bfac.junto { background: #0a0a0a; border-color: #0a0a0a; color: #fffefa; box-shadow: none; }
 html.bc-pf #v-recepcion .bcpf-bar .bb[hidden] { display: none; }
 html.bc-pf #v-recepcion .bcpf-bar .bfin { font-size: 14px; font-weight: 700; color: #b91c1c; }
 html.bc-pf #v-recepcion .bcpf-bar .bb:active,
@@ -306,6 +308,8 @@ html.bc-pf #v-recepcion .pcli:active { transform: scale(.97); }
   html.bc-pf #v-recepcion .bcpf-bar .bgi span { display: none; }
   html.bc-pf #v-recepcion .bcpf-bar .bgi, html.bc-pf #v-recepcion .bcpf-bar .bimp { padding: 0; width: 54px; }
   html.bc-pf #v-recepcion .bcpf-bar .bg { padding: 0 14px; }
+  html.bc-pf #v-recepcion .bcpf-bar .bfac.junto { padding: 0; width: 54px; }
+  html.bc-pf #v-recepcion .bcpf-bar .bfac.junto span { display: none; }
 }
 
 /* Ganarle a capas generales (tamaño táctil y estilo de campos de .view) donde STUDIO se ve distinto */

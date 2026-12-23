@@ -14,7 +14,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // - Info Plus rechaza claro (4xx) → «rechazada» y se libera el bloqueo. Sin respuesta clara (tiempo agotado, 5xx,
 //   respuesta ilegible) → «dudosa»: el bloqueo se queda hasta revisarlo a mano, porque la API no puede anular.
 // - Aviso (no bloqueo) si la referencia de una transferencia ya se usó en otra factura del taller.
-// - La prefactura ya facturada directo en Info Plus todavía no se puede detectar: se mantiene el aviso fijo.
+// - 23-dic-2026: antes de enviar se vuelve a leer en Info Plus si la prefactura ya se facturó (_shared/prefactura-estado.ts).
 import { armarFactura, cors, json, SB_URL, SB_ANON, API, loginInfoPlus, hoyRD } from "../_shared/factura-armar.ts";
 
 Deno.serve(async (req: Request) => {
@@ -34,9 +34,10 @@ Deno.serve(async (req: Request) => {
 
   const body = await req.json().catch(() => ({}));
   const tk = await loginInfoPlus();
-  const arm = await armarFactura(body, tk);
+  const { data: perPrecio } = adm === true ? { data: true } : await caller.rpc("app_actor_tiene_permiso", { p_permiso: "ventas_facturar_precio" });
+  const arm = await armarFactura(body, tk, { fresca: true, precio: perPrecio === true, admin: adm === true });
   if (arm.falla) return json(arm.falla, arm.status);
-  if (!arm.listo) return json({ ok: false, error: "La factura no está lista.", errores: arm.vista.errores, faltan_imeis: arm.vista.faltan_imeis }, 422);
+  if (!arm.listo) return json({ ok: false, error: "La factura no está lista.", errores: arm.vista.errores, faltan_imeis: arm.vista.faltan_imeis, falta_pago: arm.vista.falta_pago, falta: arm.vista.falta, revision: arm.vista.revision }, 422);
 
   // Quién cobra: de la sesión.
   const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -69,11 +70,20 @@ Deno.serve(async (req: Request) => {
   }
   const { error: ePag } = await sb.from("caja_factura_pagos").insert(arm.pagosVista.map((x: any, i: number) => ({
     factura_id: fila.id, orden: i + 1, forma: x.forma, codformadepago: x.codformadepago, monto: x.monto,
-    cuenta_ult4: x.cuenta ? String(x.cuenta).slice(0, 4) : null, banco: x.banco || null, referencia: x.referencia || null, detalle: x.detalle || null,
+    cuenta_ult4: x.cuenta ? String(x.cuenta).slice(0, 4) : null, banco: x.banco || null, referencia: x.referencia || null, detalle: x.detalle || null, tipo: x.tipo || null, confirmado: x.confirmado === true,
   })));
   if (ePag) {
     await sb.from("caja_facturas").update({ estado: "rechazada", error: "No se pudieron guardar los pagos; no se envió.", actualizado_en: new Date().toISOString() }).eq("id", fila.id);
     return json({ ok: false, error: "No se pudieron guardar los pagos. No se envió nada." }, 500);
+  }
+
+  // Quién cambió qué (precio, nivel o artículos). Si no se puede anotar, no se envía.
+  if (arm.cambios.length) {
+    const { error: eCam } = await sb.from("caja_factura_cambios").insert(arm.cambios.map((x: any) => ({ factura_id: fila.id, ...x, actor_tipo: yo?.actor_type || null, actor_id: yo?.actor_ref_id || null, actor_nombre: nombre })));
+    if (eCam) {
+      await sb.from("caja_facturas").update({ estado: "rechazada", error: "No se pudieron anotar los cambios; no se envió.", actualizado_en: new Date().toISOString() }).eq("id", fila.id);
+      return json({ ok: false, error: "No se pudieron anotar los cambios. No se envió nada." }, 500);
+    }
   }
 
   // Envío.
@@ -92,6 +102,9 @@ Deno.serve(async (req: Request) => {
   const codfactura = String(d?.codfactura ?? d?.CodFactura ?? "").trim();
   if (status >= 200 && status < 300 && codfactura) {
     await marcar({ estado: "enviada", codfactura, ncf: String(d?.ncf ?? d?.NCF ?? "") || null, respuesta: j, enviado_en: new Date().toISOString() });
+    // La prefactura del taller queda «Facturada» y ya no se edita. Si no se puede marcar, la factura sigue siendo buena.
+    const { error: eMar } = await sb.from("recepcion_prefacturas").update({ estado: "facturada" }).eq("codprefactura", arm.factura.codprefactura);
+    if (eMar) console.error("[infoplus-factura-enviar] no se marcó la prefactura");
     return json({ ok: true, enviado: true, codfactura, ncf: d?.ncf ?? null });
   }
   if (status >= 400 && status < 500) {

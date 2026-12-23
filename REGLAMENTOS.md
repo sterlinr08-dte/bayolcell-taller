@@ -69,3 +69,72 @@ La bitácora dice cuándo y por qué se escribió cada una.
 - Datos de Bayol salen solo de su Info Plus; escribir en Info Plus exige autorización expresa del dueño.
 - Publicar a `main` solo con «publícalo» (vale para esa entrega). Secretos nunca en el repo, el chat ni la bitácora.
 - Todo lo que se toca mide ≥44 px; campos 48 px con letra 16 px; se mide con Playwright a 390 y 1280 px.
+
+## Accesos al facturar (dueño, 23-dic-2026)
+
+| Quién | Qué hace | Qué no hace |
+|---|---|---|
+| **Empleados** | Hacen la prefactura | No facturan |
+| **Cajera** (entra una nueva en 2027; será la única que factura prefacturas) | Busca la prefactura, la jala, ve el monto, pone la forma de pago, guarda e imprime | No modifica nada: ni precio, ni artículos, ni nivel |
+| **Administrativos** | Facturan directo, agregan artículos y modifican lo que sea | — |
+
+1. En el taller: cajera = `ventas_facturar`; cambiar = `ventas_facturar_precio` o administrador. El servidor lo revisa, no solo la pantalla.
+2. Factura **directa** (sin prefactura): hoy los administrativos la hacen en Info Plus; la pantalla del taller no la tiene.
+3. Permisos de Info Plus vistos en el usuario del dueño: Factura, FacturaPV, CobrarFactura, Prefactura, CambiarEmpleado, CambiarPrecios, ModificarFactura, NoRevisarPrecioMinimo, FacturarConExistenciaNegativa, Arqueo, CierreXZ, CierreFactura. **Los de los demás usuarios no se han leído.** Propuesta para la cajera, por confirmar con Dagoberto: cobrar, sin CambiarPrecios, ModificarFactura, NoRevisarPrecioMinimo ni FacturarConExistenciaNegativa.
+
+### Existencia al facturar (dueño, 23-dic-2026: «1-B»)
+
+- Sin existencia en la tienda no se factura. No hay excepción para el administrador.
+- Los regalos y los artículos agregados también cuentan.
+- No se revisan servicio técnico (1121 y los que empiezan con SERVICIO), envío (1161), recarga (1186) ni activación (1187): no llevan inventario.
+- Los equipos con IMEI se comprueban con su serie en la tienda, no con la cantidad.
+- Un artículo que Info Plus no lleva en inventario también se frena (dueño, 23-dic-2026: «B»). No está comprobado que darle entrada lo haga aparecer: falta preguntarle a Dagoberto. Son las pegas 1357 y 1451 y, según parece, las pantallas «Clase A».
+- Si Info Plus no contesta, no se toma como 0: pide intentar de nuevo.
+- **Yosmeiry sigue facturando en Navarrete** hasta que entre la cajera (dueño: «2- Si»). El permiso de Michelle sigue sin decidir.
+
+### Cómo factura Info Plus (respuestas del dueño, 23-dic-2026)
+
+1. **En la prefactura no se cobra.** Se jala a la factura y se cobra en la factura.
+2. Al facturar, la prefactura sale de pendientes y queda bloqueada; el NCF se pone solo; el IMEI se descuenta solo.
+3. El vendedor viene de la prefactura. El cajero es quien entra a caja con su usuario y le da a cobrar.
+4. Una factura guardada se puede modificar y conserva número y NCF. **Si ya está arqueada, Info Plus avisa «ya está arqueada».** Modificarla cambia también el arqueo: si varía el monto, queda un sobrante o un faltante; si el monto sigue igual, el arqueo sigue igual. («Anular» sí se vio apagado en las arqueadas.) El cuadre cerrado del taller es una foto: no cambia, y avisa si Info Plus cambió después.
+5. Una devolución genera una nota de crédito. No son lo mismo.
+6. Todo esto es de Info Plus en pantalla. **Falta que Dagoberto confirme que por la API pasa igual.**
+
+**Lo que dice la guía pública de la API** (leída el 23-dic-2026; dice qué campos existen, no cómo se comportan):
+
+- Hay dos rutas para crear una factura: `Factura` y `FacturaPuntodeVenta`, con los mismos campos. El taller usa `Factura`. Falta saber cuál entra a caja y al arqueo.
+- `FacturaPuntodeVenta?actualizarpago=` sugiere que el pago de una factura guardada se puede corregir. Sin confirmar.
+- Cada forma de pago lleva solo código y monto. Banco, cuenta y autorización van una sola vez por factura: con dos transferencias a bancos distintos, solo la primera cabe en esos campos. El detalle completo por banco queda en el taller.
+- Las notas de crédito se aplican a la factura con su código y monto (`notasaplicadas`).
+- Los IMEI van en una lista aparte de los artículos (`seriales`).
+- Al entrar, el modelo de usuario trae tienda, nivel, nivel de precio, si puede dar descuento y las pantallas bloqueadas. Sirve de referencia; los permisos del taller los ponemos nosotros.
+- El arqueo tiene campos separados para tarjeta, transferencia, cheques, devoluciones y permuta (equipos).
+
+**Lo leído en Info Plus con datos reales** (23-dic-2026, solo lectura, muestra de 3 prefacturas y 4 facturas de Navarrete):
+
+- Info Plus separa «Factura» y «FacturaPV» (punto de venta) también en los permisos.
+- El usuario de la API es el del dueño y puede casi todo: cambiar precios, **no revisar el precio mínimo** y **facturar con existencia negativa**. No se puede contar con que Info Plus frene eso: los frenos tienen que estar en el taller. El precio mínimo ya lo está; la existencia, no.
+- En las 4 facturas de la muestra, quien vendió y quien cobró es el mismo código de empleado, y no es el del dueño.
+- La factura real guarda el efectivo en `efectivo` y en `formasPago`, con las seis formas en el orden 1, 2, 3, 11, 6, 7. Coincide con lo que arma el taller. `codprefactura` llega vacío.
+- El nivel de precio puede cambiar entre la prefactura y la factura.
+- Localidades: 1 Santiago, 3 Garantía, 4 Moca, 5 Almacén 2do nivel, 6 Taller, 7 Navarrete.
+- La API da los tipos de NCF, no la secuencia ni su vencimiento. Tampoco da los permisos de cada empleado.
+
+**Cómo cuenta el arqueo** (leído el 23-dic-2026: arqueos y 107 facturas de Navarrete, del 16 al 22 de diciembre):
+
+- Las facturas de contado entran al arqueo de su día aunque digan `cobrada: false`. Todas las reales lo dicen, igual que las que arma el taller. En 5 de 6 días cuadró al peso, también el efectivo y las transferencias por separado.
+- **El arqueo es una foto.** El 21 contó RD$ 4,350 menos que las ventas de ese día: es la suma exacta de dos facturas con fecha del 21 pero con número muy posterior, así que parecen hechas después de cerrar el arqueo. Una factura con fecha atrasada no entra al arqueo ya hecho.
+- El 19 hubo una devolución de una factura anterior y el arqueo no la muestra ni la resta.
+- El arqueo separa efectivo y transferencia. No hubo pagos con equipo en esos días: falta ver dónde sale.
+- Que una factura enviada por la API entre igual solo se sabrá con la primera real.
+
+**Lo que dice el manual general de Info Plus** (versión 5.2.723, junio de 2011, programa de escritorio; está público en Scribd y solo se lee hasta la página 50 de más de 127. Es viejo: sirve de guía, no prueba cómo funciona hoy):
+
+- **Niveles de acceso:** cada clave tiene un nivel. Los ejemplos del manual coinciden con la regla del dueño: «Caja y vendedores» hace factura, punto de venta, cotización, desembolso e ingreso; «Encargado de caja» además modifica artículos en la factura, facturas e ingresos.
+- **Cambio de usuario:** antes de entrar con otro usuario hay que cerrar el punto de venta; si no, la factura abierta puede salir a nombre del cajero anterior. En el taller no se comparten sesiones para cobrar.
+- **«Login en factura»:** opción por computadora que pide la clave en cada factura.
+- **Arqueo:** hay opciones que cambian el resultado: incluir facturas no cobradas, no descontar devoluciones, descontar devoluciones de facturas anteriores y ver la forma de pago. Falta saber cómo están puestas.
+- **Existencia:** «Presentar mensaje existencia» solo informa. El freno del taller es nuestro.
+- **NCF:** se puede unificar la secuencia entre localidades o separarla entre crédito y contado, y hay una opción para que pregunte por el NCF en cada factura.
+- **Anular** elimina el proceso. «Imprimir Log» guarda quién creó, modificó, borró o imprimió, desde qué computadora y a qué hora.

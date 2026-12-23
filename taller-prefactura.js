@@ -276,11 +276,13 @@
       '<button type="button" class="bb bimp" aria-label="Imprimir la prefactura" title="Imprimir"><i class="ti ti-printer" aria-hidden="true"></i></button>' +
       '<button type="button" class="bb bgi"><i class="ti ti-printer" aria-hidden="true"></i><span>Guardar e imprimir</span></button>' +
       '<button type="button" class="bb bg"><i class="ti ti-device-floppy" aria-hidden="true"></i><span>Guardar</span></button>' +
+      '<button type="button" class="bb bfac" hidden><i class="ti ti-receipt" aria-hidden="true"></i><span></span></button>' +
       '<span class="bfin" hidden>Ya facturada</span>');
     v.appendChild(bar); v.classList.add('bcpf-con-barra');
     R.bar = bar; R.bn = q('.bn', bar);
     q('.bg', bar).addEventListener('click', function () { try { _rpGuardar(false); } catch (e) {} });
     q('.bgi', bar).addEventListener('click', function () { try { _rpGuardar(true); } catch (e) {} });
+    q('.bfac', bar).addEventListener('click', function () { var n = this.dataset.num; if (n && window.abrirCajaFactura) window.abrirCajaFactura(n); });
     q('.bimp', bar).addEventListener('click', function () { try { _rpImprimir(); } catch (e) {} });
     v.addEventListener('focusin', function (e) { if (e.target.matches('input,textarea,select') && matchMedia('(max-width: 760px)').matches) bar.classList.add('bcpf-oculta'); });
     v.addEventListener('focusout', function () { setTimeout(function () { var a = doc.activeElement; if (!a || !v.contains(a) || !a.matches('input,textarea,select')) bar.classList.remove('bcpf-oculta'); }, 60); });
@@ -625,7 +627,30 @@
     // focusout), así que la barra se quedaba escondida. Después de cada pintado se vuelve a mirar quién tiene el foco.
     if (R.bar.classList.contains('bcpf-oculta')) { var af = doc.activeElement; if (!af || !doc.getElementById('v-recepcion').contains(af) || !af.matches('input,textarea,select')) R.bar.classList.remove('bcpf-oculta'); }
     R.bar.querySelector('.bfin').hidden = !facturada;
+    pintarFacturar(s, items, facturada, conEq || !!val('c_nombre') || !!val('c_whatsapp') || !!val('o_observaciones') || !!falla);
   }
+
+  // 23-dic-2026 (dueño: seguir la sincronización con Facturar y ponerlo smart): el paso que sigue a guardar es cobrar.
+  // Sale solo con el permiso de facturar y en Navarrete (7), la única tienda que factura desde el sistema por ahora.
+  // Recién guardada: «Facturar 122390» en vez de Guardar, hasta que se empieza otra. Con una guardada abierta: junto a Guardar.
+  function pintarFacturar(s, items, facturada, escrito) {
+    var b = R.bar.querySelector('.bfac'), puede = false; if (!b) return;
+    try { puede = typeof window.puedeCajaFactura === 'function' && window.puedeCajaFactura() && typeof window.abrirCajaFactura === 'function'; } catch (e) {}
+    var abierta = !!(s && s.codprefactura && s.estado === 'sincronizada' && String(val('rxAlmacen')) === '7');
+    if (items.length || escrito || (s && s.codprefactura)) R.porFacturar = '';
+    var num = !puede || facturada ? '' : abierta ? String(s.codprefactura) : (R.porFacturar || '');
+    b.hidden = !num; b.dataset.num = num; b.classList.toggle('junto', abierta);
+    b.lastChild.textContent = 'Facturar' + (num && !abierta ? ' ' + num : '');
+    b.setAttribute('aria-label', 'Facturar la prefactura ' + num);
+    if (num) { R.bar.querySelector('.bgi').hidden = true; if (!abierta) R.bar.querySelector('.bg').hidden = true; }
+  }
+  doc.addEventListener('caja:facturada', function (e) {
+    var n = String((e && e.detail && e.detail.codprefactura) || ''), s = st(); if (!n) return;
+    try { (cache.recepcionPrefacturas || []).forEach(function (p) { if (String(p.codprefactura) === n) p.estado = 'facturada'; }); } catch (er) {}
+    if (R.porFacturar === n) R.porFacturar = '';
+    if (s && String(s.codprefactura || '') === n) { s.estado = 'facturada'; try { _rpRenderResumen(); } catch (er) {} }
+    if (R.num) pintarCarrito(), pintarDoc();
+  });
 
   // «Nueva» / F10: empieza otra prefactura (pregunta si hay algo escrito)
   async function nueva() {
@@ -657,6 +682,7 @@
     });
     if (R.mas) { R.mas.open = false; delete R.mas.dataset.tocado; }
     if (R.com) { R.com.open = false; delete R.com.dataset.abierto; }
+    R.porFacturar = String(alm) === '7' ? String(num) : '';
     pintarCarrito(); pintarDoc();
     var sc = doc.querySelector('#v-recepcion .bcpf-doc'); if (sc) sc.scrollIntoView({ block: 'start' });
     try { toast('✅ Prefactura Nº ' + num + ' ' + (eraUpdate ? 'actualizada' : 'creada') + ' en Info Plus. Lista para la siguiente.'); } catch (e) {}

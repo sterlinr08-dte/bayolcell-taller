@@ -7,12 +7,12 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 //
 // Reglas:
 // - Permiso «ventas_facturar» (Facturar prefacturas, cajera; dueño 30-nov-2026) o administrador, revisado aquí en el servidor con la sesión de quien llama.
-// - Los artículos, precios, cantidades, vendedor y tienda salen de Info Plus, nunca del navegador.
+// - Los artículos, precios, cantidades, vendedor y tienda salen de Info Plus. Cambiarlos exige «ventas_facturar_precio» (_shared/factura-cambios.ts).
 //   Del navegador solo llegan: número de prefactura, forma de pago e IMEI escaneados.
 // - Etapa 1: solo Navarrete (localidad 7), solo de contado, sin RNC (consumidor final; Info Plus pone el NCF).
 // - Los IMEI se validan con listaserie de Info Plus: deben estar HOY en el almacén de la tienda y ser del artículo de la línea
 //   (un equipo ya vendido no aparece). Un artículo lleva IMEI si Info Plus tiene series de él (compras o listaserie).
-// - Aviso fijo: todavía no se sabe distinguir una prefactura ya facturada; la cajera debe confirmarlo.
+// - 23-dic-2026: una prefactura ya facturada no se deja seguir (_shared/prefactura-estado.ts). Si no se puede comprobar, la cajera confirma.
 // - Formas de pago (por el orden de la pantalla de Info Plus; falta que Dagoberto lo confirme):
 //   1 efectivo, 2 cheque, 3 tarjeta de crédito, 11 nota de crédito, 6 transferencia, 7 intercambio de equipo.
 //
@@ -20,21 +20,22 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // siendo SOLO VISTA PREVIA: no tiene ningún POST a Factura.
 import { armarFactura, cors, json, SB_URL, SB_ANON } from "../_shared/factura-armar.ts";
 
-async function puedeCobrar(auth: string): Promise<boolean> {
-  if (!/^Bearer\s+\S+/i.test(auth)) return false;
+async function permisos(auth: string): Promise<{ cobrar: boolean; precio: boolean; admin: boolean }> {
+  if (!/^Bearer\s+\S+/i.test(auth)) return { cobrar: false, precio: false, admin: false };
   const caller = createClient(SB_URL, SB_ANON, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
   const { data: adm, error: e1 } = await caller.rpc("app_is_admin");
-  if (!e1 && adm === true) return true;
-  const { data: ok, error: e2 } = await caller.rpc("app_actor_tiene_permiso", { p_permiso: "ventas_facturar" });
-  return !e2 && ok === true;
+  if (!e1 && adm === true) return { cobrar: true, precio: true, admin: true };
+  const [c, p] = await Promise.all(["ventas_facturar", "ventas_facturar_precio"].map((x) => caller.rpc("app_actor_tiene_permiso", { p_permiso: x })));
+  return { cobrar: !c.error && c.data === true, precio: !p.error && p.data === true, admin: false };
 }
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false, error: "Método no permitido" }, 405);
-  if (!(await puedeCobrar(req.headers.get("Authorization") || ""))) return json({ ok: false, error: "No tiene permiso para facturar prefacturas (cajera)." }, 403);
+  const per = await permisos(req.headers.get("Authorization") || "");
+  if (!per.cobrar) return json({ ok: false, error: "No tiene permiso para facturar prefacturas (cajera)." }, 403);
   const body = await req.json().catch(() => ({}));
-  const r = await armarFactura(body);
+  const r = await armarFactura(body, undefined, { precio: per.precio, admin: per.admin });
   if (r.falla) return json(r.falla, r.status);
   return json(r.vista);
 });
