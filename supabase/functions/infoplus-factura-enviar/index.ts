@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
   const { data: perPrecio } = adm === true ? { data: true } : await caller.rpc("app_actor_tiene_permiso", { p_permiso: "ventas_facturar_precio" });
   const arm = await armarFactura(body, tk, { fresca: true, precio: perPrecio === true, admin: adm === true });
   if (arm.falla) return json(arm.falla, arm.status);
-  if (!arm.listo) return json({ ok: false, error: "La factura no está lista.", errores: arm.vista.errores, faltan_imeis: arm.vista.faltan_imeis, falta_pago: arm.vista.falta_pago, revision: arm.vista.revision }, 422);
+  if (!arm.listo) return json({ ok: false, error: "La factura no está lista.", errores: arm.vista.errores, faltan_imeis: arm.vista.faltan_imeis, falta_pago: arm.vista.falta_pago, falta: arm.vista.falta, revision: arm.vista.revision }, 422);
 
   // Quién cobra: de la sesión.
   const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
   }
   const { error: ePag } = await sb.from("caja_factura_pagos").insert(arm.pagosVista.map((x: any, i: number) => ({
     factura_id: fila.id, orden: i + 1, forma: x.forma, codformadepago: x.codformadepago, monto: x.monto,
-    cuenta_ult4: x.cuenta ? String(x.cuenta).slice(0, 4) : null, banco: x.banco || null, referencia: x.referencia || null, detalle: x.detalle || null,
+    cuenta_ult4: x.cuenta ? String(x.cuenta).slice(0, 4) : null, banco: x.banco || null, referencia: x.referencia || null, detalle: x.detalle || null, tipo: x.tipo || null, confirmado: x.confirmado === true,
   })));
   if (ePag) {
     await sb.from("caja_facturas").update({ estado: "rechazada", error: "No se pudieron guardar los pagos; no se envió.", actualizado_en: new Date().toISOString() }).eq("id", fila.id);

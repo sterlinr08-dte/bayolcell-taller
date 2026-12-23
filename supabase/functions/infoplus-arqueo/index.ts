@@ -80,6 +80,16 @@ Deno.serve(async (req: Request) => {
   const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const cuentas = await cuentasBanco();
 
+  // Transferencias y depósitos cobrados desde el taller (envío real) en esa tienda y ese día, por banco y uno por uno.
+  const { data: tf, error: eTf } = await sb.from("caja_factura_pagos").select("cuenta_ult4, monto, tipo, referencia, caja_facturas!inner(codlocalidad, fecha, estado, codfactura, codprefactura)").eq("forma", "transferencia").eq("caja_facturas.codlocalidad", Number(arq.codtienda)).eq("caja_facturas.fecha", arq.fecha).in("caja_facturas.estado", ["enviada", "dudosa"]);
+  const porBanco: Record<string, number> = {}, detalleBanco: Record<string, { transferencias: number; depositos: number; pagos: any[] }> = {};
+  for (const x of (tf || []) as any[]) {
+    const k = String(x.cuenta_ult4), m = Number(x.monto || 0), d = detalleBanco[k] || (detalleBanco[k] = { transferencias: 0, depositos: 0, pagos: [] });
+    porBanco[k] = n((porBanco[k] || 0) + m);
+    if (x.tipo === "deposito") d.depositos = n(d.depositos + m); else d.transferencias = n(d.transferencias + m);
+    d.pagos.push({ factura: x.caja_facturas?.codfactura || "#" + x.caja_facturas?.codprefactura, tipo: x.tipo === "deposito" ? "deposito" : "transferencia", referencia: x.referencia || "", monto: n(m) });
+  }
+
   if (String(body.accion) === "cerrar") {
     if (!per.cerrar) return json({ ok: false, error: "Cerrar el cuadre necesita el permiso «Cierre de caja» o ser administrador." }, 403);
     const { data: ya } = await sb.from("caja_cuadres").select("cerrado_por_nombre, cerrado_en").eq("codarqueo", cod).maybeSingle();
@@ -103,7 +113,7 @@ Deno.serve(async (req: Request) => {
       fondo_caja: arq.fondo, promocion: arq.promocion, total: arq.total,
       factura_contado: arq.contado_fac, factura_credito: arq.credito_fac, cobros: arq.cobros, total_dsv: arq.devoluciones, desembolsos: arq.desembolso,
       total_ing_general: ing, total_venta_general: arq.total_venta, sobrante: arq.cuadre_diferencia, efectivo_depositar: arq.deposito,
-      banco_reparto: reparto.map((x) => ({ ...x, etiqueta: cuentas.find((c) => c.id === x.cuenta)?.etiqueta || x.cuenta })),
+      banco_reparto: reparto.map((x) => ({ ...x, etiqueta: cuentas.find((c) => c.id === x.cuenta)?.etiqueta || x.cuenta, taller: detalleBanco[x.cuenta.slice(0, 4)] || null })),
       arqueo_info_plus: arq, nota: String(body.nota || "").trim().slice(0, 300) || null,
       cerrado_por_tipo: yo?.actor_type || "desconocido", cerrado_por_id: yo?.actor_ref_id || null, cerrado_por_nombre: nombre,
     });
@@ -117,11 +127,7 @@ Deno.serve(async (req: Request) => {
     const cambios = CAMPOS_FOTO.filter(([k, col]) => Math.abs(n((arq as any)[k]) - n((cu as any)[col])) > 0.009).map(([k, col]) => ({ campo: k, al_cerrar: n((cu as any)[col]), ahora: n((arq as any)[k]) }));
     cuadre = { cerrado_por: cu.cerrado_por_nombre, cerrado_en: cu.cerrado_en, reparto: cu.banco_reparto, nota: cu.nota, sobrante: n(cu.sobrante), efectivo_depositar: n(cu.efectivo_depositar), cambios };
   }
-  // Transferencias cobradas desde el taller (envío real) en esa tienda y ese día, por banco.
-  const { data: tf } = await sb.from("caja_factura_pagos").select("cuenta_ult4, banco, monto, caja_facturas!inner(codlocalidad, fecha, estado)").eq("forma", "transferencia").eq("caja_facturas.codlocalidad", Number(arq.codtienda)).eq("caja_facturas.fecha", arq.fecha).in("caja_facturas.estado", ["enviada", "dudosa"]);
-  const porBanco: Record<string, number> = {};
-  for (const x of (tf || []) as any[]) porBanco[String(x.cuenta_ult4)] = n((porBanco[String(x.cuenta_ult4)] || 0) + Number(x.monto || 0));
-  return json({ ok: true, arqueo: arq, cuadre, cuentas, taller_por_banco: porBanco, puede_cerrar: per.cerrar });
+  return json({ ok: true, arqueo: arq, cuadre, cuentas, taller_por_banco: porBanco, taller_banco_detalle: detalleBanco, taller_banco_error: !!eTf, puede_cerrar: per.cerrar });
 });
 
 async function leerArqueo(cod: string, H: Record<string, string>): Promise<any> {

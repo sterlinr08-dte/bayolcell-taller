@@ -17,6 +17,7 @@ globalThis.fetch = async (u, o = {}) => {
   if ((o.method || 'GET') !== 'GET') { W.posts++; return J({ Data: [{ codfactura: 'CO9', ncf: 'R02' }] }); }
   let m;
   if ((m = /PreFactura\?buscaruno=true&codprefactura=(\d+)/.exec(u))) { const l = PRE[m[1]]; return J({ Data: l ? [{ codprefactura: m[1], codempleado: '833', codlocalidad: '7', codcliente: m[1] === '1006' ? '55' : '1', nombre: 'ANA P', telefono: '809', fecha: '2026-12-22', hora: '14:12:23', codnivelprecio: 1, total: l.reduce((s, x) => s + x.precio * x.cantidad, 0), detallesPreFactura: l }] : [] }); }
+  if (u.includes('Arqueo?codarqueo')) return J({ Data: [{ codarqueo: 'AN120', fecha: '2026-12-23', codlocalidad: 7, codempleado: '833', transferencia: 1500, total: 1500, fcon: 1500, detallearqueo2: [] }] });
   if (u.includes('Empleado?')) return J({ Data: [{ codempleado: '833', nombre: 'JOSE PRUEBA' }] });
   if (u.includes('ListaArticulos')) return J({ data: /codarticulo=20\b/.test(u) && /codalmacen=7/.test(u) ? W.serie.map((s) => ({ serie: s, localidad: 'NAVARRETE' })) : [] });
   if (u.includes('cuentabanco')) return J({ data: [{ Cuenta: '1234567890', Banco: 'BANCO BHD', Moneda: 'DOP' }] });
@@ -25,7 +26,7 @@ globalThis.fetch = async (u, o = {}) => {
 };
 globalThis.__sb = () => ({
   rpc: async (f, a) => ({ data: f === 'app_actor_tiene_permiso' ? (a.p_permiso === 'ventas_facturar_precio' ? W.precio : W.permiso) : f === 'app_actor_identity' ? [{ actor_type: 'x' }] : false, error: null }),
-  from: (t) => { const q = { data: t === 'infoplus_articulos' ? [10, 20, 30, 40, 41].map((c) => ({ codigo: String(c), descripcion: 'A' + c, costo: 5, niveles_min: c === 10 ? { 1: 250, 2: 200 } : null, niveles: { 1: c * 10, 2: c * 8 } })) : t === 'recepcion_prefacturas' ? (W.imei ? [{ imei: W.imei }] : []) : [], count: 0, error: null }; const p = new Proxy(q, { get: (o, k) => k === 'then' ? (r) => r(q) : k in o ? o[k] : k === 'insert' ? (v) => { W.inserts++; W.filas[t] = v; if (t === 'caja_facturas') q.data = { id: 'f1' }; if (t === W.fallaEn) q.error = { code: 'x' }; return p; } : () => p }); return p; },
+  from: (t) => { const q = { data: t === 'infoplus_articulos' ? [10, 20, 30, 40, 41].map((c) => ({ codigo: String(c), descripcion: 'A' + c, costo: 5, niveles_min: c === 10 ? { 1: 250, 2: 200 } : null, niveles: { 1: c * 10, 2: c * 8 } })) : t === 'caja_factura_pagos' && W.pagosDia ? W.pagosDia : t === 'recepcion_prefacturas' ? (W.imei ? [{ imei: W.imei }] : []) : [], count: 0, error: null }; const p = new Proxy(q, { get: (o, k) => k === 'then' ? (r) => r(q) : k in o ? o[k] : k === 'maybeSingle' && t === 'caja_cuadres' ? () => { q.data = W.filas.caja_cuadres || null; return p; } : k === 'insert' ? (v) => { W.inserts++; W.filas[t] = v; if (t === 'caja_facturas') q.data = { id: 'f1' }; if (t === W.fallaEn) q.error = { code: 'x' }; return p; } : () => p }); return p; },
 });
 const D = '../../supabase/functions/';
 const { estadoPorCantidad, revisarPrefactura } = await import(D + '_shared/prefactura-estado.ts');
@@ -68,6 +69,12 @@ await import(D + 'infoplus-factura-enviar/index.ts'); W.posts = 0; W.inserts = 0
 [s, j] = await pedir({ codprefactura: '1002', pagos: pago(300) }); ok('envío apagado: 423, sin registro y sin tocar Info Plus', s === 423 && j.apagado && !W.posts && !W.inserts && !W.rutas.length, j);
 env.INFOPLUS_FACTURA_ENVIO = 'encendido'; [s, j] = await pedir({ codprefactura: '1001', pagos: pago(300), confirmar_revision: true }); ok('simulado encendido: una facturada no se envía', s === 422 && !W.posts && !W.inserts, j);
 
+// Banco: transferencia o depósito, cuenta, referencia y confirmación
+const bco = (x) => [{ forma: 'transferencia', tipo: 'deposito', monto: 300, cuenta: '7890', referencia: 'AB1234', confirmado: true, ...x }];
+r = await arma(1002, bco({})); ok('depósito completo: va con la forma 6 y dice «Depósito»', r.listo && r.factura.formasPago.find((x) => x.monto).codformadepago === 6 && /Depósito BHD/.test(r.factura.comentario) && r.pagosVista[0].tipo === 'deposito', r.vista);
+r = await arma(1002, bco({ confirmado: false })); ok('sin confirmar en el banco: no lista', !r.listo && r.vista.falta.join() === 'confirmar', r.vista);
+r = await arma(1002, bco({ cuenta: '', referencia: '', confirmado: false })); ok('dice lo que falta, sin errores rojos', !r.listo && r.vista.falta.join() === 'banco,referencia,confirmar' && !r.vista.errores.length, r.vista);
+r = await arma(1002, bco({ cuenta: '0000' })); ok('cuenta que no es de Info Plus: no pasa', !r.listo && r.vista.falta.includes('banco'));
 // Cambios de precio, nivel y artículos
 const P = { fresca: true, precio: true }, C = (x) => ({ cambios: x });
 r = await arma(1002, pago(300), C({ precios: [{ i: 0, codarticulo: 10, precio: 1 }] })); ok('sin permiso: petición alterada rechazada entera', r.falla && r.status === 403, r);
@@ -87,4 +94,11 @@ for (const [n, c] of [['0', { precios: [{ i: 0, codarticulo: 10, precio: 0 }] }]
 W.precio = false; W.posts = 0; [s, j] = await pedir({ codprefactura: '1002', pagos: pago(260), imeis: [], ...C({ precios: [{ i: 0, codarticulo: 10, precio: 260 }] }) }); ok('envío: sin permiso no cambia el precio', s === 403 && !W.posts, j);
 W.precio = true; W.fallaEn = 'caja_factura_cambios'; [s, j] = await pedir({ codprefactura: '1002', pagos: pago(260), imeis: [], ...C({ precios: [{ i: 0, codarticulo: 10, precio: 260 }] }) }); ok('envío: si no se anota el cambio, no se envía', s === 500 && !W.posts, j); W.fallaEn = '';
 [s, j] = await pedir({ codprefactura: '1002', pagos: pago(260), imeis: [], ...C({ precios: [{ i: 0, codarticulo: 10, precio: 260 }] }) }); const an = W.filas.caja_factura_cambios; ok('envío simulado: queda anotado antes, después y quién', s === 200 && W.posts === 1 && an[0].antes === 300 && an[0].despues === 260 && an[0].actor_tipo === 'x', [s, j, an]);
+[s, j] = await pedir({ codprefactura: '1002', pagos: bco({}), imeis: [] }); const pb = W.filas.caja_factura_pagos[0]; ok('envío simulado: guarda tipo, cuenta, referencia y confirmado', s === 200 && pb.tipo === 'deposito' && pb.cuenta_ult4 === '7890' && pb.referencia === 'AB1234' && pb.confirmado === true, pb);
+// Cuadre: cuánto entró a cada banco, por transferencia o depósito
+await import(D + 'infoplus-arqueo/index.ts'); const pg = (m, tipo, ref, f) => ({ cuenta_ult4: '7890', monto: m, tipo, referencia: ref, caja_facturas: { codfactura: f, codprefactura: '1' } });
+W.pagosDia = [pg(1000, 'transferencia', 'T1', 'CO1'), pg(300, 'deposito', 'D1', 'CO2'), pg(200, null, 'V', 'CO3')];
+[s, j] = await pedir({ accion: 'ver', codarqueo: 'AN120' }); const db = (j.taller_banco_detalle || {})['7890']; ok('cuadre: separa transferencia y depósito por banco', s === 200 && j.taller_por_banco['7890'] === 1500 && db.transferencias === 1200 && db.depositos === 300 && db.pagos.length === 3 && db.pagos[1].referencia === 'D1', j);
+W.fallaEn = ''; W.filas = {}; [s, j] = await pedir({ accion: 'cerrar', codarqueo: 'AN120', reparto: [{ cuenta: '7890', monto: 1400 }] }); ok('cuadre: si el reparto no suma igual, no cierra', s === 422 && !W.filas.caja_cuadres, j);
+[s, j] = await pedir({ accion: 'cerrar', codarqueo: 'AN120', reparto: [{ cuenta: '7890', monto: 1500 }] }); ok('cuadre cerrado: guarda el detalle del banco', W.filas.caja_cuadres && W.filas.caja_cuadres.banco_reparto[0].taller.depositos === 300, [s, j]);
 console.log(mal ? mal + ' FALLOS' : 'TODO BIEN'); process.exit(mal ? 1 : 0);

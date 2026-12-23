@@ -160,10 +160,12 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
 
   // Pagos: si no llegan, todo en la forma elegida (efectivo por defecto).
   const pagos = (pagosIn || [{ forma, monto: total }]).map((x: any) => ({
-    forma: String(x?.forma ?? ""), monto: r2(Number(x?.monto || 0)),
+    // Depósito y transferencia son la misma forma en Info Plus (6); el tipo es para el cuadre del taller.
+    forma: String(x?.forma ?? ""), tipo: x?.forma === "transferencia" ? (x?.tipo === "deposito" ? "deposito" : "transferencia") : null, confirmado: x?.confirmado === true, pide: x?.tipo != null, monto: r2(Number(x?.monto || 0)),
     cuenta: String(x?.cuenta ?? "").replace(/[^\d-]/g, "").slice(0, 8), referencia: String(x?.referencia ?? "").trim().slice(0, 40), detalle: String(x?.detalle ?? "").trim().slice(0, 80),
   }));
   const pagosVista: any[] = [];
+  const falta = new Set<string>();   // lo que la cajera todavía no llenó: no es un error, solo falta
   for (const [i, x] of pagos.entries()) {
     const n = i + 1;
     if (!FORMAS[x.forma]) { errores.push(`Pago ${n}: forma de pago no permitida.`); continue; }
@@ -172,19 +174,20 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
     if (x.forma === "transferencia") {
       cta = cuentas.find((c) => c.id === x.cuenta) || null;
       if (!cuentas.length) errores.push("No se pudo leer la lista de cuentas de banco de Info Plus. Intente de nuevo.");
-      else if (!cta) errores.push(`Pago ${n}: elija a qué banco entró la transferencia.`);
-      if (x.referencia.replace(/\W/g, "").length < 4) errores.push(`Pago ${n}: escriba el número de referencia de la transferencia.`);
+      else if (!cta) falta.add("banco");
+      if (x.referencia.replace(/\W/g, "").length < 4) falta.add("referencia");
+      if (x.pide && !x.confirmado) falta.add("confirmar");
     }
-    if (x.forma === "equipo" && x.detalle.length < 3) errores.push(`Pago ${n}: describa el equipo recibido (modelo o IMEI).`);
-    pagosVista.push({ forma: x.forma, nombre: NOMBRE_FORMA[x.forma], monto: x.monto, cuenta: cta ? cta.id : "", banco: cta ? cta.etiqueta : "", referencia: x.referencia, detalle: x.detalle, _cta: cta });
+    if (x.forma === "equipo" && x.detalle.length < 3) falta.add("equipo");
+    pagosVista.push({ forma: x.forma, tipo: x.tipo, confirmado: x.confirmado, nombre: x.tipo === "deposito" ? "Depósito" : NOMBRE_FORMA[x.forma], monto: x.monto, cuenta: cta ? cta.id : "", banco: cta ? cta.etiqueta : "", referencia: x.referencia, detalle: x.detalle, _cta: cta });
   }
   const pagado = r2(pagosVista.reduce((s2, x) => s2 + x.monto, 0));
   const diferencia = r2(total - pagado);
   if (!faltaPago && Math.abs(diferencia) > 0.009) errores.push(diferencia > 0 ? `Faltan ${diferencia.toFixed(2)} por cobrar.` : `Los pagos pasan del total por ${(-diferencia).toFixed(2)}.`);
   const transf = pagosVista.filter((x) => x.forma === "transferencia" && x._cta);
-  if (transf.length > 2) errores.push("Info Plus acepta hasta 2 transferencias por factura.");
+  if (transf.length > 2) errores.push("Info Plus acepta hasta 2 pagos por banco en una factura.");
   const sumaCod = (c: number) => r2(pagosVista.filter((x) => FORMAS[x.forma] === c).reduce((s2, x) => s2 + x.monto, 0));
-  const notas = pagosVista.map((x) => x.forma === "transferencia" ? `Transf. ${x.banco} ref ${x.referencia}` : x.forma === "equipo" ? `Equipo: ${x.detalle}` : "").filter(Boolean).join(" · ");
+  const notas = pagosVista.map((x) => x.forma === "transferencia" ? `${x.tipo === "deposito" ? "Depósito" : "Transf."} ${x.banco} ref ${x.referencia}` : x.forma === "equipo" ? `Equipo: ${x.detalle}` : "").filter(Boolean).join(" · ");
   const { fecha, hora } = hoyRD();
   const factura = {
     codcliente: String(p.codcliente ?? "1"), nombre: String(p.nombre ?? "CONTADO"),
@@ -212,9 +215,9 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   if (revision.estado === "facturada") errores.push("Esta prefactura ya está facturada en Info Plus.");
   if (revision.estado === "parcial") errores.push("Esta prefactura está facturada en parte. Revísela en Info Plus.");
   const confirmar = (revision.estado === "parecida" || revision.estado === "sin_comprobar") && body.confirmar_revision !== true;
-  const listo = errores.length === 0 && faltan.length === 0 && !faltaPago && !confirmar;
+  const listo = errores.length === 0 && faltan.length === 0 && !faltaPago && !confirmar && !falta.size;
   const vista = {
-    ok: true, modo: "vista_previa", enviado: false, listo, falta_pago: faltaPago,
+    ok: true, modo: "vista_previa", enviado: false, listo, falta_pago: faltaPago, falta: [...falta],
     revision: { ...revision, confirmar },
     errores, avisos, faltan_imeis: faltan,
     aviso_fijo: revision.estado === "sin_comprobar" ? "Antes de facturar, confirme que esta prefactura no se facturó ya en Info Plus. El sistema no lo pudo comprobar." : "",

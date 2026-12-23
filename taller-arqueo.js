@@ -95,6 +95,7 @@
       '.bcaq-res{margin-top:12px;border-radius:14px;padding:12px 14px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}.bcaq-res.ok{background:#dcfce7;color:#166534}.bcaq-res.am{background:#fef3c7;color:#92400e}.bcaq-res.mal{background:#fee2e2;color:#991b1b}',
       '.bcaq-res.dep{background:#0f172a;color:#fff;justify-content:space-between}.bcaq-res.dep b{font-size:20px;font-variant-numeric:tabular-nums}',
       '.bcaq-nota{font-size:12px;color:#64748b;margin-top:6px;display:flex;gap:6px;align-items:center}',
+      '.bcaq-pb{margin:0 0 8px;font-size:13px;color:#475569}.bcaq-pb summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:#1d4ed8}.bcaq-pb div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid rgba(15,23,42,.06)}.bcaq-pb b{font-variant-numeric:tabular-nums}',
       '.bcaq-banco{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px dashed rgba(15,23,42,.12);font-size:14px;color:#94a3b8}',
       '.bcaq-vacio{text-align:center;color:#64748b;font-size:14px;padding:40px 12px}.bcaq-vacio i{display:block;font-size:42px;color:#cbd5e1;margin-bottom:6px}',
       '.bcaq-spin{width:18px;height:18px;border-radius:50%;border:2px solid #cbd5e1;border-top-color:#1d4ed8;animation:bcaqR .8s linear infinite;display:inline-block;vertical-align:middle;margin-right:8px}@keyframes bcaqR{to{transform:rotate(360deg)}}',
@@ -222,9 +223,9 @@
       var cuentas = X.cuentas || [], tpb = X.taller_por_banco || {};
       var sumaTaller = Object.keys(tpb).reduce(function (s2, k) { return s2 + (Number(tpb[k]) || 0); }, 0);
       h += '<div class="bcaq-res dep" style="margin-top:0"><span>Efectivo a depositar</span><b>' + rd(a.deposito, 0) + '</b></div>';
-      h += '<h4 class="bcaq-sep">Transferencias por banco · ' + rd(a.transferencia) + '</h4>';
+      h += '<h4 class="bcaq-sep">Transferencias y depósitos por banco · ' + rd(a.transferencia) + '</h4>';
       if (cuadre) {
-        (cuadre.reparto || []).forEach(function (x) { h += fila('ti-building-bank', '#0891b2', esc(x.etiqueta || x.cuenta), x.monto, { siempre: true }); });
+        (cuadre.reparto || []).forEach(function (x) { h += fila('ti-building-bank', '#0891b2', esc(x.etiqueta || x.cuenta), x.monto, { siempre: true }) + detBanco(x.taller); });
         if (!(cuadre.reparto || []).length) h += '<div class="bcaq-nota">No hubo transferencias.</div>';
         h += '<div class="bcaq-res ok"><i class="ti ti-lock"></i>Cerrado por ' + esc(titulo(cuadre.cerrado_por || '')) + ' · ' + esc(fechaHora(cuadre.cerrado_en)) + '</div>';
         if (cuadre.nota) h += '<div class="bcaq-nota"><i class="ti ti-note"></i>' + esc(cuadre.nota) + '</div>';
@@ -235,7 +236,7 @@
           if (!cuentas.length) h += '<div class="bcaq-nota" role="alert">No se pudo leer la lista de bancos de Info Plus. Vuelva a abrir el arqueo.</div>';
           cuentas.forEach(function (c) {
             var v = EST.rep.m[c.id], t = Number(tpb[c.id.slice(0, 4)]) || 0;
-            h += '<label class="bcaq-rep"><span><b><i class="ti ti-building-bank"></i>' + esc(c.etiqueta) + '</b>' + (t ? '<small>Cobrado en el taller: ' + num(t) + '</small>' : '') + '</span><span class="in">RD$<input inputmode="decimal" autocomplete="off" data-cta="' + esc(c.id) + '" value="' + (v ? Number(v).toFixed(2) : '') + '" aria-label="Transferencias que entraron a ' + esc(c.etiqueta) + '"></span></label>';
+            h += '<label class="bcaq-rep"><span><b><i class="ti ti-building-bank"></i>' + esc(c.etiqueta) + '</b>' + (t ? '<small>Cobrado en el taller: ' + num(t) + '</small>' : '') + '</span><span class="in">RD$<input inputmode="decimal" autocomplete="off" data-cta="' + esc(c.id) + '" value="' + (v ? Number(v).toFixed(2) : '') + '" aria-label="Transferencias que entraron a ' + esc(c.etiqueta) + '"></span></label>' + detBanco((X.taller_banco_detalle || {})[c.id.slice(0, 4)]);
           });
           h += '<div id="bcaqRepFalta" class="bcaq-res" role="status"></div>';
         } else h += '<div class="bcaq-nota">No hubo transferencias: no hay nada que repartir.</div>';
@@ -262,6 +263,11 @@
     if (EST.tab === 'cierre' && !cuadre) enlazarCierre(a);
   }
 
+  // 23-dic-2026 (dueño): cuánto entró a cada banco, por transferencia o depósito, factura por factura.
+  function detBanco(t) {
+    if (!t || !(t.pagos || []).length) return '';
+    return '<details class="bcaq-pb"><summary>' + [t.transferencias ? 'Transferencia ' + rd(t.transferencias) : '', t.depositos ? 'Depósito ' + rd(t.depositos) : ''].filter(Boolean).join(' · ') + '</summary>' + t.pagos.map(function (p) { return '<div><span>' + esc(p.factura) + ' · ' + (p.tipo === 'deposito' ? 'Depósito' : 'Transf.') + (p.referencia ? ' · Ref. ' + esc(p.referencia) : '') + '</span><b>' + num(p.monto) + '</b></div>'; }).join('') + '</details>';
+  }
   var NOMBRE_CAMPO = { efectivo: 'Efectivo', efectivo_sistema: 'Efectivo del sistema', transferencia: 'Transferencias', tarjeta: 'Tarjeta', cheques: 'Cheques', fondo: 'Fondo', promocion: 'Promoción', total: 'Total', contado_fac: 'Factura Contado', credito_fac: 'Factura Crédito', cobros: 'Cobros', devoluciones: 'DSV', desembolso: 'Desembolsos' };
   function fechaHora(iso) { try { return new Date(iso).toLocaleString('es-DO', { timeZone: 'America/Santo_Domingo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return String(iso || ''); } }
   function enlazarCierre(a) {
