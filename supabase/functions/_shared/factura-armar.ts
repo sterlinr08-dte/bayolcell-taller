@@ -67,7 +67,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   const cajero = opc.cajero?.cod || "";
   if (!cajero) errores.push("Su usuario no tiene código de Info Plus.");
   // Cada cajera cobra en la caja de su tienda (dueño, 23-dic-2026). Los administradores, en la de la prefactura.
-  if (opc.cajero?.loc && opc.cajero.loc !== loc && !opc.admin) errores.push("Esta prefactura es de otra caja.");
+  if (cajero && !opc.admin && opc.cajero!.loc !== loc) errores.push(opc.cajero!.loc ? "Esta prefactura es de otra caja." : "Su usuario no tiene sucursal.");
   if (!Number(p.codempleado)) errores.push("La prefactura no tiene vendedor.");   // sin vendedor nadie comisiona (dueño, 23-dic-2026)
   if (p.credito) errores.push("Es una venta a crédito. En esta etapa solo se factura de contado.");
 

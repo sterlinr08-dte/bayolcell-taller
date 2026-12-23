@@ -10,8 +10,10 @@ export async function quienCobra(caller: any, sb: any): Promise<Cajero> {
   const { data: idn } = await caller.rpc("app_actor_identity");
   const yo = Array.isArray(idn) ? idn[0] : idn, tipo = yo?.actor_type || null, id = yo?.actor_ref_id || null;
   if (tipo === "tecnico" && id) {
-    const { data: t } = await sb.from("tecnicos").select("nombre, infoplus_codempleado, sucursales(codigo)").eq("id", id).maybeSingle();
-    return { tipo, id, cod: String(t?.infoplus_codempleado ?? "").trim(), nombre: String(t?.nombre || "").trim(), loc: LOC[String((t as any)?.sucursales?.codigo || "")] || "" };
+    const { data: t } = await sb.from("tecnicos").select("nombre, infoplus_codempleado, sucursal_id").eq("id", id).maybeSingle();
+    // La tienda va aparte: si falla, se dice que falta la sucursal y no se pierde el código.
+    const { data: suc } = t?.sucursal_id ? await sb.from("sucursales").select("codigo").eq("id", t.sucursal_id).maybeSingle() : { data: null };
+    return { tipo, id, cod: String(t?.infoplus_codempleado ?? "").trim(), nombre: String(t?.nombre || "").trim(), loc: LOC[String(suc?.codigo || "")] || "" };
   }
   return { tipo, id, cod: tipo === "usuario" && id === DUENO_ID ? DUENO_COD : "", nombre: tipo === "usuario" && id === DUENO_ID ? "Esterlin" : "Administrador" };
 }

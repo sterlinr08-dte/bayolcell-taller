@@ -99,15 +99,15 @@
     // Revisa antes de guardar. Devuelve el texto del problema, o ''. Un empleado que se desactiva no se frena.
     revisar: async function (d, id) {
       if (d.tipo_empleado === 'tecnico' || !d.activo) return '';
-      var c = d.infoplus_codempleado; if (!c) return 'Elija el código de Info Plus';
-      if (d.tipo_empleado === 'servicio' && $('mod_tec_caja').checked && !$('mod_tec_sucursal').value) return 'Elija la sucursal de la caja';
+      var c = d.infoplus_codempleado; if (!c) return 'Elija el código';
+      if (d.tipo_empleado === 'servicio' && $('mod_tec_caja').checked && !$('mod_tec_sucursal').value) return 'Elija la sucursal';
       var otro = de(c, id);
       if (!otro) {   // la lista en memoria puede estar atrasada: se pregunta a la base
         var r = await supabaseClient.from('tecnicos').select('id, nombre, activo').eq('infoplus_codempleado', c);
         if (r.error) throw r.error;
         var o = (r.data || []).find(function (x) { return x.id !== id && x.activo !== false; }); otro = o ? titulo(o.nombre) : '';
       }
-      return otro ? 'El código ' + c + ' ya lo tiene ' + otro : '';
+      return otro ? c + ' ya lo tiene ' + otro : '';
     },
     // Permisos propios de la persona con «Cobra en caja» puesto o quitado; null = no hay nada que cambiar.
     permisos: async function (d, id) {
