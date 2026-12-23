@@ -34,7 +34,8 @@ Deno.serve(async (req: Request) => {
 
   const body = await req.json().catch(() => ({}));
   const tk = await loginInfoPlus();
-  const arm = await armarFactura(body, tk, { fresca: true });
+  const { data: perPrecio } = adm === true ? { data: true } : await caller.rpc("app_actor_tiene_permiso", { p_permiso: "ventas_facturar_precio" });
+  const arm = await armarFactura(body, tk, { fresca: true, precio: perPrecio === true, admin: adm === true });
   if (arm.falla) return json(arm.falla, arm.status);
   if (!arm.listo) return json({ ok: false, error: "La factura no está lista.", errores: arm.vista.errores, faltan_imeis: arm.vista.faltan_imeis, falta_pago: arm.vista.falta_pago, revision: arm.vista.revision }, 422);
 
@@ -74,6 +75,15 @@ Deno.serve(async (req: Request) => {
   if (ePag) {
     await sb.from("caja_facturas").update({ estado: "rechazada", error: "No se pudieron guardar los pagos; no se envió.", actualizado_en: new Date().toISOString() }).eq("id", fila.id);
     return json({ ok: false, error: "No se pudieron guardar los pagos. No se envió nada." }, 500);
+  }
+
+  // Quién cambió qué (precio, nivel o artículos). Si no se puede anotar, no se envía.
+  if (arm.cambios.length) {
+    const { error: eCam } = await sb.from("caja_factura_cambios").insert(arm.cambios.map((x: any) => ({ factura_id: fila.id, ...x, actor_tipo: yo?.actor_type || null, actor_id: yo?.actor_ref_id || null, actor_nombre: nombre })));
+    if (eCam) {
+      await sb.from("caja_facturas").update({ estado: "rechazada", error: "No se pudieron anotar los cambios; no se envió.", actualizado_en: new Date().toISOString() }).eq("id", fila.id);
+      return json({ ok: false, error: "No se pudieron anotar los cambios. No se envió nada." }, 500);
+    }
   }
 
   // Envío.

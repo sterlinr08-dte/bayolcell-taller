@@ -5,7 +5,7 @@ register('data:text/javascript,' + encodeURIComponent(`export async function res
 let mal = 0; const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n, c ? '' : JSON.stringify(x)); if (!c) mal++; };
 const env = { INFOPLUS_BASE: 'x', INFOPLUS_CLAVE: 'k', INFOPLUS_MOVIL_USUARIO: 'a@b', INFOPLUS_MOVIL_CLAVE: 'c', SUPABASE_URL: 'http://sb', SUPABASE_ANON_KEY: 'a', SUPABASE_SERVICE_ROLE_KEY: 's' };
 let servir = null; globalThis.Deno = { env: { get: (k) => env[k] }, serve: (f) => { servir = f; } };
-const W = { permiso: true, consulta: 'bien', imei: '', serie: [], posts: 0, inserts: 0, rutas: [] };
+const W = { permiso: true, precio: false, filas: {}, consulta: 'bien', imei: '', serie: [], posts: 0, inserts: 0, rutas: [] };
 const L = (a, p, c = 1) => ({ codarticulo: a, precio: p, cantidad: c, codunidad: 1, descripcion: 'ART ' + a });
 const PRE = { 1001: [L(10, 300)], 1002: [L(10, 300)], 1003: [L(20, 15000)], 1004: [L(30, 500)], 1005: [L(20, 9000)], 1006: [L(40, 700), L(41, 0)] };
 const filaP = (c, o, f, loc = 7) => ({ CodigoPedido: String(c), CodigoLocalidad: loc, CantidadOrden: o, CantidadFacturada: f, Costo: 5 });
@@ -24,8 +24,8 @@ globalThis.fetch = async (u, o = {}) => {
   throw new Error('ruta no simulada ' + u);
 };
 globalThis.__sb = () => ({
-  rpc: async (f) => ({ data: f === 'app_actor_tiene_permiso' ? W.permiso : f === 'app_actor_identity' ? [{ actor_type: 'x' }] : false, error: null }),
-  from: (t) => { const q = { data: t === 'infoplus_articulos' ? [10, 20, 30, 40, 41].map((c) => ({ codigo: String(c), descripcion: 'A' + c, costo: 5 })) : t === 'recepcion_prefacturas' ? (W.imei ? [{ imei: W.imei }] : []) : [], count: 0, error: null }; const p = new Proxy(q, { get: (o, k) => k === 'then' ? (r) => r(q) : k in o ? o[k] : k === 'insert' ? () => { W.inserts++; return p; } : () => p }); return p; },
+  rpc: async (f, a) => ({ data: f === 'app_actor_tiene_permiso' ? (a.p_permiso === 'ventas_facturar_precio' ? W.precio : W.permiso) : f === 'app_actor_identity' ? [{ actor_type: 'x' }] : false, error: null }),
+  from: (t) => { const q = { data: t === 'infoplus_articulos' ? [10, 20, 30, 40, 41].map((c) => ({ codigo: String(c), descripcion: 'A' + c, costo: 5, niveles_min: c === 10 ? { 1: 250, 2: 200 } : null })) : t === 'recepcion_prefacturas' ? (W.imei ? [{ imei: W.imei }] : []) : [], count: 0, error: null }; const p = new Proxy(q, { get: (o, k) => k === 'then' ? (r) => r(q) : k in o ? o[k] : k === 'insert' ? (v) => { W.inserts++; W.filas[t] = v; if (t === 'caja_facturas') q.data = { id: 'f1' }; if (t === W.fallaEn) q.error = { code: 'x' }; return p; } : () => p }); return p; },
 });
 const D = '../../supabase/functions/';
 const { estadoPorCantidad, revisarPrefactura } = await import(D + '_shared/prefactura-estado.ts');
@@ -67,4 +67,20 @@ W.consulta = 'texto'; [s, j] = await pedir(); ok('lista: si Info Plus falla dice
 await import(D + 'infoplus-factura-enviar/index.ts'); W.posts = 0; W.inserts = 0; W.rutas = [];
 [s, j] = await pedir({ codprefactura: '1002', pagos: pago(300) }); ok('envío apagado: 423, sin registro y sin tocar Info Plus', s === 423 && j.apagado && !W.posts && !W.inserts && !W.rutas.length, j);
 env.INFOPLUS_FACTURA_ENVIO = 'encendido'; [s, j] = await pedir({ codprefactura: '1001', pagos: pago(300), confirmar_revision: true }); ok('simulado encendido: una facturada no se envía', s === 422 && !W.posts && !W.inserts, j);
+
+// Cambios de precio, nivel y artículos
+const P = { fresca: true, precio: true }, C = (x) => ({ cambios: x });
+r = await arma(1002, pago(300), C({ precios: [{ i: 0, codarticulo: 10, precio: 1 }] })); ok('sin permiso: petición alterada rechazada entera', r.falla && r.status === 403, r);
+r = await arma(1002, pago(300), { ...C({ extra: [{ codarticulo: 41, precio: 0 }] }), precio: true, admin: true }); ok('sin permiso: decir «admin» en la petición no sirve', r.falla && r.status === 403);
+r = await arma(1002, pago(260), C({ precios: [{ i: 0, codarticulo: 10, precio: 260 }] }), P); ok('con permiso: precio y total nuevos', r.listo && r.total === 260 && r.factura.detallesFactura[0].precio === 260 && r.cambios[0].antes === 300 && r.cambios[0].despues === 260, r.vista);
+r = await arma(1002, pago(300), C({ precios: [{ i: 0, codarticulo: 10, precio: 260 }] }), P); ok('el pago viejo ya no cuadra: no lista', !r.listo);
+r = await arma(1002, pago(100), C({ precios: [{ i: 0, codarticulo: 10, precio: 100 }] }), P); ok('bajo el mínimo: con permiso no pasa', !r.listo && /no puede bajar/.test(r.vista.errores[0]), r.vista);
+r = await arma(1002, pago(100), C({ precios: [{ i: 0, codarticulo: 10, precio: 100 }] }), { fresca: true, admin: true }); ok('bajo el mínimo: administrador sí, con aviso', r.listo && r.vista.avisos.length === 1, r.vista);
+r = await arma(1002, pago(210), C({ nivel: 2, precios: [{ i: 0, codarticulo: 10, precio: 210 }] }), P); ok('nivel nuevo usa el mínimo de ese nivel', r.listo && r.factura.codnivelprecio === 2 && r.cambios.length === 2, r.vista);
+r = await arma(1002, pago(300), C({ extra: [{ codarticulo: 41, precio: 0, cantidad: 1 }] }), P); ok('regalo en 0: entra y no cambia el total', r.listo && r.total === 300 && r.factura.detallesFactura.length === 2 && r.vista.lineas[1].extra, r.vista);
+W.serie = ['350000000000001']; r = await arma(1002, pago(9300), C({ extra: [{ codarticulo: 20, precio: 9000 }] }), P); ok('equipo agregado: pide su IMEI', !r.listo && r.vista.faltan_imeis.length === 1, r.vista); W.serie = [];
+for (const [n, c] of [['0', { precios: [{ i: 0, codarticulo: 10, precio: 0 }] }], ['negativo', { precios: [{ i: 0, codarticulo: 10, precio: -5 }] }], ['otra línea', { precios: [{ i: 0, codarticulo: 99, precio: 300 }] }], ['artículo inventado', { extra: [{ codarticulo: 777, precio: 5 }] }], ['cantidad 1.5', { extra: [{ codarticulo: 41, precio: 5, cantidad: 1.5 }] }], ['nivel 9', { nivel: 9 }]]) { r = await arma(1002, pago(300), C(c), P); ok('valor malo no pasa: ' + n, !r.listo && r.vista.errores.length > 0, r.vista); }
+W.precio = false; W.posts = 0; [s, j] = await pedir({ codprefactura: '1002', pagos: pago(260), imeis: [], ...C({ precios: [{ i: 0, codarticulo: 10, precio: 260 }] }) }); ok('envío: sin permiso no cambia el precio', s === 403 && !W.posts, j);
+W.precio = true; W.fallaEn = 'caja_factura_cambios'; [s, j] = await pedir({ codprefactura: '1002', pagos: pago(260), imeis: [], ...C({ precios: [{ i: 0, codarticulo: 10, precio: 260 }] }) }); ok('envío: si no se anota el cambio, no se envía', s === 500 && !W.posts, j); W.fallaEn = '';
+[s, j] = await pedir({ codprefactura: '1002', pagos: pago(260), imeis: [], ...C({ precios: [{ i: 0, codarticulo: 10, precio: 260 }] }) }); const an = W.filas.caja_factura_cambios; ok('envío simulado: queda anotado antes, después y quién', s === 200 && W.posts === 1 && an[0].antes === 300 && an[0].despues === 260 && an[0].actor_tipo === 'x', [s, j, an]);
 console.log(mal ? mal + ' FALLOS' : 'TODO BIEN'); process.exit(mal ? 1 : 0);

@@ -6,7 +6,8 @@
    Pasos: 1) pendiente de la lista o número  2) se lee de Info Plus  3) IMEI de cada equipo  4) forma de pago  5) facturar.
    23-dic-2026 (dueño): lista de pendientes, no deja seguir si ya está facturada, el pago empieza vacío, recibido y devuelta.
    Sin «Tarjeta»: el dueño no recibe pagos con tarjeta desde septiembre (el servidor la sigue aceptando).
-   La cajera no cambia precios: salen de la prefactura.
+   La cajera no cambia precios: salen de la prefactura. Con «ventas_facturar_precio» o administrador sale «Cambiar» (precio,
+   nivel, agregar artículo o regalo); el servidor lo vuelve a revisar y anota quién cambió qué.
    Solo con el permiso «Facturar prefacturas (cajera)» (ventas_facturar) o administrador; el servidor lo vuelve a revisar.
    Apagar: localStorage.bc_caja_off = '1'. */
 (function () {
@@ -17,7 +18,7 @@
   var ESTADO = nuevo('');
   var FORMAS = [['efectivo', 'Efectivo', 'ti-cash'], ['transferencia', 'Transf.', 'ti-building-bank'], ['equipo', 'Equipo', 'ti-device-mobile-down']];
 
-  function nuevo(pref) { return { pref: pref, imeis: null, pagos: [], recibido: null, revisada: false, ultimo: null, ocupado: false, pendiente: false }; }
+  function nuevo(pref) { return { pref: pref, imeis: null, pagos: [], recibido: null, revisada: false, cambios: { nivel: null, precios: {}, extra: [] }, editando: false, ultimo: null, ocupado: false, pendiente: false }; }
   function cliente() { return window.supabaseClient || (typeof supabaseClient !== 'undefined' ? supabaseClient : null); }
   // Respuesta de una función del servidor: también lee el cuerpo cuando contesta con error.
   function leerResp(r) { return (r && r.data) ? Promise.resolve(r.data) : (r && r.error && r.error.context && typeof r.error.context.json === 'function' ? r.error.context.json().catch(function () { return null; }) : Promise.resolve(null)); }
@@ -145,6 +146,9 @@
       '.bccf-dev{display:flex;align-items:center;justify-content:space-between;margin:10px 4px 2px;font-size:14px;color:#475569}.bccf-dev b{font-size:20px;color:#0f172a;font-variant-numeric:tabular-nums}.bccf-dev.mal b{color:#b45309}',
       '.bccf-bill{display:flex;gap:6px;margin-top:8px}.bccf-bill button{flex:1;min-height:44px;border-radius:12px;border:1px solid rgba(15,23,42,.12);background:#fff;font-size:14px;font-weight:600;color:#334155;cursor:pointer}',
       '.bccf-fin{text-align:center;padding:26px 18px 30px}.bccf-fin>i{font-size:48px;color:#15803d}.bccf-fin b.n{display:block;font-size:22px;margin:6px 0 14px}.bccf-fin dl{display:grid;grid-template-columns:1fr auto;gap:10px 16px;text-align:left;margin:0 0 18px;font-size:15px}.bccf-fin dt{color:#64748b}.bccf-fin dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}',
+      '.bccf-ed{padding:12px;margin-top:10px}.bccf-ed .bccf-campo{margin:0}.bccf-edl{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(15,23,42,.06);font-size:14px}.bccf-edl:first-of-type{border-top:0}.bccf-edl .n{display:flex;align-items:center;gap:4px;min-width:0}.bccf-edl .n span{overflow:hidden;text-overflow:ellipsis}.bccf-edl .bccf-campo{padding:0 12px;min-height:50px}.bccf-edl .bccf-campo input{font-size:16px;width:100%}',
+      '.bccf-res1{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(15,23,42,.06);font-size:14px}.bccf-res1 .d{flex:1;min-width:0}.bccf-res1 .d small{display:block;color:#64748b;font-size:13px}.bccf-res1 button{min-height:44px;min-width:44px;padding:0 10px;border-radius:12px;border:1px solid rgba(15,23,42,.12);background:#fff;font-size:13px;font-weight:600;color:#1d4ed8;cursor:pointer}',
+      '.bccf-ed .bccf-seg{margin:0 0 6px}.bccf-ed .bccf-busca{margin-top:10px}.bccf-it s{color:#94a3b8;font-weight:500;font-size:13px;display:block}',
       '.bccf-info{border:0;background:transparent;color:#64748b;min-width:44px;min-height:44px;margin:-12px -10px;cursor:pointer;font-size:16px}'
     ].join('\n');
     document.head.appendChild(st);
@@ -242,8 +246,13 @@
     preparar();
   }
 
+  function cambiosEnvio(est) {
+    var c = est.cambios, pr = Object.keys(c.precios).map(function (i) { return { i: Number(i), codarticulo: c.precios[i].cod, precio: c.precios[i].v }; });
+    if (c.nivel == null && !pr.length && !c.extra.length) return undefined;
+    return { nivel: c.nivel, precios: pr, extra: c.extra.map(function (x) { return { codarticulo: x.cod, precio: x.precio, cantidad: 1 }; }) };
+  }
   function cuerpoEnvio(est) {
-    return { codprefactura: est.pref, imeis: est.imeis ? est.imeis.slice() : null, pagos: est.pagos.map(function (x) { return { forma: x.forma, monto: x.monto, cuenta: x.cuenta, referencia: x.referencia, detalle: x.detalle }; }), confirmar_revision: !!est.revisada };
+    return { codprefactura: est.pref, imeis: est.imeis ? est.imeis.slice() : null, pagos: est.pagos.map(function (x) { return { forma: x.forma, monto: x.monto, cuenta: x.cuenta, referencia: x.referencia, detalle: x.detalle }; }), confirmar_revision: !!est.revisada, cambios: cambiosEnvio(est) };
   }
 
   function preparar() {
@@ -266,7 +275,11 @@
         }
         if (!d || !d.ok) { pintarError((d && d.error) || 'No se pudo preparar la factura.'); return; }
         // Los pagos los pone la cajera. El IMEI guardado en la prefactura se toma del servidor solo la primera vez.
-        ESTADO.ultimo = d; if (!ESTADO.imeis) ESTADO.imeis = (d.imeis || []).slice(); pintar(d);
+        ESTADO.ultimo = d; if (!ESTADO.imeis) ESTADO.imeis = (d.imeis || []).slice();
+        // Si cambió el total y hay un solo pago, el pago sigue al total (y lo recibido se vuelve a contar).
+        var tt = Number(d.resumen.total || 0), uno = ESTADO.pagos.length === 1 ? ESTADO.pagos[0] : null;
+        if (uno && Math.abs(uno.monto - tt) > 0.009) { uno.monto = tt; ESTADO.recibido = null; preparar(); return; }
+        pintar(d);
       }, function () { if (!vigente()) return; pintarError('No se pudo conectar. Intente de nuevo.'); });
   }
 
@@ -325,7 +338,7 @@
     var c = document.getElementById('bccfCuerpo'); if (!c) return;
     var rev = d.revision || {}, cerrada = rev.estado === 'facturada' || rev.estado === 'parcial';
     var s = d.resumen || {}, lineas = d.lineas || [], faltan = d.faltan_imeis || [];
-    var tipo = s.nivel === 2 ? '<span class="bccf-pill bccf-mo">Por mayor</span>' : '<span class="bccf-pill bccf-az">Cliente final</span>';
+    var tipo = s.nivel === 3 ? '<span class="bccf-pill bccf-mo">Extremo</span>' : s.nivel === 2 ? '<span class="bccf-pill bccf-mo">Por mayor</span>' : '<span class="bccf-pill bccf-az">Cliente final</span>';
     var vend = s.vendedor_nombre ? nombreCorto(s.vendedor_nombre) : ('Empleado ' + s.vendedor);
     var h = VOLVER + '<div class="bccf-card bccf-vend"><div class="bccf-av" aria-hidden="true">' + esc(iniciales(s.vendedor_nombre || s.vendedor)) + '</div>' +
       '<div class="t"><b>' + esc(vend) + '</b><span>Vendedor · ' + esc(s.tienda) + ' · #' + esc(s.codprefactura) + '</span></div>' + tipo + '</div>';
@@ -347,9 +360,10 @@
       h += '<div class="bccf-it"><div class="ic"><i class="ti ' + icono(l) + '"></i></div>' +
         '<div class="d">' + (Number(l.cantidad) > 1 ? '<b class="qm">' + esc(l.cantidad) + ' × </b>' : '') + esc(titulo(l.descripcion || l.codarticulo)) + (extra ? '<small>' + extra + '</small>' : '') + '</div>' +
         '<div class="q">' + esc(l.cantidad) + '</div><div class="pu">' + rd(l.precio) + '</div>' +
-        '<div class="m">' + rd(Number(l.precio) * Number(l.cantidad)) + '</div></div>';
+        '<div class="m">' + (l.precio_antes != null ? '<s>' + rd(Number(l.precio_antes) * Number(l.cantidad)) + '</s>' : '') + rd(Number(l.precio) * Number(l.cantidad)) + '</div></div>';
     });
     h += '</div><div class="bccf-res"><span>' + unidades + (unidades === 1 ? ' artículo' : ' artículos') + '</span>' + (equipos ? '<span>· ' + equipos + (equipos === 1 ? ' equipo con IMEI' : ' equipos con IMEI') + '</span>' : '') + '<span>· Prefactura del ' + esc(String(s.fecha_prefactura || '').slice(0, 10)) + '</span></div>';
+    if (d.puede_cambiar && !cerrada) h += ESTADO.editando ? editorHtml(d) : '<button type="button" class="bccf-otro" id="bccfCambiar"><i class="ti ti-pencil"></i>Cambiar</button>';
     var izq = h; h = '<div class="solo-pc" style="font-size:15px;font-weight:700;margin-bottom:2px">Cobro</div>';
 
     if (cerrada) {
@@ -394,7 +408,59 @@
       setTimeout(function () { ii.focus(); }, 30);
     } else if (d.listo) { var fb = document.getElementById('bccfFacturar'); if (fb && window.matchMedia('(min-width:1024px)').matches) setTimeout(function () { fb.focus(); }, 30); }
     Array.prototype.forEach.call(c.querySelectorAll('.bccf-chip button'), function (b) { b.onclick = function () { ESTADO.imeis.splice(Number(b.getAttribute('data-i')), 1); preparar(); }; });
-    enlazarPagos(c);
+    enlazarPagos(c); enlazarEditor(d);
+  }
+
+  // ---- Cambiar precio, nivel y artículos (solo con permiso) ----
+  function editorHtml(d) {
+    var base = d.lineas.length - ESTADO.cambios.extra.length, h = '<div class="bccf-card bccf-ed" id="bccfEd"><div class="bccf-lh"><span>Cambiar</span><button type="button" id="bccfEdFin">Listo</button></div><div class="bccf-seg" role="group" aria-label="Nivel de precio">';
+    [[1, 'Final'], [2, 'Por mayor'], [3, 'Extremo']].forEach(function (n) { h += '<button type="button" data-n="' + n[0] + '" aria-pressed="' + (d.resumen.nivel === n[0]) + '">' + n[1] + '</button>'; });
+    h += '</div>';
+    d.lineas.forEach(function (l, i) {
+      h += '<div class="bccf-edl"><div class="n">' + (i >= base ? '<button type="button" class="bccf-x" data-quita="' + (i - base) + '" aria-label="Quitar ' + esc(titulo(l.descripcion)) + '"><i class="ti ti-trash"></i></button>' : '') + '<span>' + esc(titulo(l.descripcion || l.codarticulo)) + '</span></div><label class="bccf-campo bccf-monto"><span>RD$</span><input inputmode="decimal" autocomplete="off" aria-label="Precio de ' + esc(titulo(l.descripcion)) + '" data-p="' + i + '" value="' + Number(l.precio).toFixed(2) + '"' + (i < base && Number(l.precio) === 0 ? ' disabled' : '') + '></label></div>';
+    });
+    return h + '<label class="bccf-campo bccf-busca"><i class="ti ti-search"></i><input id="bccfArt" autocomplete="off" placeholder="Agregar artículo" aria-label="Agregar artículo"></label><div id="bccfArtRes"></div></div>';
+  }
+  var _tArt = null, _nArt = 0;
+  function enlazarEditor(d) {
+    var a = document.getElementById('bccfCambiar'); if (a) a.onclick = function () { ESTADO.editando = true; pintar(ESTADO.ultimo); };
+    var ed = document.getElementById('bccfEd'); if (!ed) return;
+    var base = d.lineas.length - ESTADO.cambios.extra.length, c = ESTADO.cambios;
+    document.getElementById('bccfEdFin').onclick = function () { ESTADO.editando = false; pintar(ESTADO.ultimo); };
+    Array.prototype.forEach.call(ed.querySelectorAll('[data-n]'), function (b) { b.onclick = function () { c.nivel = Number(b.getAttribute('data-n')); validarPagos(); }; });
+    Array.prototype.forEach.call(ed.querySelectorAll('[data-quita]'), function (b) { b.onclick = function () { c.extra.splice(Number(b.getAttribute('data-quita')), 1); ESTADO.ultimo.lineas = ESTADO.ultimo.lineas.filter(function (_l, i) { return i !== base + Number(b.getAttribute('data-quita')); }); sucio(); preparar(); }; });
+    Array.prototype.forEach.call(ed.querySelectorAll('input[data-p]'), function (inp) {
+      inp.addEventListener('input', sucio);
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+      inp.addEventListener('change', function () {
+        var i = Number(inp.getAttribute('data-p')), l = d.lineas[i], v = Number(String(inp.value).replace(/[^\d.]/g, ''));
+        if (inp.value.trim() === '' || !isFinite(v)) { inp.value = Number(l.precio).toFixed(2); preparar(); return; }
+        if (i >= base) c.extra[i - base].precio = v; else c.precios[i] = { cod: l.codarticulo, v: v };
+        validarPagos();
+      });
+    });
+    var q = document.getElementById('bccfArt'), res = document.getElementById('bccfArtRes');
+    q.addEventListener('input', function () { clearTimeout(_tArt); _tArt = setTimeout(function () { buscarArt(q, res, d.resumen.nivel); }, 300); });
+  }
+  function buscarArt(q, res, nivel) {
+    var pal = String(q.value || '').replace(/[^\wáéíóúñÁÉÍÓÚÑ ]/g, ' ').trim().split(/\s+/).filter(Boolean), cli = cliente(), n = ++_nArt;
+    if (pal.join('').length < 3 || !cli) { res.innerHTML = ''; return; }
+    cli.from('infoplus_articulos').select('codigo,descripcion,niveles,existencias').ilike('descripcion', '%' + pal.join('%') + '%').limit(8).then(function (r) {
+      if (n !== _nArt || !document.body.contains(res)) return;
+      if (!r || r.error) { res.innerHTML = '<div class="bccf-msg er"><span>No se pudo buscar</span></div>'; return; }
+      var l = r.data || [];
+      res.innerHTML = l.length ? l.map(function (x, i) { return '<div class="bccf-res1"><div class="d">' + esc(titulo(x.descripcion)) + '<small>' + rd((x.niveles || {})[nivel] || 0) + ' · Hay ' + (Number((x.existencias || {})['7']) || 0) + '</small></div><button type="button" data-g="' + i + '">Regalo</button><button type="button" data-a="' + i + '">Agregar</button></div>'; }).join('') : '<div class="bccf-nota">Sin resultados</div>';
+      Array.prototype.forEach.call(res.querySelectorAll('button'), function (b) {
+        b.onclick = function () {
+          var g = b.hasAttribute('data-g'), x = l[Number(b.getAttribute(g ? 'data-g' : 'data-a'))];
+          if (ESTADO.cambios.extra.length >= 10) return;
+          var precio = g ? 0 : Number((x.niveles || {})[nivel] || 0);
+          ESTADO.cambios.extra.push({ cod: String(x.codigo), precio: precio });
+          ESTADO.ultimo.lineas.push({ codarticulo: String(x.codigo), descripcion: x.descripcion, cantidad: 1, precio: precio, extra: true });
+          res.innerHTML = ''; q.value = ''; sucio(); preparar();
+        };
+      });
+    }, function () { if (n === _nArt) res.innerHTML = '<div class="bccf-msg er"><span>No se pudo buscar</span></div>'; });
   }
 
   // ---- Pagos ----
