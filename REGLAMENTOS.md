@@ -90,3 +90,13 @@ La bitácora dice cuándo y por qué se escribió cada una.
 4. Una factura guardada se puede modificar y conserva número y NCF. **Si ya está arqueada, Info Plus avisa «ya está arqueada».** Modificarla cambia también el arqueo: si varía el monto, queda un sobrante o un faltante; si el monto sigue igual, el arqueo sigue igual. («Anular» sí se vio apagado en las arqueadas.) El cuadre cerrado del taller es una foto: no cambia, y avisa si Info Plus cambió después.
 5. Una devolución genera una nota de crédito. No son lo mismo.
 6. Todo esto es de Info Plus en pantalla. **Falta que Dagoberto confirme que por la API pasa igual.**
+
+**Lo que dice la guía pública de la API** (leída el 23-dic-2026; dice qué campos existen, no cómo se comportan):
+
+- Hay dos rutas para crear una factura: `Factura` y `FacturaPuntodeVenta`, con los mismos campos. El taller usa `Factura`. Falta saber cuál entra a caja y al arqueo.
+- `FacturaPuntodeVenta?actualizarpago=` sugiere que el pago de una factura guardada se puede corregir. Sin confirmar.
+- Cada forma de pago lleva solo código y monto. Banco, cuenta y autorización van una sola vez por factura: con dos transferencias a bancos distintos, solo la primera cabe en esos campos. El detalle completo por banco queda en el taller.
+- Las notas de crédito se aplican a la factura con su código y monto (`notasaplicadas`).
+- Los IMEI van en una lista aparte de los artículos (`seriales`).
+- Al entrar, el modelo de usuario trae tienda, nivel, nivel de precio, si puede dar descuento y las pantallas bloqueadas. Sirve de referencia; los permisos del taller los ponemos nosotros.
+- El arqueo tiene campos separados para tarjeta, transferencia, cheques, devoluciones y permuta (equipos).
