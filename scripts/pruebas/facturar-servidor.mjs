@@ -22,7 +22,7 @@ globalThis.fetch = async (u, o = {}) => {
   if ((m = /listaarticulos\?.*codarticulo=(\d+)&codalmacen=7$/.exec(u))) { W.leeHay = (W.leeHay || 0) + 1; const x = (W.hay || {})[m[1]]; if (x === 'cae') throw new Error('red'); if (x === 'texto') return J({ status: 200, message: 'Input string was not in a correct format.', data: null }); return J({ data: x === 'no' ? [] : [{ codigo: m[1], cantidad: x ?? 99 }] }); }
   if (u.includes('ListaArticulos')) return J({ data: /codarticulo=20\b/.test(u) && /codalmacen=7/.test(u) ? W.serie.map((s) => ({ serie: s, localidad: 'NAVARRETE' })) : [] });
   if (u.includes('cuentabanco')) return J({ data: [{ Cuenta: '1234567890', Banco: 'BANCO BHD', Moneda: 'DOP' }, ...(W.bancos ? [{ Cuenta: '5554444', Banco: 'BANCO POPULAR', Moneda: 'DOP' }] : [])] });
-  if ((m = /apicliente.*\/api\/(Prefactura|factura)\?/.exec(u))) { if (W.consulta === 'cae') throw new Error('red'); if (W.consulta === 'texto') return J({ status: 200, message: 'Input string was not in a correct format.', data: null }); return J({ status: 200, data: CONS[m[1]] }); }
+  if ((m = /apicliente.*\/api\/(Prefactura|factura)\?/.exec(u))) { if (W.larga && W.larga.test(u)) throw new Error('red'); if (W.consulta === 'cae') throw new Error('red'); if (W.consulta === 'texto') return J({ status: 200, message: 'Input string was not in a correct format.', data: null }); return J({ status: 200, data: CONS[m[1]] }); }
   throw new Error('ruta no simulada ' + u);
 };
 globalThis.__sb = () => ({
@@ -40,6 +40,23 @@ r = await arma(1001, pago(300)); ok('facturada: no deja seguir', !r.listo && r.v
 r = await arma(1001, pago(300), { confirmar_revision: true }); ok('facturada: confirmar no la salta', !r.listo);
 r = await arma(1004, pago(500), { confirmar_revision: true }); ok('en parte: no deja seguir', !r.listo && r.vista.revision.estado === 'parcial', r.vista);
 r = await arma(1002, pago(300)); ok('pendiente: lista (otra venta del artículo, de otro vendedor o a otro precio, no alarma)', r.listo && r.vista.revision.estado === 'libre', r.vista);
+{ // Cruce prefactura → factura (24-dic-2026). 1007 = caso 122418; 1008 = caso 122404, dueña de la CO7.
+  const G = structuredClone(CONS), fila = (c, f, p) => ({ ...filaP(c, 1, f), PrecioVenta: p }), venta = (id, l, e = '833', d = '2026-12-22') => l.map(([a, p]) => ({ FacturaID: id, codlocalidad: 7, ProductoID: a, PrecioVenta: p, CantidadProducto: 1, codempleado: e, FechaFactura: d + 'T00:00:00' }));
+  const tres = [[41, 500], [30, 450], [40, 2000]]; PRE[1007] = [L(30, 400)]; PRE[1008] = tres.map(([a, p]) => L(a, p)); PRE[1009] = PRE[1008];
+  CONS.Prefactura.push(fila(1007, 0, 400), ...tres.map(([, p]) => fila(1008, 1, p))); CONS.factura.push(...venta('CO7', tres));
+  const v = async (n, c, est, fac, x) => { const q = await arma(c, pago(PRE[c].reduce((s, y) => s + y.precio, 0)), x); ok(n, q.vista.revision.estado === est && q.vista.revision.factura === fac, q.vista.revision); return q; };
+  await v('cruce: la parecida ya es de otra prefactura, no avisa', 1007, 'libre', undefined);
+  await v('cruce: facturada dice su número', 1008, 'facturada', 'CO7');
+  CONS.factura.push(...venta('CO8', tres)); await v('cruce: dos facturas iguales y una sola prefactura, sigue avisando', 1007, 'parecida', 'CO7'); await v('cruce: con dos iguales no dice número', 1008, 'facturada', undefined);
+  CONS.Prefactura.push(...tres.map(([, p]) => fila(1009, 1, p))); await v('cruce: dos y dos, no avisa', 1007, 'libre', undefined);
+  PRE[1009] = [L(41, 500), L(30, 450), L(20, 2000)]; await v('cruce: mismos precios y otro artículo no cuenta', 1007, 'parecida', 'CO7');
+  delete PRE[1009]; await v('cruce: sin el detalle, sigue avisando', 1007, 'parecida', 'CO7');
+  CONS.factura = G.factura.concat(venta('CO7', tres, '1192')); await v('cruce: factura de otro vendedor no es suya', 1008, 'facturada', undefined);
+  CONS.factura = G.factura.concat(venta('CO7', tres, '833', '2026-12-20')); await v('cruce: factura con fecha atrasada también se encuentra', 1008, 'facturada', 'CO7');
+  CONS.factura = G.factura.concat(venta('CO7', tres)); W.larga = /factura\?.*fechainicial=2026-12-09/;
+  await v('cruce: falla la lectura larga, la facturada sigue bloqueada', 1008, 'facturada', undefined); await v('cruce: falla la lectura larga, la parecida sigue avisando', 1007, 'parecida', 'CO7'); W.larga = null;
+  CONS.factura = G.factura; CONS.Prefactura = G.Prefactura; ok('cruce: solo lecturas', W.posts === 0 && W.rutas.some((u) => /Prefactura\?.*fechainicial=2026-12-19/.test(u)) && W.rutas.some((u) => /factura\?.*fechainicial=2026-12-09/.test(u)), W.rutas.filter((u) => /apicliente/.test(u)).slice(0, 2));
+}
 W.serie = ['350000000000001'];
 r = await arma(1003, pago(15000), { imeis: ['350000000000001'] }); ok('caso 122311 (otro precio): avisa con la factura', !r.listo && r.vista.revision.estado === 'parecida' && r.vista.revision.factura === 'CO1' && r.vista.revision.confirmar, r.vista);
 r = await arma(1003, pago(15000), { imeis: ['350000000000001'], confirmar_revision: true }); ok('parecida confirmada: sigue', r.listo, r.vista);
@@ -65,6 +82,7 @@ let [s, j] = await pedir(); const n = (j.prefacturas || []).map((x) => x.codpref
 ok('lista: solo sin facturar, de Navarrete, nuevas primero', s === 200 && n.join() === '1006,1005,1003,1002' && j.prefacturas.filter((x) => x.revisar).length === 1, j);
 ok('lista: marca la 122311 para revisar', j.prefacturas.find((x) => x.codprefactura === '1003').revisar === 'CO1');
 ok('lista: sin costos, teléfono ni código de cliente', !/costo|809|codcliente|"55"/i.test(JSON.stringify(j)), j);
+W.larga = /factura\?.*fechainicial=2026-11-25/; W.rutas = []; [s, j] = await pedir(); ok('lista: si falla la lectura del cruce, carga igual y sigue avisando', s === 200 && j.prefacturas.length === 4 && j.prefacturas.find((x) => x.codprefactura === '1003').revisar === 'CO1' && W.rutas.some((u) => W.larga.test(u)), j); W.larga = null;
 W.permiso = false; [s] = await pedir(); ok('lista: sin permiso 403', s === 403); [s] = await pedir({}, {}); ok('lista: sin sesión 401', s === 401); W.permiso = true;
 W.consulta = 'texto'; [s, j] = await pedir(); ok('lista: si Info Plus falla dice error, no «vacía»', s === 502 && !j.ok); W.consulta = 'bien';
 await import(D + 'infoplus-factura-enviar/index.ts'); const enviar = servir, pedirA = async (f, body) => { const q = await f(new Request('http://f', { method: 'POST', headers: { Authorization: 'Bearer x' }, body: JSON.stringify(body) })); return [q.status, await q.json()]; }; W.posts = 0; W.inserts = 0; W.rutas = [];

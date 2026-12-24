@@ -22,31 +22,71 @@ export function estadoPorCantidad(filas: any[], cod: string): "nada" | "parcial"
 // (±20 %: el precio puede cambiar al facturar, como en la 122311). Medido con las ventas de diciembre de Navarrete: solo por
 // artículo avisaba en 55 % de las ventas; así, en 24 % (mismo día o el siguiente). Un equipo con IMEI vendido ya lo frena la serie.
 export type Buscada = { loc: string; vendedor: string; desde: string; lineas: { codarticulo: unknown; precio: unknown; cantidad: unknown }[] };
-export function ventaParecida(facturas: any[], b: Buscada): { factura: string; fecha: string } | null {
-  const cobradas = b.lineas.filter((l) => N(l.precio) > 0), articulos = [...new Set(cobradas.map((l) => String(l.codarticulo)))];
-  const total = cobradas.reduce((s, l) => s + N(l.precio) * N(l.cantidad), 0), { loc, desde } = b;
-  if (!articulos.length) return null;
-  const g = new Map<string, { fecha: string; arts: Set<string>; monto: number }>();
+type Venta = { fecha: string; vendedor: string; lineas: Buscada["lineas"] };
+function ventas(facturas: any[], loc: string): Map<string, Venta> {
+  const g = new Map<string, Venta>();
   for (const x of facturas) {
-    const id = String(x?.FacturaID ?? "");
-    if (!id || /^(CN|DSV)/i.test(id) || String(x.codlocalidad) !== loc || dia(x.FechaFactura) < desde || (b.vendedor && String(x.codempleado ?? "") !== b.vendedor)) continue;
-    if (!g.has(id)) g.set(id, { fecha: dia(x.FechaFactura), arts: new Set(), monto: 0 });
-    const v = g.get(id)!; v.arts.add(String(x.ProductoID));
-    if (articulos.includes(String(x.ProductoID))) v.monto += N(x.PrecioVenta) * N(x.CantidadProducto);
+    const id = String(x?.FacturaID ?? "").trim();
+    if (!id || /^(CN|DSV)/i.test(id) || String(x.codlocalidad) !== loc) continue;
+    if (!g.has(id)) g.set(id, { fecha: dia(x.FechaFactura), vendedor: String(x.codempleado ?? ""), lineas: [] });
+    g.get(id)!.lineas.push({ codarticulo: x.ProductoID, precio: x.PrecioVenta, cantidad: x.CantidadProducto });
   }
-  for (const [factura, v] of g) if (articulos.every((a) => v.arts.has(a)) && v.monto >= total * 0.8 && v.monto <= total * 1.2) return { factura, fecha: v.fecha };
+  return g;
+}
+export function ventasParecidas(facturas: any[], b: Buscada): { factura: string; fecha: string }[] {
+  const cobradas = b.lineas.filter((l) => N(l.precio) > 0), articulos = [...new Set(cobradas.map((l) => String(l.codarticulo)))];
+  const total = cobradas.reduce((s, l) => s + N(l.precio) * N(l.cantidad), 0);
+  if (!articulos.length) return [];
+  return [...ventas(facturas, b.loc)].filter(([, v]) => {
+    if (v.fecha < b.desde || (b.vendedor && v.vendedor !== b.vendedor)) return false;
+    const suyas = v.lineas.filter((l) => articulos.includes(String(l.codarticulo))), monto = suyas.reduce((s, l) => s + N(l.precio) * N(l.cantidad), 0);
+    return articulos.every((a) => suyas.some((l) => String(l.codarticulo) === a)) && monto >= total * 0.8 && monto <= total * 1.2;
+  }).map(([factura, v]) => ({ factura, fecha: v.fecha }));
+}
+
+// 24-dic-2026 · Cruce prefactura → factura (dueño: «usa ese cruce de información»). Info Plus Web muestra el número, la API no.
+// Igual = misma tienda y vendedor, y las mismas líneas (artículo, cantidad y precio). Medido del 15 al 24-dic en Navarrete:
+// 122421 → CO00101581, como en Info Plus Web. Sirve para dos cosas:
+//   1) decir qué factura es una prefactura ya facturada, solo si hay una única igual;
+//   2) no avisar por una venta parecida que ya es de otra prefactura (122418 avisaba por la CO00101575, que es de la 122404).
+export type Detalle = (cod: string) => Promise<{ vendedor: string; lineas: Buscada["lineas"] } | null>;
+const firma = (l: Buscada["lineas"], conArt = true) => l.map((x) => `${conArt ? String(x.codarticulo) : ""}x${N(x.cantidad)}a${N(x.precio).toFixed(2)}`).sort().join("|");
+export function facturasIguales(facturas: any[], loc: string, vendedor: string, lineas: Buscada["lineas"]): string[] {
+  const f = firma(lineas); return [...ventas(facturas, loc)].filter(([, v]) => v.vendedor === vendedor && firma(v.lineas) === f).map(([id]) => id);
+}
+// Días de más que se leen: las facturas, bastante antes que las prefacturas. Así ninguna prefactura cuenta sin su factura.
+export const ANTES_PRE = 3, ANTES_FAC = 13;
+
+// La primera venta parecida que no es ya de otra prefactura. Una factura solo se descarta si hay tantas prefacturas facturadas
+// iguales como facturas iguales; si falta algún dato, el aviso se queda.
+export async function parecidaSinDueno(facturas: any[], pre: any[], b: Buscada, detalle: Detalle): Promise<{ factura: string; fecha: string } | null> {
+  const todas = ventas(facturas, b.loc), hechas = new Map<string, Buscada["lineas"]>();
+  for (const x of pre) if (String(x?.CodigoLocalidad) === b.loc) { const c = String(x.CodigoPedido ?? "").trim(); hechas.set(c, [...(hechas.get(c) || []), { codarticulo: "", cantidad: x.CantidadOrden, precio: x.PrecioVenta }]); }
+  for (const p of ventasParecidas(facturas, b)) {
+    const v = todas.get(p.factura)!, iguales = facturasIguales(facturas, b.loc, v.vendedor, v.lineas).length, montos = firma(v.lineas, false);
+    // La API de consulta no trae el artículo: primero por cantidades y precios, y solo de esas se pide el detalle.
+    const posibles = [...hechas].filter(([c, l]) => firma(l, false) === montos && estadoPorCantidad(pre, c) === "facturada").map(([c]) => c);
+    if (posibles.length < iguales || posibles.length > 12) return p;
+    const d = await Promise.all(posibles.map((c) => detalle(c).catch(() => null)));
+    if (d.filter((x) => x && x.vendedor === v.vendedor && firma(x.lineas) === firma(v.lineas)).length < iguales) return p;
+  }
   return null;
 }
 
-export async function revisarPrefactura(p: { cod: string; loc: string; fecha: string; vendedor: string; lineas: Buscada["lineas"] }, hoy: string, leer: Leer): Promise<Revision> {
+export async function revisarPrefactura(p: { cod: string; loc: string; fecha: string; vendedor: string; lineas: Buscada["lineas"] }, hoy: string, leer: Leer, detalle: Detalle = async () => null): Promise<Revision> {
   const desde = dia(p.fecha);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(desde)) return { estado: "sin_comprobar" };
   try {
+    // El bloqueo se decide con la lectura corta. La larga (cruce) solo ayuda: si falla, queda el resultado de siempre.
     const [pre, fac] = await Promise.all([leer("Prefactura", desde, sumarDias(desde, 1)), leer("factura", desde, hoy)]);
+    const facLarga = () => leer("factura", sumarDias(desde, -ANTES_FAC), hoy);
     const e = estadoPorCantidad(pre, p.cod);
-    if (e === "facturada" || e === "parcial") return { estado: e };
+    if (e === "facturada") { const f = facturasIguales(await facLarga().catch(() => []), p.loc, p.vendedor, p.lineas); return f.length === 1 ? { estado: e, factura: f[0] } : { estado: e }; }
+    if (e === "parcial") return { estado: e };
     if (e === "no_aparece") return { estado: "sin_comprobar" };
-    const v = ventaParecida(fac, { loc: p.loc, vendedor: p.vendedor, desde, lineas: p.lineas });
+    const b = { loc: p.loc, vendedor: p.vendedor, desde, lineas: p.lineas }, [primera] = ventasParecidas(fac, b);
+    if (!primera) return { estado: "libre" };
+    const v = await Promise.all([facLarga(), leer("Prefactura", sumarDias(desde, -ANTES_PRE), hoy)]).then(([f, q]) => parecidaSinDueno(f, q, b, detalle)).catch(() => primera);
     return v ? { estado: "parecida", ...v } : { estado: "libre" };
   } catch (_e) { return { estado: "sin_comprobar" }; }
 }
