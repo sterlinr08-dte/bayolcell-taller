@@ -85,9 +85,10 @@
       ' .fx-th,.fx-it{display:grid;grid-template-columns:64px minmax(0,1fr) 128px 140px 116px 44px;gap:12px;align-items:center;padding:8px 14px}.fx-th{background:#f0ede4;font-size:13px;font-weight:600;color:#475569;min-height:40px}.fx-th+.fx-it{border-top:0}.fx-th span:nth-child(n+3){text-align:right}.fx-th span:nth-child(4){text-align:center}.fx-it .c{display:block;font-size:14px;color:#64748b}.fx-it .d .cod{display:none}.fx-l2{display:contents}.fx-it .d{order:0}.fx-it .c{order:-1}.fx-it .fx-l2>*{order:1}.fx-it .m{order:2}.fx-it .x{order:3}',
       ' .fx-pie{grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr)}.modo-hecha .fx-pie{grid-template-columns:1fr}',
       '}',
-      '@media(min-width:900px){#facturarContenido #bccfPie.bccf-pie{display:flex;align-items:center;gap:20px;position:fixed;z-index:60;bottom:0;left:calc(50% + 38px);transform:translateX(-50%);width:min(1080px,calc(100% - 120px));margin:0;border-radius:18px 18px 0 0;border-bottom:0}.bccf-fondo:has(+ #bccfPie.bccf-pie){padding-bottom:120px}#facturarContenido .bccf-pie .bccf-tot{margin:0;flex:1;justify-content:flex-start;gap:14px;align-items:center}#facturarContenido .fx-btns{grid-template-columns:150px 230px!important}#facturarContenido .bccf-pie .bccf-nota{order:-1;margin:0}#facturarContenido .bccf-pie .bccf-kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:6px;font-size:12px;font-weight:600}#facturarContenido .bccf-pie .bccf-sig{width:auto;margin:0}}',
+      '@media(min-width:900px){#facturarContenido #bccfPie.bccf-pie{display:flex;align-items:center;gap:20px;position:fixed;z-index:60;bottom:0;left:50%;transform:translateX(-50%);width:min(1080px,100%);margin:0;border-radius:18px 18px 0 0;border-bottom:0}.bccf-fondo:has(+ #bccfPie.bccf-pie){padding-bottom:120px}#facturarContenido .bccf-pie .bccf-tot{margin:0;flex:1;justify-content:flex-start;gap:14px;align-items:center}#facturarContenido .fx-btns{grid-template-columns:150px 230px!important}#facturarContenido .bccf-pie .bccf-nota{order:-1;margin:0}#facturarContenido .bccf-pie .bccf-kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:6px;font-size:12px;font-weight:600}#facturarContenido .bccf-pie .bccf-sig{width:auto;margin:0}}',
       // Fija, como la barra de Prefactura: «sticky» depende de quién se desplaza y en el teléfono no agarra.
       '@media(max-width:899px){#facturarContenido #bccfPie.bccf-pie{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0;border-radius:18px 18px 0 0;border-width:1px 0 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}.bccf-fondo:has(+ #bccfPie.bccf-pie){padding-bottom:180px}#facturarContenido .bccf-pie .bccf-tot{align-items:center;margin-bottom:8px}#facturarContenido .bccf-pie .bccf-tot b{font-size:23px}#facturarContenido .bccf-pie .bccf-nota{margin-top:6px}}',
+      '@media(min-width:1025px){#facturarContenido #bccfPie.bccf-pie{left:calc(50% + var(--bcpf-menu,38px));width:min(1080px,calc(100% - 120px))}}',
       '#bccfDev,#bccfRecibido{scroll-margin-bottom:200px}@media(max-width:899px){#facturarContenido .fx-fijo{font-size:14px;padding:0 9px}}',
       '.bccf-res{display:flex;gap:8px;flex-wrap:wrap;margin:10px 2px 0;color:#64748b;font-size:13px}',
       '.bccf-x{width:44px;height:44px;border-radius:50%;border:0;background:#f1f5f9;color:#475569;display:grid;place-items:center;font-size:18px;cursor:pointer;flex:none}',
@@ -604,7 +605,7 @@
     quitarSeguir(est); if (est === ESTADO) { terminada(x, est); return; }
     aviso('Factura ' + (x.codfactura || rd(est.ultimo.resumen.total)) + ' lista', 'success');
     if (est.conTicket) imprimir(ticket(x, est, devuelta(est)));
-    document.dispatchEvent(new CustomEvent('caja:facturada', { detail: { codprefactura: String(est.pref) } }));
+    if (est.pref) document.dispatchEvent(new CustomEvent('caja:facturada', { detail: { codprefactura: String(est.pref) } }));   // una directa no cierra ninguna prefactura
   }
   function comprobar(est, como) {
     est.duda = 3; if (est === ESTADO) { pintarPie(est.ultimo); pintarSeguir(est); }
@@ -631,7 +632,7 @@
     document.getElementById('bccfOtra').onclick = volverALista;
     var html = ticket(j, est, dev); document.getElementById('bccfReimp').onclick = function () { imprimir(html); };
     if (est.conTicket) imprimir(html);
-    document.dispatchEvent(new CustomEvent('caja:facturada', { detail: { codprefactura: String(est.pref) } }));
+    if (est.pref) document.dispatchEvent(new CustomEvent('caja:facturada', { detail: { codprefactura: String(est.pref) } }));   // una directa no cierra ninguna prefactura
   }
   // Ticket de 80 mm: número y NCF son los que devolvió Info Plus; aquí no se inventa ninguno.
   function ticket(j, est, dev) {
