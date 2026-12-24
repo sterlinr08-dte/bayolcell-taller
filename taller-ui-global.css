@@ -76,7 +76,8 @@ html.bc-ui body #app aside.sidebar .nav .nav-badge-admin { text-transform: none 
     overscroll-behavior: contain;
   }
   /* El fondo oscuro detrás del menú abierto: que no deje desplazar la pantalla de atrás */
-  html.bc-ui body .sidebar-backdrop.active { touch-action: none; }
+  html.bc-ui body .sidebar-backdrop.active, html.bc-ui body #sidebar :is(.side-brand, .side-user) { touch-action: none; }
+  html.bc-ui body #sidebar .nav { overscroll-behavior: contain; }
 }
 
 /* ── 4. Barrido global: sin MAYÚSCULAS forzadas ─────────────────────────────── */

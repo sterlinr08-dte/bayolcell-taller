@@ -6,6 +6,13 @@ const DUENO_ID = "8ccbe4c8-e699-4cab-80a0-0d1634862d80", DUENO_COD = "6";   // c
 export type Cajero = { tipo: string | null; id: string | null; cod: string; nombre: string; loc?: string };   // loc = tienda de su caja en Info Plus
 const LOC: Record<string, string> = { STI: "1", MOC: "4", NAV: "7" };
 
+// Envío real. General: INFOPLUS_FACTURA_ENVIO = «encendido». Pruebas solo del dueño: INFOPLUS_FACTURA_PRUEBA_DUENO = «encendido»
+// (dueño, 23-dic-2026: «Actívalo solo para mí»). Sin uno de los dos, apagado. Otro administrador no entra por el de pruebas.
+export function envioAbierto(yo: Cajero): "" | "general" | "prueba" {
+  const si = (k: string) => (Deno.env.get(k) || "").trim() === "encendido";
+  return si("INFOPLUS_FACTURA_ENVIO") ? "general" : yo.tipo === "usuario" && yo.id === DUENO_ID && si("INFOPLUS_FACTURA_PRUEBA_DUENO") ? "prueba" : "";
+}
+
 export async function quienCobra(caller: any, sb: any): Promise<Cajero> {
   const { data: idn } = await caller.rpc("app_actor_identity");
   const yo = Array.isArray(idn) ? idn[0] : idn, tipo = yo?.actor_type || null, id = yo?.actor_ref_id || null;

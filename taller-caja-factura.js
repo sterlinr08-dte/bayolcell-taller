@@ -49,6 +49,7 @@
     if (document.getElementById('bcCajaCss')) return;
     var st = document.createElement('style'); st.id = 'bcCajaCss';
     st.textContent = [
+      '#modalConfirm{z-index:10001!important}',   // la confirmación va encima de esta pantalla
       '.bccf-fondo{position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;animation:bccfF .18s ease-out}',
       '@keyframes bccfF{from{opacity:0}}@keyframes bccfS{from{transform:translateY(24px);opacity:.6}}',
       '.bccf-hoja{position:relative;overflow:hidden;width:100%;max-width:520px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgba(15,23,42,.18),0 1px 0 rgba(255,255,255,.7) inset;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;animation:bccfS .26s cubic-bezier(.2,.9,.3,1)}',
@@ -166,6 +167,7 @@
   function escTecla(e) {
     if (!document.getElementById('bcCajaFondo')) return;
     var enCampo = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+    var mc = document.getElementById('modalConfirm'); if (mc) { if (e.key === 'Escape') { var no = mc.querySelector('#confCancel'); if (no) no.click(); } return; }
     if (e.key === 'Escape') { if (enCampo) { e.target.blur(); return; } cerrar(); return; }
     if (e.key === 'F2') { e.preventDefault(); var i = document.getElementById('bccfPref'); if (i) { i.focus(); i.select(); } return; }
     var dig = /^Digit([1-4])$/.exec(e.code || '');
@@ -321,13 +323,19 @@
     p.className = 'bccf-pie';
     p.innerHTML = '<div class="bccf-tot"><span>Total a cobrar' + (d && d.cajero ? '<small class="bccf-cobra">' + esc((d.caja || 'Caja') + ' · ' + nombreCorto(d.cajero)) + '</small>' : '') + (d && Number(d.resumen.descuento) > 0 ? '<small class="bccf-cobra">Descuento ' + rd(d.resumen.descuento, true) + '</small>' : '') + '</span><b' + (d ? '>' + rd(total, true) : ' style="color:#cbd5e1">RD$ 0.00') + '</b></div>' +
       '<button type="button" class="bccf-pri" id="bccfFacturar" ' + (listo ? '' : 'disabled') + '><i class="ti ti-printer"></i>Guardar e imprimir<span class="bccf-kbd">Ctrl+Enter</span></button>' +
-      '<div class="bccf-nota"><i class="ti ti-info-circle"></i>Envío apagado · Facture en Info Plus</div>';
+      '<div class="bccf-nota"><i class="ti ti-info-circle"></i>' + (d && d.envio ? 'Factura real · Gasta un NCF' : 'Envío apagado · Facture en Info Plus') + '</div>';
     // 01-dic-2026 · Paso 2: el botón llama al envío real (infoplus-factura-enviar). El servidor lo tiene APAGADO hasta
     // que Dagoberto confirme y el dueño apruebe la primera factura; mientras tanto contesta «apagado» y no guarda nada.
     var bf = document.getElementById('bccfFacturar');
     bf.onclick = function () {
       if (bf.disabled || !ESTADO.ultimo || !ESTADO.ultimo.listo || faltaRecibir() > 0) return;
-      enviar(false);
+      if (d.envio !== 'prueba') { enviar(false); return; }
+      // Prueba del dueño: crea una factura de verdad, así que se confirma antes.
+      var est = ESTADO; bf.disabled = true;
+      Promise.resolve(typeof confirmar === 'function' ? confirmar('¿Crear una factura real de ' + rd(total, true) + '?', { ok: 'Crear factura' }) : false).then(function (si) {
+        if (!document.body.contains(bf) || est !== ESTADO) return;
+        bf.disabled = false; if (si) enviar(false);
+      });
     };
     function enviar(confirmarRef) {
       var cli = cliente(), est = ESTADO;
