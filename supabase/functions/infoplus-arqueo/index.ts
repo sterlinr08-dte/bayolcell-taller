@@ -9,7 +9,7 @@ import { quienCobra, type Cajero } from "../_shared/factura-cajero.ts";
 // Al ver un arqueo ya cerrado se avisa si Info Plus cambió algún número después del cierre.
 // 24-dic-2026 · Auditoría (dueño: «Pásalas todas»): cada empleado ve y cierra solo el arqueo de su sucursal (los administradores,
 // todas); accion «reabrir» (solo administrador, con motivo, queda en caja_cuadres_historial); aviso de facturas con fecha
-// atrasada (caja_facturas_atrasadas, sobre la copia de ventas que se actualiza cada hora).
+// atrasada, solo para administradores (caja_facturas_atrasadas, sobre la copia de ventas que se actualiza cada hora).
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: cors });
 const API = "https://api.infoplusplatinum.com/api/";
@@ -78,7 +78,8 @@ Deno.serve(async (req: Request) => {
     const d: any[] = Array.isArray(j?.Data) ? j.Data : [];
     const lista = d.filter((x) => String(x.fecha || "") >= desde).map((x) => { const t = TIENDA_DE(String(x.localidad || "")); return { codarqueo: String(x.codarqueo), fecha: String(x.fecha || "").slice(0, 10), tienda: t.nombre, codtienda: t.cod, total: n(x.total) }; })
       .filter((x) => per.admin || x.codtienda === mia).sort((a, b) => (b.fecha + b.codarqueo).localeCompare(a.fecha + a.codarqueo));
-    const { data: at, error: eAt } = await sb.rpc("caja_facturas_atrasadas", { p_desde: desde, p_hasta: new Date().toISOString().slice(0, 10), p_loc: mia ? Number(mia) : null });
+    // Las atrasadas las ve solo el administrador (dueño, 24-dic-2026).
+    const { data: at, error: eAt } = per.admin ? await sb.rpc("caja_facturas_atrasadas", { p_desde: desde, p_hasta: new Date().toISOString().slice(0, 10), p_loc: null }) : { data: [], error: null };
     const cuantas: Record<string, number> = {};
     for (const x of (eAt ? [] : at || []) as any[]) { const k = `${x.codlocalidad}|${x.fecha}`; cuantas[k] = (cuantas[k] || 0) + 1; }
     return json({ ok: true, lista: lista.map((x) => ({ ...x, atrasadas: cuantas[`${x.codtienda}|${x.fecha}`] || 0 })), tienda: mia });
@@ -145,7 +146,7 @@ Deno.serve(async (req: Request) => {
   }
   const { data: hist } = await sb.from("caja_cuadres_historial").select("motivo, reabierto_por_nombre, reabierto_en").eq("codarqueo", cod).order("reabierto_en", { ascending: false }).limit(10);
   const historial = ((hist || []) as any[]).map((x) => ({ motivo: x.motivo, por: x.reabierto_por_nombre, en: x.reabierto_en }));
-  return json({ ok: true, arqueo: arq, cuadre, historial, atrasadas: await atrasadasDe(sb, arq), puede_reabrir: per.admin && !!cuadre, cuentas, taller_por_banco: porBanco, taller_banco_detalle: detalleBanco, taller_banco_error: !!eTf, puede_cerrar: per.cerrar });
+  return json({ ok: true, arqueo: arq, cuadre, historial, atrasadas: per.admin ? await atrasadasDe(sb, arq) : null, puede_reabrir: per.admin && !!cuadre, cuentas, taller_por_banco: porBanco, taller_banco_detalle: detalleBanco, taller_banco_error: !!eTf, puede_cerrar: per.cerrar });
 });
 
 // Facturas hechas después de ese día con esa fecha. `en_arqueo`: true si el contado de Info Plus ya las trae, false si no, y

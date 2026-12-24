@@ -30,3 +30,5 @@ Si la función de enviar va antes que la migración, no guarda y no envía.
 - La búsqueda, contra ventas reales de diciembre (solo lectura): 30 de 44 prefacturas del taller tienen una factura idéntica; las líneas en RD$ 0 sí vienen. Una factura sin foto del ticket nunca se libera.
 - Resolver una factura en duda real: todavía no hay ninguna.
 - La copia no lleva lo recibido ni la devuelta: no se guardan.
+
+**Ajuste antes de publicar (dueño: «Sí, publícalo», dejando el aviso de atrasadas solo para administradores).** El servidor ya no consulta ni devuelve las atrasadas a quien no es administrador, ni en la lista ni en el arqueo. Pruebas: servidor 56, pantalla 69 (390, 1280 y 1600), Facturar servidor 118, cuadre 12. El dueño confirmó con fotos de Info Plus Web que AN116 muestra Factura Contado RD$ 134,850.00.
