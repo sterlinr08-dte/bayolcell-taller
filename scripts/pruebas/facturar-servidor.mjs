@@ -167,7 +167,7 @@ r = await arma(1014, pago(18000), { imeis: null, confirmar_revision: true }); ok
 ok('equipo con IMEI: vale la serie, no la cantidad', r.listo && !r.vista.lineas[0].corto); W.items = null; W.serie = [];
 W.hay = { 10: 0 }; W.posts = 0; W.cambia = []; [s, j] = await pedirA(enviar, { codprefactura: '1002', pagos: pago(300) }); ok('envío simulado encendido: sin existencia no se envía', s === 422 && !W.posts, j);
 W.hay = {}; [s, j] = await pedirA(enviar, { codprefactura: '1002', pagos: pago(300) }); ok('facturada: la prefactura del taller queda «facturada»', s === 200 && W.posts === 1 && W.cambia.some(([t, v]) => t === 'recepcion_prefacturas' && v.estado === 'facturada' && Object.keys(v).length === 1), [s, j, W.cambia]);
-ok('la factura sale a nombre de quien cobra y conserva el vendedor', W.mandado.codempleado3 === '1192' && W.mandado.codempleado2 === '833' && W.mandado.codempleado === null, W.mandado);
+ok('la factura sale a nombre de quien cobra y conserva el vendedor', W.mandado.codempleado3 === '1192' && W.mandado.codempleado2 === '833' && W.mandado.codempleado === '833', W.mandado);
 await pedirA(enviar, { codprefactura: '1002', pagos: pago(300), cajero: { cod: '833' }, codempleado3: '833' }); ok('no se puede poner otro cajero desde la pantalla', W.mandado.codempleado3 === '1192', W.mandado);
 W.yo = { actor_type: 'usuario', actor_ref_id: '8ccbe4c8-e699-4cab-80a0-0d1634862d80' }; await pedirA(enviar, { codprefactura: '1002', pagos: pago(300) }); ok('si cobra el dueño, sale con su código 6', W.mandado.codempleado3 === '6', W.mandado);
 W.yo = { actor_type: 'usuario', actor_ref_id: 'otro' }; W.posts = 0; [s, j] = await pedirA(enviar, { codprefactura: '1002', pagos: pago(300) }); ok('otra cuenta sin código: no se envía', s === 422 && !W.posts, j);

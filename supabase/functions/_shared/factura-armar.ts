@@ -248,7 +248,9 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   const { fecha, hora } = hoyRD();
   const factura = {
     codcliente: String(p.codcliente ?? "1"), nombre: String(p.nombre ?? "CONTADO"),
-    codempleado: null, codempleado2: String(p.codempleado ?? ""), codempleado3: cajero || null,
+    // Las facturas de Info Plus traen al vendedor en los dos (CO00100143, CO00100217). Con `codempleado` vacío, la primera real
+    // (122422, 24-dic-2026) la rechazó con «syntax error at or near ","».
+    codempleado: String(p.codempleado ?? ""), codempleado2: String(p.codempleado ?? ""), codempleado3: cajero || null,
     codlocalidad: Number(loc), codnivelprecio: cam.nivel, codprefactura: codprefactura,
     total, descuento: Number(p.descuento || 0), descuentototal: Number(p.descuentototal || 0), impuesto: 0, impuestoley: 0, impuestoIncluido: true, noitbi: false,
     credito: false, contraentrega: false, cobrada: false, efectivo: sumaCod(1), abono: 0, montodevuelto: 0,
