@@ -163,7 +163,7 @@ La bitácora dice cuándo y por qué se escribió cada una.
 **Cómo cuenta el arqueo** (leído el 23-dic-2026: arqueos y 107 facturas de Navarrete, del 16 al 22 de diciembre):
 
 - Las facturas de contado entran al arqueo de su día aunque digan `cobrada: false`. Todas las reales lo dicen, igual que las que arma el taller. En 5 de 6 días cuadró al peso, también el efectivo y las transferencias por separado.
-- **El arqueo es una foto.** El 21 contó RD$ 4,350 menos que las ventas de ese día: es la suma exacta de dos facturas con fecha del 21 pero con número muy posterior, así que parecen hechas después de cerrar el arqueo. Una factura con fecha atrasada no entra al arqueo ya hecho.
+- **El arqueo es una foto.** El 21 contó RD$ 4,350 menos que las ventas de ese día: es la suma exacta de dos facturas con fecha del 21 pero con número muy posterior, así que parecen hechas después de cerrar el arqueo. Una factura con fecha atrasada no entra al arqueo ya hecho. **(24-dic-2026, en revisión: el 23 por la noche Info Plus Web mostraba en AN116 un contado de RD$ 134,850.00, que sí incluye las atrasadas. Falta ver qué devuelve la API.)**
 - El 19 hubo una devolución de una factura anterior y el arqueo no la muestra ni la resta.
 - El arqueo separa efectivo y transferencia. No hubo pagos con equipo en esos días: falta ver dónde sale.
 - Que una factura enviada por la API entre igual solo se sabrá con la primera real.

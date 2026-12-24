@@ -144,8 +144,8 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   }));
 
   // IMEI guardado por el taller en la prefactura: se propone solo la primera vez (sin lista) y solo si hoy está en la tienda.
+  const { data: pt } = await sb.from("recepcion_prefacturas").select("imei, items, observaciones").eq("codprefactura", codprefactura).limit(1);
   if (!Array.isArray(body.imeis)) {
-    const { data: pt } = await sb.from("recepcion_prefacturas").select("imei, items").eq("codprefactura", codprefactura).limit(1);
     // Los IMEI de cada línea (módulo Prefactura) y el del equipo. Se ponen solo hasta la cantidad pedida.
     const deLineas = (Array.isArray(pt?.[0]?.items) ? pt![0].items : []).flatMap((x: any) => Array.isArray(x?.imeis) ? x.imeis : []);
     const guardados = [...new Set([...deLineas, pt?.[0]?.imei].map((x) => String(x ?? "").replace(/\D/g, "")).filter((x) => x.length >= 14))];
@@ -235,6 +235,9 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   if (new Set(transf.map((x) => x._cta.id)).size > 1) errores.push("Un solo banco por factura.");
   const sumaCod = (c: number) => r2(pagosVista.filter((x) => FORMAS[x.forma] === c).reduce((s2, x) => s2 + x.monto, 0));
   const notas = pagosVista.map((x) => x.forma === "transferencia" ? `${x.tipo === "deposito" ? "Depósito" : "Transf."} ${x.banco} ref ${x.referencia}` : x.forma === "equipo" ? `Equipo: ${x.detalle}` : "").filter(Boolean).join(" · ");
+  // Comentario de la prefactura (24-dic-2026): el del taller o, si se hizo en Info Plus, el suyo, sin el «bayolcell.com:» fijo.
+  // Va después de los bancos y referencias: si no cabe en 250, se corta el comentario y no las referencias.
+  const comentario = [pt?.[0]?.observaciones, p.contrato, p.comentario].map((x) => String(x ?? "").replace(/^\s*bayolcell\.com:/i, "").replace(/\s+/g, " ").trim()).find(Boolean) || "";
   const { fecha, hora } = hoyRD();
   const factura = {
     codcliente: String(p.codcliente ?? "1"), nombre: String(p.nombre ?? "CONTADO"),
@@ -244,7 +247,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
     credito: false, contraentrega: false, cobrada: false, efectivo: sumaCod(1), abono: 0, montodevuelto: 0,
     banco: transf[0] ? transf[0]._cta.banco : null, cuenta: transf[0] ? transf[0]._cta.cuenta : null, autorizacion: transf[0] ? transf.map((x) => x.referencia).join(" / ") : null,
     monto: r2(transf.reduce((s2, x) => s2 + x.monto, 0)), banco2: null, monto2: 0,
-    comentario: ("Facturado desde el taller" + (notas ? " · " + notas : "")).slice(0, 250), codmonedas: "1", tasacambio: "1", fecha, hora,
+    comentario: ["Facturado desde el taller", notas, comentario].filter(Boolean).join(" · ").slice(0, 250), codmonedas: "1", tasacambio: "1", fecha, hora,
     detallesFactura: detalles,
     formasPago: ORDEN_FORMAS.map((c) => ({ codformadepago: c, monto: sumaCod(c) })),
     seriales: Object.values(asignados).flat(),

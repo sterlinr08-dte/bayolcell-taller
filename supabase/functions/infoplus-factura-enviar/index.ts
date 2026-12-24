@@ -59,6 +59,8 @@ Deno.serve(async (req: Request) => {
   const { data: fila, error: eIns } = await sb.from("caja_facturas").insert({
     codprefactura: arm.factura.codprefactura, codlocalidad: Number(arm.loc), fecha, estado: "enviando", total: arm.total,
     vendedor_cod: arm.vendedor, cajera_tipo: yo.tipo, cajera_id: yo.id, cajera_nombre: nombre,
+    // Foto del ticket (sin costos): sirve para reimprimir y para buscarla si queda en duda.
+    ticket: { resumen: arm.vista.resumen, lineas: arm.vista.lineas, pagos: arm.vista.pagos, imeis: arm.vista.imeis, cajero: arm.vista.cajero, caja: arm.vista.caja },
   }).select("id").single();
   if (eIns) {
     if ((eIns as any).code === "23505") return json({ ok: false, error: "Ya se facturó o se está facturando." }, 409);

@@ -54,14 +54,14 @@
       '.bccf-hoja{position:relative;width:100%;max-width:620px;margin:0 auto;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}',
       '.bccf-hoja,.bccf-hoja *{box-sizing:border-box}',
       '.bccf-izq{container:izq/inline-size}',
-      '.bccf-nav{padding:0}.bccf-izq{padding:0 0 4px}.bccf-hoja.con-pref #bccfLista{display:none}.bccf-der{padding:0 0 12px}#bccfLado:empty{display:none}',
+      '.bccf-nav{padding:0}.bccf-izq{padding:0 0 4px}.bccf-hoja.con-pref :is(#bccfLista,#bccfTabs){display:none}.bccf-hoja.ver-hechas .bccf-pie{display:none}#bccfTabs{margin:0 0 12px;flex:none}.bccf-der{padding:0 0 12px}#bccfLado:empty{display:none}',
       '.bccf-th+.bccf-it{border-top:0}.bccf-th{display:none}.bccf-it .q,.bccf-it .pu,.solo-pc,.bccf-kbd{display:none}',
       '.bccf-pasos{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}.bccf-pasos li{display:flex;gap:10px;align-items:center;font-size:14px;color:#475569}.bccf-pasos b{width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid rgba(15,23,42,.1);display:grid;place-items:center;font-size:13px;color:#0f172a;flex:none}',
       '.bccf-res{display:flex;gap:8px;flex-wrap:wrap;margin:10px 2px 0;color:#64748b;font-size:13px}',
       '@container bccf (min-width:940px){',
       ' .bccf-hoja{--lado:clamp(372px,30cqi,400px);max-width:none;display:flex;flex-direction:column;overflow:hidden;height:max(520px,calc(100dvh - var(--bccf-y,94px)));background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:24px}',
       ' .bccf-hoja .bccf-main{display:grid;flex:1;min-height:0;grid-template-columns:clamp(236px,24cqi,340px) minmax(0,1fr) var(--lado);overflow:hidden}',
-      ' .bccf-hoja .bccf-nav{display:flex;flex-direction:column;min-height:0;padding:14px 14px 0;border-right:1px solid rgba(15,23,42,.08);background:rgba(248,250,252,.75)}.bccf-hoja #bccfLista,.bccf-hoja.con-pref #bccfLista{display:block;flex:1;min-height:0;overflow:auto;margin:0 -4px;padding:0 4px}.bccf-hoja .bccf-nav .bccf-campo{margin-top:0;flex:none}.bccf-hoja .bccf-volver{display:none}.bccf-hoja .bccf-pe[aria-current="true"]{background:rgba(59,130,246,.12);box-shadow:inset 3px 0 0 #1d4ed8}.bccf-hoja .bccf-pe .d b,.bccf-hoja .bccf-pe .d span.l{white-space:normal}',
+      ' .bccf-hoja.con-pref #bccfTabs{display:flex}.bccf-hoja .bccf-nav{display:flex;flex-direction:column;min-height:0;padding:14px 14px 0;border-right:1px solid rgba(15,23,42,.08);background:rgba(248,250,252,.75)}.bccf-hoja #bccfLista,.bccf-hoja.con-pref #bccfLista{display:block;flex:1;min-height:0;overflow:auto;margin:0 -4px;padding:0 4px}.bccf-hoja .bccf-nav .bccf-campo{margin-top:0;flex:none}.bccf-hoja .bccf-volver{display:none}.bccf-hoja .bccf-pe[aria-current="true"]{background:rgba(59,130,246,.12);box-shadow:inset 3px 0 0 #1d4ed8}.bccf-hoja .bccf-pe .d b,.bccf-hoja .bccf-pe .d span.l{white-space:normal}',
       ' .bccf-hoja .bccf-izq{overflow:auto;padding:16px}',
       ' .bccf-hoja .bccf-der{display:flex;flex-direction:column;min-height:0;border-left:1px solid rgba(15,23,42,.08);background:rgba(248,250,252,.75);padding:0;border-radius:0 0 24px 0}',
       ' .bccf-hoja #bccfLado{flex:1;overflow:auto;padding:16px 20px}.bccf-hoja #bccfLado:empty{display:block}',
@@ -106,9 +106,9 @@
       '.bccf-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}',
       '.bccf-chip{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px 0 12px;border-radius:22px;background:#f0fdf4;color:#15803d;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}',
       '.bccf-chip button{width:44px;height:44px;border:0;background:transparent;color:#15803d;font-size:16px;cursor:pointer}',
-      '.bccf-seg{display:flex;background:#f1f5f9;border-radius:14px;padding:4px;margin-top:12px}',
-      '.bccf-seg button{flex:1;min-height:44px;border:0;border-radius:11px;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;color:#475569;cursor:pointer;transition:background .15s,box-shadow .15s}',
-      '.bccf-seg button[aria-pressed="true"]{background:#fff;color:#0f172a;box-shadow:0 2px 8px rgba(15,23,42,.12)}',
+      ':is(.bccf-seg,.bccf-tabs){display:flex;background:#f1f5f9;border-radius:14px;padding:4px;margin-top:12px}',
+      ':is(.bccf-seg,.bccf-tabs) button{flex:1;min-height:44px;border:0;border-radius:11px;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;color:#475569;cursor:pointer;transition:background .15s,box-shadow .15s}',
+      ':is(.bccf-seg,.bccf-tabs) button[aria-pressed="true"]{background:#fff;color:#0f172a;box-shadow:0 2px 8px rgba(15,23,42,.12)}',
       '.bccf-lb2{font-size:13px;font-weight:600;color:#475569;margin:14px 2px 6px}',
       '.bccf-pago{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:8px;margin-bottom:8px}.bccf-pago .bccf-seg{margin-top:0}',
       '.bccf-pago .bccf-seg button{font-size:13px;gap:4px;padding:0 4px}',
@@ -152,7 +152,7 @@
       '#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-pri{min-height:54px!important;font-size:16px!important}',
       '#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-pe{min-height:64px!important}#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-pe[aria-current="true"]{box-shadow:inset 3px 0 0 #1d4ed8!important}',
       '#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-campo{letter-spacing:0!important}#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-campo input{min-height:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:0!important;color:#0f172a!important;font-size:16px!important}',
-      '#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-pago .bccf-seg button{font-size:13px!important}#app #v-facturar#v-facturar#v-facturar#v-facturar :is(.bccf-bill button,.bccf-otro,.bccf-volver,.bccf-scan){font-size:14px!important}',
+      '#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-pago .bccf-seg button{font-size:13px!important}#app #v-facturar#v-facturar#v-facturar#v-facturar :is(.bccf-bill button,.bccf-otro,.bccf-volver,.bccf-scan,.bccf-tabs button){font-size:14px!important}',
       '.bccf-info{border:0;background:transparent;color:#64748b;min-width:44px;min-height:44px;margin:-12px -10px;cursor:pointer;font-size:16px}'
     ].join('\n');
     document.head.appendChild(st);
@@ -187,15 +187,18 @@
       '<label class="bccf-campo" for="bccfPref"><i class="ti ti-file-invoice"></i>' +
       '<input id="bccfPref" inputmode="numeric" autocomplete="off" placeholder="Número de prefactura" aria-label="Número de prefactura">' +
       '<button type="button" class="bccf-scan" id="bccfBuscar" aria-label="Buscar prefactura"><i class="ti ti-search"></i></button></label>' +
+      '<div class="bccf-tabs" id="bccfTabs" role="group" aria-label="Facturas"><button type="button" data-l="pendientes">Pendientes</button><button type="button" data-l="hechas">Hechas</button></div>' +
       '<div id="bccfLista"></div></div><div class="bccf-izq"><div id="bccfCuerpo"></div></div><div class="bccf-der"><div id="bccfLado"></div></div></div><div id="bccfPie"></div></div></div>';
     medir();
     var inp = document.getElementById('bccfPref');
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); buscar(); } });
     inp.addEventListener('input', filtrar);
     document.getElementById('bccfBuscar').onclick = buscar;
+    _tab = 'pendientes'; _hecha = '';
+    Array.prototype.forEach.call(document.querySelectorAll('#bccfTabs button'), function (b) { b.onclick = function () { _tab = b.getAttribute('data-l'); volverALista(); }; });
     pintarLadoVacio();
     pintarPie(null); vacio();
-    pendientes();
+    lista();
     if (typeof num === 'string' && /^\d+$/.test(num)) { inp.value = num; buscar(); return; }
     // En el teléfono no se abre el teclado encima de la lista.
     if (window.matchMedia('(min-width:1024px)').matches) setTimeout(function () { inp.focus(); }, 60);
@@ -206,21 +209,26 @@
   // La llama la barra lateral. Una factura a medias se queda como estaba; si no hay, se actualiza la lista.
   function entrar() {
     if (!document.getElementById('bcCajaFondo')) { abrir(); return; }
-    medir(); if (!ESTADO.pref) pendientes();
+    medir(); if (!ESTADO.pref && !_hecha) lista();
   }
 
   // ---- Prefacturas pendientes (23-dic-2026) ----
   function volverALista() {
-    ESTADO = nuevo(''); var i = document.getElementById('bccfPref'); if (i) i.value = ''; marcar();
-    pintarLadoVacio(); pintarPie(null); vacio(); pendientes();
+    ESTADO = nuevo(''); _hecha = ''; var i = document.getElementById('bccfPref'); if (i) i.value = ''; marcar();
+    pintarLadoVacio(); pintarPie(null); vacio(); lista();
   }
   // En el teléfono la lista se esconde mientras hay una prefactura abierta; en PC se queda a la izquierda, con la abierta marcada.
   function marcar() {
-    var h = document.querySelector('.bccf-hoja'); if (h) h.classList.toggle('con-pref', !!ESTADO.pref);
-    Array.prototype.forEach.call(document.querySelectorAll('.bccf-pe'), function (b) { b.setAttribute('aria-current', String(b.getAttribute('data-p') === ESTADO.pref)); });
+    var h = document.querySelector('.bccf-hoja'); if (h) h.classList.toggle('con-pref', !!(ESTADO.pref || _hecha));
+    Array.prototype.forEach.call(document.querySelectorAll('.bccf-pe'), function (b) { b.setAttribute('aria-current', String(b.hasAttribute('data-f') ? b.getAttribute('data-f') === _hecha : b.getAttribute('data-p') === ESTADO.pref)); });
   }
-  function vacio() { var c = document.getElementById('bccfCuerpo'); if (c) c.innerHTML = '<div class="solo-pc"><div class="bccf-vacio" style="padding-top:120px"><i class="ti ti-receipt-2"></i>Elija una prefactura</div></div>'; }
-  var _nLista = 0;
+  function vacio() { var c = document.getElementById('bccfCuerpo'); if (c) c.innerHTML = '<div class="solo-pc"><div class="bccf-vacio" style="padding-top:120px"><i class="ti ti-receipt-2"></i>Elija una ' + (_tab === 'hechas' ? 'factura' : 'prefactura') + '</div></div>'; }
+  var _nLista = 0, _tab = 'pendientes', _hecha = '';
+  function lista() {
+    Array.prototype.forEach.call(document.querySelectorAll('#bccfTabs button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-l') === _tab)); });
+    var hj = document.querySelector('.bccf-hoja'); if (hj) hj.classList.toggle('ver-hechas', _tab === 'hechas');
+    if (_tab === 'hechas') hechas(); else pendientes();
+  }
   function pendientes() {
     var c = document.getElementById('bccfLista'), cli = cliente(), nl = ++_nLista; if (!c) return;
     c.innerHTML = '<div class="bccf-cargando" role="status"><span class="bccf-spin"></span>Leyendo pendientes…</div>';
@@ -245,6 +253,59 @@
       marcar(); filtrar();
     }, function () { fallo('Sin conexión. Intente de nuevo.'); });
   }
+  // ---- Facturas hechas desde el taller (24-dic-2026): reimprimir y resolver las que quedaron en duda ----
+  var EST_H = { enviada: ['ok', 'Hecha'], dudosa: ['er', 'En duda'], enviando: ['am', 'Enviando'], anulada: ['er', 'Anulada'] };
+  function aviso(m, t) { if (typeof toast === 'function') toast(m, t); }
+  function pedirHechas(b) { var cli = cliente(); return cli ? cli.functions.invoke('infoplus-facturas-taller', { body: b }).then(leerResp).then(function (d) { return d || {}; }, function () { return {}; }) : Promise.resolve({}); }
+  function horaRD(iso, op) { try { return new Date(iso).toLocaleString('es-DO', Object.assign({ timeZone: 'America/Santo_Domingo' }, op)); } catch (_e) { return ''; } }
+  function hechas() {
+    var c = document.getElementById('bccfLista'), nl = ++_nLista; if (!c) return;
+    c.innerHTML = '<div class="bccf-cargando" role="status"><span class="bccf-spin"></span>Leyendo facturas…</div>';
+    pedirHechas({ accion: 'lista' }).then(function (d) {
+      if (nl !== _nLista || document.getElementById('bccfLista') !== c) return;
+      if (!d.ok) { c.innerHTML = '<div class="bccf-msg er" role="alert"><i class="ti ti-alert-circle"></i><span>' + esc(d.error || 'No se pudieron leer las facturas.') + '</span></div><button type="button" class="bccf-otro" id="bccfRe"><i class="ti ti-refresh"></i>Reintentar</button>'; document.getElementById('bccfRe').onclick = hechas; return; }
+      var l = d.facturas || [], art = function (f) { return (((f.ticket || {}).lineas || [])[0] || {}).descripcion || 'Prefactura ' + f.codprefactura; };
+      c.innerHTML = '<div class="bccf-lh"><span>Hechas<small>15 días · ' + l.length + '</small></span><button type="button" id="bccfRe" aria-label="Actualizar facturas"><i class="ti ti-refresh"></i></button></div>' +
+        (!l.length ? '<div class="bccf-vacio"><i class="ti ti-receipt-2"></i>Sin facturas</div>' : '<div class="bccf-card" style="overflow:hidden;margin-bottom:16px">' + l.map(function (f) { var e = EST_H[f.estado] || ['am', f.estado];
+          return '<button type="button" class="bccf-pe" data-f="' + esc(f.id) + '" data-t="' + esc([f.codfactura, f.codprefactura, art(f), f.cajera_nombre].join(' ')) + '"><span class="d"><b>' + esc(f.codfactura || 'Prefactura ' + f.codprefactura) + '</b><span class="l">' + esc(titulo(art(f))) + ' · ' + esc(horaRD(f.creado_en, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) + '</span></span><span class="m">' + rd(f.total) + (f.estado === 'enviada' ? '' : '<span class="bccf-pill bccf-' + e[0] + '">' + e[1] + '</span>') + '</span></button>';
+        }).join('') + '</div>');
+      document.getElementById('bccfRe').onclick = hechas;
+      Array.prototype.forEach.call(c.querySelectorAll('.bccf-pe'), function (b) { b.onclick = function () { abrirHecha(l.filter(function (f) { return f.id === b.getAttribute('data-f'); })[0], d.admin); }; });
+      marcar(); filtrar();
+    });
+  }
+  function abrirHecha(f, admin) {
+    ESTADO = nuevo(''); _hecha = f.id; marcar();
+    var c = document.getElementById('bccfCuerpo'), la = document.getElementById('bccfLado'), p = document.getElementById('bccfPie'), t = f.ticket || {}, e = EST_H[f.estado] || ['am', f.estado], duda = f.estado === 'dudosa' || f.estado === 'enviando';
+    if (p) { p.className = ''; p.innerHTML = ''; }
+    c.innerHTML = VOLVER.replace('Pendientes', 'Hechas') + '<div class="bccf-card bccf-vend"><div class="bccf-av" aria-hidden="true"><i class="ti ti-receipt"></i></div><div class="t"><b>' + esc(f.codfactura || 'Sin número') + '</b><span>' + (f.ncf ? 'NCF ' + esc(f.ncf) + ' · ' : '') + 'Prefactura #' + esc(f.codprefactura) + '</span></div><span class="bccf-pill bccf-' + e[0] + '">' + e[1] + '</span></div>' +
+      '<div class="bccf-card bccf-lst">' + (t.lineas || []).map(function (l) { return '<div class="bccf-it"><div class="ic"><i class="ti ' + icono(l) + '"></i></div><div class="d">' + esc(l.cantidad) + ' × ' + esc(titulo(l.descripcion || l.codarticulo)) + '</div><div class="m">' + rd(Number(l.precio) * Number(l.cantidad)) + '</div></div>'; }).join('') + '</div>' +
+      '<div class="bccf-res"><span>' + esc(horaRD(f.creado_en, { dateStyle: 'medium', timeStyle: 'short' })) + '</span><span>· ' + esc(t.caja || 'Caja') + (f.cajera_nombre ? ' · ' + esc(nombreCorto(f.cajera_nombre)) : '') + '</span></div>';
+    la.innerHTML = '<div class="bccf-tot" style="margin-top:12px"><span>Total</span><b>' + rd(f.total) + '</b></div>' +
+      (f.estado === 'enviada' && t.lineas ? '<button type="button" class="bccf-pri" id="bccfHImp"><i class="ti ti-printer"></i>Reimprimir</button>' : '') +
+      (duda ? '<div class="bccf-rev" role="alert"><b>En duda</b>No la facture otra vez<button type="button" id="bccfHBus">Buscar en Info Plus</button></div><div id="bccfHRes"></div>' : '');
+    enlazarVolver();
+    var im = document.getElementById('bccfHImp'), bu = document.getElementById('bccfHBus');
+    if (im) im.onclick = function () { imprimir(copia(f)); };
+    if (bu) bu.onclick = function () { bu.disabled = true; bu.textContent = 'Buscando…'; pedirHechas({ accion: 'buscar', id: f.id }).then(function (d) { if (_hecha !== f.id) return; bu.disabled = false; bu.textContent = 'Buscar otra vez'; resultado(f, d); }); };
+  }
+  function resultado(f, d) {
+    var r = document.getElementById('bccfHRes'); if (!r) return;
+    if (!d.ok) { r.innerHTML = '<div class="bccf-msg er" role="alert"><i class="ti ti-alert-circle"></i><span>' + esc(d.error || 'No se pudo leer Info Plus. Intente de nuevo.') + '</span></div>'; return; }
+    if (d.situacion === 'encontrada') r.innerHTML = '<div class="bccf-lb2">¿Es esta factura?</div><div class="bccf-bancos" style="grid-template-columns:1fr">' + d.candidatas.map(function (x) { return '<button type="button" data-n="' + esc(x.factura) + '">' + esc(x.factura) + ' · ' + rd(x.total) + '</button>'; }).join('') + '</div>';
+    else r.innerHTML = '<div class="bccf-msg av"><i class="ti ti-alert-triangle"></i><span>' + (d.situacion === 'no_aparece' ? 'No aparece en Info Plus.' + (d.puede_liberar ? '' : ' Avise al administrador.') : d.situacion === 'sin_comprobar' ? 'No se pudo comprobar. Revísela en Info Plus.' : 'Está facturada, pero no se encontró el número. Revísela en Info Plus.') + '</span></div>' + (d.puede_liberar ? '<button type="button" class="bccf-conf" id="bccfHLib" style="justify-content:center">Permitir facturarla</button>' : '');
+    var fin = function (x, m) { if (!x.ok) { aviso(x.error || 'No se guardó. Intente de nuevo.', 'error'); return; } aviso(m, 'success'); if (_hecha === f.id) volverALista(); };
+    Array.prototype.forEach.call(r.querySelectorAll('[data-n]'), function (b) { b.onclick = function () { var num = b.getAttribute('data-n');
+      Promise.resolve(typeof confirmar === 'function' ? confirmar('Compruebe ' + num + ' en Info Plus.\n\n¿Es la de la prefactura ' + f.codprefactura + '?', { ok: 'Sí, es esta', peligro: false }) : false).then(function (si) { if (!si) return; b.disabled = true; pedirHechas({ accion: 'confirmar', id: f.id, factura: num }).then(function (x) { b.disabled = false; fin(x, 'Factura guardada'); if (x.ok) document.dispatchEvent(new CustomEvent('caja:facturada', { detail: { codprefactura: String(f.codprefactura) } })); }); }); }; });
+    var lb = document.getElementById('bccfHLib');
+    if (lb) lb.onclick = function () { Promise.resolve(typeof pedirTexto === 'function' ? pedirTexto('Compruebe en Info Plus que no salió.\n\nMotivo para facturarla de nuevo', { placeholder: 'No salió en Info Plus' }) : null).then(function (m) { if (m == null) return; if (String(m).trim().length < 5) { aviso('Escriba el motivo.', 'error'); return; } lb.disabled = true; pedirHechas({ accion: 'liberar', id: f.id, motivo: m }).then(function (x) { lb.disabled = false; fin(x, 'Ya se puede facturar'); }); }); };
+  }
+  // La copia sale de la foto guardada al facturar: mismos artículos, pagos e IMEI. Lo recibido y la devuelta no se guardan.
+  function copia(f) {
+    var t = f.ticket, pg = (t.pagos || []).map(function (x) { return { forma: x.tipo === 'deposito' ? 'deposito' : x.forma, monto: x.monto, cuenta: x.cuenta }; });
+    return ticket({ codfactura: f.codfactura, ncf: f.ncf, copia: true, fecha: f.creado_en }, { ultimo: { resumen: t.resumen, lineas: t.lineas, imeis: t.imeis, cajero: t.cajero, caja: t.caja, cuentas: (t.pagos || []).filter(function (x) { return x.cuenta; }).map(function (x) { return { id: x.cuenta, etiqueta: x.banco }; }) }, pagos: pg, recibido: 0 }, 0);
+  }
+
   // Lo que se escribe arriba también filtra la lista: número, cliente, artículo o vendedor.
   function filtrar() {
     var i = document.getElementById('bccfPref'), q = norm(i && i.value), hay = 0; if (q === ESTADO.pref) q = '';
@@ -261,6 +322,7 @@
     var v = String((document.getElementById('bccfPref') || {}).value || '').replace(/\D/g, '');
     if (!v) { pintarError('Escriba el número de la prefactura.'); return; }
     if (v !== ESTADO.pref) ESTADO = nuevo(v);
+    _hecha = ''; var hj = document.querySelector('.bccf-hoja'); if (hj) hj.classList.remove('ver-hechas');
     marcar(); filtrar();
     preparar();
   }
@@ -367,7 +429,7 @@
     var d = est.ultimo, s = d.resumen, im = (d.imeis || []).slice(), r = function (l, v, c) { return '<div class="r' + (c ? ' ' + c : '') + '"><span>' + l + '</span><span>' + v + '</span></div>'; };
     var yo = d.cajero || '';
     return '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(j.codfactura || 'Factura') + '</title><style>@page{size:80mm auto;margin:0}*{box-sizing:border-box}body{width:72mm;margin:0 auto;padding:3mm 0 8mm;font:12px/1.4 Arial,Helvetica,sans-serif;color:#000;font-variant-numeric:tabular-nums}.c{text-align:center}.t{font-size:15px;font-weight:800;margin:1mm 0}.hr{border-top:1px dashed #000;margin:2.5mm 0}.r{display:flex;justify-content:space-between;gap:3mm}.r span:last-child{white-space:nowrap}.b{font-weight:800;font-size:15px}.m{font-size:11px}</style></head><body>' +
-      '<div class="c"><b>BAYOL CELL</b><div class="m">RNC 132095685</div>' + esc(s.tienda) + '<div class="t">FACTURA ' + esc(j.codfactura || '') + '</div>NCF ' + esc(j.ncf || 'pendiente') + '<div class="m">' + esc(new Date().toLocaleString('es-DO', { timeZone: 'America/Santo_Domingo', dateStyle: 'short', timeStyle: 'short' })) + '</div></div><div class="hr"></div>' +
+      '<div class="c"><b>BAYOL CELL</b><div class="m">RNC 132095685</div>' + esc(s.tienda) + '<div class="t">FACTURA ' + esc(j.codfactura || '') + '</div>' + (j.copia ? '<b>COPIA</b><br>' : '') + 'NCF ' + esc(j.ncf || (j.copia ? 'ver en Info Plus' : 'pendiente')) + '<div class="m">' + esc((j.fecha ? new Date(j.fecha) : new Date()).toLocaleString('es-DO', { timeZone: 'America/Santo_Domingo', dateStyle: 'short', timeStyle: 'short' })) + '</div></div><div class="hr"></div>' +
       (String(s.cliente) !== '1' ? 'Cliente: ' + esc(titulo(s.cliente_nombre)) + '<br>' : '') + 'Vendedor: ' + esc(nombreCorto(s.vendedor_nombre) || s.vendedor) + '<br>' + esc(d.caja || 'Caja') + (yo ? ' · ' + esc(nombreCorto(yo)) : '') + '<div class="hr"></div>' +
       d.lineas.map(function (l) { var x = ''; if (l.serial) for (var k = 0; k < Number(l.cantidad || 1) && im.length; k++) x += '<div class="m">IMEI ' + esc(im.shift()) + '</div>'; return r(esc(l.cantidad) + ' × ' + esc(titulo(l.descripcion || l.codarticulo)), num2(Number(l.precio) * Number(l.cantidad))) + x; }).join('') + '<div class="hr"></div>' +
       (Number(s.descuento) > 0 ? r('Subtotal', num2(s.subtotal)) + r('Descuento', '−' + num2(s.descuento)) : '') + r('TOTAL RD$', num2(s.total), 'b') + est.pagos.map(function (x) { var f = FORMAS_T[x.forma] || x.forma, c = esBanco(x) ? (d.cuentas || []).filter(function (z) { return z.id === x.cuenta; })[0] : null; return r(f + (c ? ' ' + esc(c.etiqueta) : ''), num2(x.monto)); }).join('') +
