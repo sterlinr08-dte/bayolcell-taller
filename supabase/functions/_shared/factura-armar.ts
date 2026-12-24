@@ -59,7 +59,7 @@ async function clienteInfo(base: string, clave: string, cod: string): Promise<an
 }
 const EXISTENCIAS = new Map<string, { t: number; n: number; fuera: boolean }>();   // igual: 60 s en la vista previa; el envío lee de nuevo
 
-export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boolean; precio?: boolean; admin?: boolean; cajero?: Cajero } = {}): Promise<any> {
+export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boolean; precio?: boolean; descuento?: boolean; admin?: boolean; cajero?: Cajero } = {}): Promise<any> {
   const codprefactura = String(body.codprefactura ?? "").replace(/\D/g, "");
   const forma = String(body.forma ?? "efectivo");
   // Pagos (30-nov-2026, dueño: «distribución por banco en el cuadre»): una o varias formas que suman el total.
@@ -129,7 +129,22 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   const conDesc = lineas.some((l) => Number(l.porcentaje || 0) > 0);
   lineas = cam.lineas; errores.push(...cam.errores); avisos.push(...cam.avisos);
   const cambiaTotal = cam.registro.some((x: any) => x.campo !== "nivel");
-  if (cambiaTotal && (Number(p.descuento || 0) > 0 || Number(p.descuentototal || 0) > 0 || (carro && conDesc))) errores.push("Tiene descuento. Cámbiela en Info Plus.");
+  // Descuento en pesos (dueño, 24-dic-2026: «también puedo autorizar»): administrador o permiso «ventas_facturar_descuento», con el tope de
+  // Configuración. Va en la cabecera, como en la prefactura: por ciento en `descuento` y pesos en `descuentototal`.
+  const puedeDesc = !!(opc.admin || opc.descuento), bruto = r2(lineas.reduce((s, l) => s + Number(l.precio || 0) * Number(l.cantidad || 0), 0));
+  const traia = r2(Number(p.descuentototal || 0) || (Array.isArray(p.detallesPreFactura) ? p.detallesPreFactura : []).reduce((s: number, l: any) => s + Number(l.precio || 0) * Number(l.cantidad || 0), 0) * Number(p.descuento || 0) / 100);
+  let descMax = opc.admin ? 100 : 0, nuevoDesc: number | null = null;
+  if (puedeDesc && !opc.admin) { const { data: cfg } = await sb.from("config_taller").select("prefactura_desc_max_pct").eq("id", 1).maybeSingle(); const v = Number((cfg as any)?.prefactura_desc_max_pct ?? 10); descMax = v >= 0 && v <= 100 ? v : 10; }
+  if (carro && carro.descuento != null) {
+    const d = r2(Number(carro.descuento));
+    if (!Number.isFinite(d) || d < 0) errores.push("Descuento no válido.");
+    else if (!puedeDesc) { if (d !== traia) errores.push("No tiene permiso para dar descuento."); }
+    else if (d > 0 && d >= bruto) errores.push("El descuento es mayor que la venta.");
+    else if (d > r2(bruto * descMax / 100) + 0.009) errores.push(`Descuento máximo ${descMax} % (${rd(bruto * descMax / 100)}).`);
+    else { nuevoDesc = d; if (d !== traia) cam.registro.push({ campo: "descuento", codarticulo: null, antes: traia, despues: d, cantidad: null }); }
+  }
+  if (cambiaTotal && nuevoDesc === null && (Number(p.descuento || 0) > 0 || Number(p.descuentototal || 0) > 0 || (carro && conDesc))) errores.push("Tiene descuento. Cámbiela en Info Plus.");
+  if (nuevoDesc !== null && conDesc) errores.push("Tiene descuento por artículo. Cámbiela en Info Plus.");
 
   // ¿Lleva IMEI? Si Info Plus tiene series del artículo: en compras sincronizadas o en listaserie de cualquier almacén.
   // Y las series que hay HOY en el almacén de la tienda (listaserie con codalmacen y codarticulo; Dagoberto, 22-oct-2026).
@@ -223,10 +238,10 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
       inicio: 0, mes: 0, despachado: 0, devuelto: 0, analogoi: 0, analogof: 0, caracteristicas: " ", descripcionunidad: String(l.descripcionunidad || "Unidad"), referencia: "" };
   });
   const suma = r2(detalles.reduce((s, d) => s + d.precio * d.cantidad, 0));
-  const total = cambiaTotal ? suma : r2(Number(p.total ?? suma));
+  const total = nuevoDesc !== null ? r2(suma - nuevoDesc) : cambiaTotal ? suma : r2(Number(p.total ?? suma));
   // Descuento de la cabecera: `descuento` es un POR CIENTO y `descuentototal` los pesos (prefactura real 118930, 22-oct-2026).
   // Las líneas van a precio completo y el total ya viene rebajado. Si el por ciento y los pesos no dicen lo mismo, no se adivina.
-  const pct = cambiaTotal ? 0 : Number(p.descuento || 0), pesos = cambiaTotal ? 0 : Number(p.descuentototal || 0);
+  const pct = nuevoDesc !== null ? (suma > 0 ? Math.round(nuevoDesc / suma * 1000000) / 10000 : 0) : cambiaTotal ? 0 : Number(p.descuento || 0), pesos = nuevoDesc !== null ? nuevoDesc : cambiaTotal ? 0 : Number(p.descuentototal || 0);
   const rebaja = r2(pesos || suma * pct / 100);
   if (pct < 0 || pesos < 0 || pct > 100 || rebaja > suma || (pct && pesos && Math.abs(suma * pct / 100 - pesos) > 0.5)) errores.push("El descuento no cuadra. Revísela en Info Plus.");
   else if (Math.abs(suma - rebaja - total) > 0.5) errores.push(`Los artículos suman ${rd(suma - rebaja)} y el total es ${rd(total)}. Revísela en Info Plus.`);
@@ -286,7 +301,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
     // (122422, 24-dic-2026) la rechazó con «syntax error at or near ","».
     codempleado: String(p.codempleado ?? ""), codempleado2: String(p.codempleado ?? ""), codempleado3: cajero || null,
     codlocalidad: Number(loc), codnivelprecio: cam.nivel, codprefactura: directa ? null : codprefactura,
-    total, descuento: Number(p.descuento || 0), descuentototal: Number(p.descuentototal || 0), impuesto: 0, impuestoley: 0, impuestoIncluido: true, noitbi: false,
+    total, descuento: pct, descuentototal: pesos, impuesto: 0, impuestoley: 0, impuestoIncluido: true, noitbi: false,
     credito: false, contraentrega: false, cobrada: false, efectivo: sumaCod(1), abono: 0, montodevuelto: 0,
     banco: transf[0] ? transf[0]._cta.banco : null, cuenta: transf[0] ? transf[0]._cta.cuenta : null, autorizacion: transf[0] ? transf.map((x) => x.referencia).join(" / ") : null,
     monto: r2(transf.reduce((s2, x) => s2 + x.monto, 0)), banco2: null, monto2: 0,
@@ -319,7 +334,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
     revision: { ...revision, confirmar },
     errores, avisos, faltan_imeis: faltan, sin_dato: sinDato,
     aviso_fijo: revision.estado === "sin_comprobar" ? "Confirme en Info Plus que no está facturada" : "",
-    regla, directa: !!directa, clave,
+    regla, puede_descuento: puedeDesc && !conDesc, desc_max: descMax, directa: !!directa, clave,
     resumen: { codprefactura, tienda: TIENDAS[loc] || loc, vendedor: String(p.codempleado ?? ""), vendedor_nombre: vendedorNombre, cliente_nombre: String(p.nombre ?? ""), tipo_venta: NIVELES[String(nivel)] || "Cliente final", nivel, cliente: String(p.codcliente ?? "1"), lineas: detalles.length, subtotal: suma, descuento: rebaja, total, fecha_prefactura: p.fecha, pagado, diferencia },
     pagos: pagosVista.map(({ _cta, ...x }) => x),
     cuentas: cuentas.map((c) => ({ id: c.id, etiqueta: c.etiqueta })),

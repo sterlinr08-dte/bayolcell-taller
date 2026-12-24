@@ -45,7 +45,8 @@ Deno.serve(async (req: Request) => {
   const body = await req.json().catch(() => ({}));
   const tk = await loginInfoPlus();
   const { data: perPrecio } = adm === true ? { data: true } : await caller.rpc("app_actor_tiene_permiso", { p_permiso: "ventas_facturar_precio" });
-  const arm = await armarFactura(body, tk, { fresca: true, cajero: yo, precio: perPrecio === true, admin: adm === true });
+  const { data: perDesc } = adm === true ? { data: true } : await caller.rpc("app_actor_tiene_permiso", { p_permiso: "ventas_facturar_descuento" });
+  const arm = await armarFactura(body, tk, { fresca: true, cajero: yo, precio: perPrecio === true, descuento: perDesc === true, admin: adm === true });
   if (arm.falla) return json(arm.falla, arm.status);
   if (!arm.listo) return json({ ok: false, error: "La factura no está lista.", errores: arm.vista.errores, faltan_imeis: arm.vista.faltan_imeis, falta_pago: arm.vista.falta_pago, falta: arm.vista.falta, revision: arm.vista.revision }, 422);
 

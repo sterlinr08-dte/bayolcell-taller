@@ -13,10 +13,10 @@ const tabla = (t) => { const f = []; let modo = 'leer', val, uno = false; const 
     insert: (v) => { modo = 'insert'; val = v; return q; }, update: (v) => { modo = 'update'; val = v; return q; }, maybeSingle: () => { uno = true; return q; }, single: () => { uno = true; return q; },
     then: (res) => { let d, error = null; if (modo === 'insert') { const l = [].concat(val); if (t === 'caja_facturas' && filas().some((r) => r.codprefactura === l[0].codprefactura && ACTIVO.includes(r.estado))) error = { code: '23505' }; else { d = l.map((v, i) => ({ id: 'n' + (filas().length + i + 1), ...v })); filas().push(...d); } } else { d = filas().filter((r) => f.every((g) => g(r))); if (modo === 'update') { TOCA.push([t, val]); d.forEach((r) => Object.assign(r, val)); } }
       return Promise.resolve({ data: uno ? (d || [])[0] ?? null : d, count: 0, error }).then(res); } }; return q; };
-globalThis.__sb = () => ({ from: tabla, rpc: async (f, a) => ({ error: null, data: f === 'app_is_admin' ? W.admin : f === 'app_actor_tiene_permiso' ? (a.p_permiso === 'ventas_facturar_precio' ? W.precio : true) : [W.admin ? { actor_type: 'usuario', actor_ref_id: '8ccbe4c8-e699-4cab-80a0-0d1634862d80' } : { actor_type: 'tecnico', actor_ref_id: 't1' }] }) });
+globalThis.__sb = () => ({ from: tabla, rpc: async (f, a) => ({ error: null, data: f === 'app_is_admin' ? W.admin : f === 'app_actor_tiene_permiso' ? (a.p_permiso === 'ventas_facturar_precio' ? W.precio : a.p_permiso === 'ventas_facturar_descuento' ? !!W.desc : true) : [W.admin ? { actor_type: 'usuario', actor_ref_id: '8ccbe4c8-e699-4cab-80a0-0d1634862d80' } : { actor_type: 'tecnico', actor_ref_id: 't1' }] }) });
 T.tecnicos = [{ id: 't1', nombre: 'YOSMEIRY PRUEBA', infoplus_codempleado: '1192', sucursal_id: 's' }]; T.sucursales = [{ id: 's', get codigo() { return W.suc; } }];
 T.infoplus_articulos = [['10', 300, 250], ['40', 700], ['1121', 0], ['1161', 100]].map(([codigo, p, m]) => ({ codigo, descripcion: codigo === '1121' ? 'SERVICIO TECNICO' : 'ART ' + codigo, costo: 5, niveles: p ? { 1: p, 2: p - 100 } : {}, niveles_min: m ? { 1: m } : null }));
-T.recepcion_prefacturas = [{ codprefactura: '', estado: 'x' }, { codprefactura: '2001', estado: 'x' }];
+T.config_taller = [{ id: 1, prefactura_desc_max_pct: 10 }]; T.recepcion_prefacturas = [{ codprefactura: '', estado: 'x' }, { codprefactura: '2001', estado: 'x' }];
 const PRE = { 2001: { l: [['10', 300, 1], ['40', 700, 2], ['1121', 500, 1]] }, 2002: { l: [['10', 300, 1]], desc: 10 }, 2003: { l: [['10', 300, 1]], pct: 5 }, 2004: { l: [['10', 300, 1], ['40', 0, 1]] } };
 globalThis.fetch = async (u, o = {}) => { u = String(u); const J = (b) => new Response(JSON.stringify(b)); let m;
   if (u.endsWith('/Login')) return J({ Data: [{ jwt: 't' }] });
@@ -96,4 +96,22 @@ Object.assign(fila(), { estado: 'enviada', ncf: null }); [s, j] = await anu(); o
 W.admin = false; W.lee = '';
 // ---- Devuelta en la copia ----
 W.enInfo = {}; for (const [k, dio, q] of [['r1', 500, 500], ['r2', 300, 300], ['r3', 100, null], ['r4', 'x', null], ['r5', undefined, null]]) { W.enInfo = {}; [s, j] = await enviar({ ...otra(k), recibido: dio }); T.caja_facturas.forEach((x) => { if (x.codfactura) x.codfactura += 'z'; }); ok('recibido ' + dio + ': queda ' + q, s === 200 && fila().ticket.recibido === q && !('recibido' in W.mandado) && W.mandado.montodevuelto === 0, [s, j, fila().ticket.recibido]); }
+// ---- Descuento (dueño: «también puedo autorizar»): administrador o permiso, con tope ----
+W.admin = false; W.precio = false; W.desc = false; W.resp = 200;
+[s, j] = await pre(BASE, 2100, { descuento: 100 }); ok('descuento sin permiso: no', err(j, /No tiene permiso para dar descuento/) && !j.puede_descuento, j);
+[s, j] = await pre(BASE, 2200, { descuento: 0 }); ok('sin permiso y en 0: pasa', j.listo, j);
+[s, j] = await ver({ codprefactura: '2002', pagos: ef(0), imeis: [], carro: { descuento: 0, lineas: [L(0, '10', 300)] } }); ok('sin permiso tampoco quita el que ya traía', err(j, /No tiene permiso/), j);
+W.desc = true;
+[s, j] = await pre(BASE, 2100, { descuento: 100 }); ok('autorizada: descuenta', j.listo && j.puede_descuento && j.desc_max === 10 && j.resumen.total === 2100 && j.resumen.subtotal === 2200 && j.resumen.descuento === 100, j);
+[s, j] = await pre(BASE, 1980, { descuento: 220 }); ok('autorizada: justo el máximo', j.listo, j);
+[s, j] = await pre(BASE, 1979.98, { descuento: 220.02 }); ok('autorizada: del máximo no pasa', err(j, /máximo 10 %/), j);
+[s, j] = await pre(con(BASE, 0, { precio: 250 }), 2050, { descuento: 100 }); ok('autorizada a descontar no puede bajar precios', err(j, /no puede bajar/), j);
+for (const d of [-5, 'abc', 2200, 9999]) { [s, j] = await pre(BASE, 100, { descuento: d }); ok('descuento ' + d + ': no', !j.listo && j.errores.length, j); }
+[s, j] = await ver({ codprefactura: '2002', pagos: ef(320), imeis: [], carro: { descuento: 30, lineas: [L(0, '10', 350)] } }); ok('jalada con descuento y cambiada: autorizada sí puede', j.listo && j.resumen.total === 320, j);
+[s, j] = await ver({ codprefactura: '2003', pagos: ef(290), imeis: [], carro: { descuento: 10, lineas: [L(0, '10', 300)] } }); ok('con descuento por artículo: se frena', err(j, /por artículo/), j);
+W.enInfo = {}; T.caja_facturas.forEach((x) => { if (x.codfactura) x.codfactura += 'y'; }); PRE[2005] = { l: [['10', 300, 1], ['40', 700, 1]] };
+[s, j] = await enviar({ ...dir([N('10', 300)], 270, {}, { descuento: 30 }), directa: { clave: 'desc'.padEnd(20, '0'), codcliente: '1' } }); ok('directa con descuento: a Info Plus van el por ciento, los pesos y el neto', s === 200 && W.mandado.descuento === 10 && W.mandado.descuentototal === 30 && W.mandado.total === 270 && W.mandado.efectivo === 270 && W.mandado.detallesFactura[0].precio === 300, [s, j, W.mandado]);
+ok('queda anotado quién dio el descuento', T.caja_factura_cambios.at(-1).campo === 'descuento' && T.caja_factura_cambios.at(-1).despues === 30 && T.caja_factura_cambios.at(-1).actor_nombre === 'YOSMEIRY PRUEBA', T.caja_factura_cambios.at(-1));
+W.desc = false; W.enInfo = {}; const np = W.posts; [s, j] = await enviar({ ...dir([N('10', 300)], 270, {}, { descuento: 30 }), directa: { clave: 'desc2'.padEnd(20, '0'), codcliente: '1' } }); ok('envío: sin permiso no sale', s === 422 && W.posts === np, j);
+W.admin = true; [s, j] = await pre(BASE, 1000, { descuento: 1200 }); ok('administrador: sin tope', j.listo && j.desc_max === 100, j); W.admin = false;
 console.log(mal ? mal + ' FALLOS' : 'TODO BIEN'); process.exit(mal ? 1 : 0);

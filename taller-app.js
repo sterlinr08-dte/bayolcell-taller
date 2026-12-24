@@ -22458,6 +22458,8 @@ function _rpCant(i, v) {
 // 24-dic-2026 (dueño: «que no pueda bajar el precio, solamente subir… esa misma regla en el taller»): quien factura sin el permiso
 // «Cambiar precio al facturar» solo sube, y no da descuento. Igual que en la pantalla Factura. Los demás empleados siguen como estaban.
 function _rpSoloSube() { try { return !isAdminUser() && tienePermiso('ventas_facturar') && !tienePermiso('ventas_facturar_precio'); } catch(e) { return false; } }
+// El descuento va aparte: el dueño puede autorizarlo con «Dar descuento al facturar» sin dejar bajar precios.
+function _rpSinDescuento() { try { return _rpSoloSube() && !tienePermiso('ventas_facturar_descuento'); } catch(e) { return false; } }
 function _rpPrecioMin(it) {
     if(!it || it.servicio) return 0;
     if(_rpSoloSube()) return it.niveles ? _rpNivelPrecio(it) : 0;
@@ -22481,7 +22483,7 @@ function _rpPrecio(i, v) {
 function _rpDescMaxPct() { const v = Number(cache.configTaller && cache.configTaller.prefactura_desc_max_pct); return (isFinite(v) && v >= 0 && v <= 100) ? v : 10; }
 function _rpDescPct(i, v) {
     let p = Math.min(100, Math.max(0, parseFloat(String(v).replace(/[,%]/g, '')) || 0));
-    const max = _rpSoloSube() ? 0 : _rpDescMaxPct();
+    const max = _rpSinDescuento() ? 0 : _rpDescMaxPct();
     if(p > max) { p = max; toast(max ? `Máx. ${max} %` : 'Sin permiso para descuento', 'error'); }
     _rpState.items[i].descPct = p; _rpMarcarCambio(); _rpRenderCart(); _rpRenderResumen();
 }
@@ -22490,7 +22492,7 @@ function _rpDescPct(i, v) {
 function _rpDescMonto(v) {
     if(!_rpState) return;
     let m = Math.max(0, parseFloat(String(v).replace(/[^0-9.]/g, '')) || 0);
-    if(m > 0 && _rpSoloSube()) { m = 0; toast('Sin permiso para descuento', 'error'); }
+    if(m > 0 && _rpSinDescuento()) { m = 0; toast('Sin permiso para descuento', 'error'); }
     const base = _rpTotales(_rpState.items, 0);
     const tope = Math.max(0, Math.round((base.subtotal * _rpDescMaxPct() / 100 - base.descuento) * 100) / 100);
     if(m > tope) { m = tope; toast(`Máx. ${_rpDescMaxPct()} % · quedan ${money(tope)}`, 'error'); }
@@ -25519,6 +25521,7 @@ const PERMISOS_DEF = [
             { id: 'ventas_cobrar', label: 'Cobrar pagos' },
             { id: 'ventas_facturar', label: 'Facturar prefacturas en Info Plus (cajera)' },
             { id: 'ventas_facturar_precio', label: 'Cambiar precio al facturar' },
+            { id: 'ventas_facturar_descuento', label: 'Dar descuento al facturar' },
             { id: 'ventas_cierre_caja', label: 'Cierre de caja' }
         ]
     },
