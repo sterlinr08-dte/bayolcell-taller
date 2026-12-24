@@ -377,16 +377,17 @@
 
   function pintarPie(d) {
     var p = document.getElementById('bccfPie'); if (!p) return;
-    var total = d ? d.resumen.total : 0, listo = !!(d && d.listo && faltaRecibir() <= 0) && !_sucio;
+    var total = d ? d.resumen.total : 0, listo = !!(d && d.listo && faltaRecibir() <= 0) && !_sucio, duda = !!(d && ESTADO && ESTADO.duda);
+    if (duda) listo = false;
     p.className = 'bccf-pie';
     p.innerHTML = '<div class="bccf-tot"><span>Total a cobrar' + (d && d.cajero ? '<small class="bccf-cobra">' + esc((d.caja || 'Caja') + ' · ' + nombreCorto(d.cajero)) + '</small>' : '') + (d && Number(d.resumen.descuento) > 0 ? '<small class="bccf-cobra">Descuento ' + rd(d.resumen.descuento, true) + '</small>' : '') + '</span><b' + (d ? '>' + rd(total, true) : ' style="color:#cbd5e1">RD$ 0.00') + '</b></div>' +
       '<button type="button" class="bccf-pri" id="bccfFacturar" ' + (listo ? '' : 'disabled') + '><i class="ti ti-printer"></i>Guardar e imprimir<span class="bccf-kbd">Ctrl+Enter</span></button>' +
-      '<div class="bccf-nota"><i class="ti ti-info-circle"></i>' + (d && d.envio ? 'Factura real · Gasta un NCF' : 'Envío apagado · Facture en Info Plus') + '</div>';
+      '<div class="bccf-nota"><i class="ti ti-info-circle"></i>' + (duda ? 'No la facture otra vez · Búsquela en Hechas' : d && d.envio ? 'Factura real · Gasta un NCF' : 'Envío apagado · Facture en Info Plus') + '</div>';
     // 01-dic-2026 · Paso 2: el botón llama al envío real (infoplus-factura-enviar). El servidor lo tiene APAGADO hasta
     // que Dagoberto confirme y el dueño apruebe la primera factura; mientras tanto contesta «apagado» y no guarda nada.
     var bf = document.getElementById('bccfFacturar');
     bf.onclick = function () {
-      if (bf.disabled || !ESTADO.ultimo || !ESTADO.ultimo.listo || faltaRecibir() > 0) return;
+      if (bf.disabled || ESTADO.duda || !ESTADO.ultimo || !ESTADO.ultimo.listo || faltaRecibir() > 0) return;
       if (d.envio !== 'prueba') { enviar(false); return; }
       // Prueba del dueño: crea una factura de verdad, así que se confirma antes.
       var est = ESTADO; bf.disabled = true;
@@ -407,8 +408,8 @@
             if (j && j.ok && j.enviado) { if (est === ESTADO) terminada(j, est); else aviso('Factura ' + (j.codfactura || '') + ' creada', 'success'); return; }
             if (j && j.confirmar === 'referencia') { bf.disabled = false; Promise.resolve(typeof confirmar === 'function' ? confirmar(j.error + '\n\n¿Es la misma transferencia?') : false).then(function (si) { if (si && est === ESTADO) enviar(true); }); return; }
             aviso((j && j.error) || 'No se confirmó. Revísela en Info Plus.', j && j.apagado ? 'info' : 'error');
-            bf.disabled = !!(j && j.dudosa);
-            if (!(j && j.dudosa)) bf.disabled = false;
+            if (j && j.dudosa && est === ESTADO) { est.duda = 1; pintarPie(est.ultimo); return; }
+            bf.disabled = false;
           });
         }, function () { bf.innerHTML = txt; bf.disabled = false; aviso('No se confirmó. Revísela en Info Plus.', 'error'); });
     }
@@ -642,7 +643,7 @@
     var el = document.getElementById('bccfDev'); if (!el) return;
     var f = faltaRecibir(), n = Number(ESTADO.recibido) || 0;
     el.className = 'bccf-dev' + (n && f > 0 ? ' mal' : ''); el.innerHTML = '<span>' + (n && f > 0 ? 'Falta' : 'Devuelta') + '</span><b>' + rd(n ? Math.abs(f) : 0, true) + '</b>';
-    var bf = document.getElementById('bccfFacturar'); if (bf && !ESTADO.ocupado) bf.disabled = !(ESTADO.ultimo && ESTADO.ultimo.listo && f <= 0) || _sucio;
+    var bf = document.getElementById('bccfFacturar'); if (bf && !ESTADO.ocupado) bf.disabled = !!ESTADO.duda || !(ESTADO.ultimo && ESTADO.ultimo.listo && f <= 0) || _sucio;
   }
   var _sucio = false;
   var _tPagos = null;
