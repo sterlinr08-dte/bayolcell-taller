@@ -10,5 +10,6 @@
 - **Caso que ahora se frena:** quitar un servicio de RD$ 500 de la prefactura y agregar otro más barato. Lo hace el administrador.
 - **Archivos:** `taller-caja-factura.js`, `taller.html`, `supabase/functions/_shared/factura-carro.ts` y pruebas (`factura-tres-fallas.cjs` nueva).
 - **Sin tocar:** `main`, funciones en vivo, base de datos, permisos e Info Plus. Ninguna factura real.
-- **Sin comprobar:** Safari (WebKit no está en este equipo; lo corre GitHub al abrir el PR) y una factura real.
+- **Sin comprobar:** Safari (WebKit no está en este equipo y las pruebas de GitHub no incluyen Factura) y una factura real.
 - **Al publicar:** volver a subir `infoplus-factura-preparar`, `infoplus-factura-enviar` e `infoplus-facturas-taller` (las tres llevan `factura-carro.ts`), y después la pantalla.
+- **Pruebas simuladas en verde:** factura-tres-fallas 71, facturar-pantalla 301, auditoria-pantalla 102, facturar-menu 52, prefactura-a-facturar 51, factura-carro 109, facturar-servidor 153, auditoria-servidor 76 y prefactura-precio-minimo. «lento: el segundo precio no se pierde» falla a veces con el equipo cargado, también en la versión publicada.
