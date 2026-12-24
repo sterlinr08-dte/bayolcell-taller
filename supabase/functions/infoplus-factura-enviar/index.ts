@@ -15,9 +15,13 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // - Info Plus rechaza claro (4xx) → «rechazada» y se libera el bloqueo. Sin respuesta clara (tiempo agotado, 5xx,
 //   respuesta ilegible) → «dudosa»: el bloqueo se queda hasta revisarlo a mano, porque la API no puede anular.
 // - Aviso (no bloqueo) si la referencia de una transferencia ya se usó en otra factura del taller.
+// - 24-dic-2026: Info Plus crea la factura sin decir el número → se busca solo (_shared/factura-respuesta.ts). Un error dentro de
+//   un 200 pasa a «rechazada» solo si se comprueba que no quedó ninguna factura; si no, sigue «dudosa».
 // - 23-dic-2026: antes de enviar se vuelve a leer en Info Plus si la prefactura ya se facturó (_shared/prefactura-estado.ts).
 import { armarFactura, cors, json, SB_URL, SB_ANON, API, loginInfoPlus, hoyRD } from "../_shared/factura-armar.ts";
 import { envioAbierto, quienCobra } from "../_shared/factura-cajero.ts";
+import { buscarNumero, lectorFactura, leerRespuesta } from "../_shared/factura-respuesta.ts";
+import { estadoPorCantidad, lectorConsulta, sumarDias } from "../_shared/prefactura-estado.ts";
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -60,7 +64,7 @@ Deno.serve(async (req: Request) => {
     codprefactura: arm.factura.codprefactura, codlocalidad: Number(arm.loc), fecha, estado: "enviando", total: arm.total,
     vendedor_cod: arm.vendedor, cajera_tipo: yo.tipo, cajera_id: yo.id, cajera_nombre: nombre,
     // Foto del ticket (sin costos): sirve para reimprimir y para buscarla si queda en duda.
-    ticket: { resumen: arm.vista.resumen, lineas: arm.vista.lineas, pagos: arm.vista.pagos, imeis: arm.vista.imeis, cajero: arm.vista.cajero, caja: arm.vista.caja },
+    ticket: { resumen: arm.vista.resumen, lineas: arm.vista.lineas, pagos: arm.vista.pagos, imeis: arm.vista.imeis, cajero: arm.vista.cajero, caja: arm.vista.caja, envio: { fecha: arm.factura.fecha, hora: arm.factura.hora, comentario: arm.factura.comentario } },
   }).select("id").single();
   if (eIns) {
     if ((eIns as any).code === "23505") return json({ ok: false, error: "Ya se facturó o se está facturando." }, 409);
@@ -96,14 +100,38 @@ Deno.serve(async (req: Request) => {
     return json({ ok: false, dudosa: true, error: "Info Plus no contestó. No la facture otra vez. Revísela en Info Plus." }, 504);
   }
   let j: any = null; try { j = JSON.parse(texto); } catch (_e) { /* se guarda el texto */ }
-  const d = Array.isArray(j?.Data) ? j.Data[0] : j?.Data;
-  const codfactura = String(d?.codfactura ?? d?.CodFactura ?? "").trim();
-  if (status >= 200 && status < 300 && codfactura) {
-    await marcar({ estado: "enviada", codfactura, ncf: String(d?.ncf ?? d?.NCF ?? "") || null, respuesta: j, enviado_en: new Date().toISOString() });
+  const resp = leerRespuesta(status, j), f = arm.factura;
+  const listar = lectorConsulta((Deno.env.get("INFOPLUS_BASE") || "bayol").trim(), (Deno.env.get("INFOPLUS_CLAVE") || "").trim());
+  // Con tope de 12 s: la cajera no se queda esperando. Si se pasa, cuenta como «no se pudo leer».
+  const tope = <T>(p: Promise<T>) => { let t: ReturnType<typeof setTimeout>; return Promise.race([p, new Promise<never>((_r, no) => { t = setTimeout(() => no(new Error("tope")), 12000); })]).finally(() => clearTimeout(t)); };
+  const buscar = () => tope(buscarNumero(listar, lectorFactura(API, tk),
+    { loc: String(arm.loc), fecha: f.fecha, totales: [arm.total, Number(arm.vista.resumen.subtotal)], lineas: f.detallesFactura }, { fecha: f.fecha, hora: f.hora, comentario: f.comentario, total: arm.total }));
+  const hecha = async (codfactura: string, ncf: string) => {
+    await marcar({ estado: "enviada", codfactura, ncf: ncf || null, respuesta: j, error: null, enviado_en: new Date().toISOString() });
+    return json({ ok: true, enviado: true, codfactura, ncf: ncf || null });
+  };
+  if (resp.tipo === "creada") {
+    // Primero queda anotado que se creó; el número se busca después. Pase lo que pase, no se puede facturar otra vez.
+    if (!resp.codfactura) await marcar({ estado: "dudosa", respuesta: j, error: "Creada en Info Plus. Falta el número." });
     // La prefactura del taller queda «Facturada» y ya no se edita. Si no se puede marcar, la factura sigue siendo buena.
-    const { error: eMar } = await sb.from("recepcion_prefacturas").update({ estado: "facturada" }).eq("codprefactura", arm.factura.codprefactura);
+    const { error: eMar } = await sb.from("recepcion_prefacturas").update({ estado: "facturada" }).eq("codprefactura", f.codprefactura);
     if (eMar) console.error("[infoplus-factura-enviar] no se marcó la prefactura");
-    return json({ ok: true, enviado: true, codfactura, ncf: d?.ncf ?? null });
+    if (resp.codfactura) return hecha(resp.codfactura, resp.ncf);
+    for (const espera of [0, 1500]) {
+      if (espera) await new Promise((r) => setTimeout(r, espera));
+      const n = await buscar().catch(() => null);
+      if (n) return hecha(n.codfactura, n.ncf);
+    }
+    return json({ ok: false, dudosa: true, creada: true, error: "Factura creada. Búsquela en Hechas." });
+  }
+  if (resp.tipo === "rechazo") {
+    // Solo se libera si no quedó ninguna factura nuestra y la prefactura sigue sin facturar. Si no se puede leer, queda en duda.
+    const dp = String(arm.vista.resumen.fecha_prefactura || f.fecha).slice(0, 10);
+    const limpia = await Promise.all([buscar(), listar("Prefactura", dp, sumarDias(dp, 1))]).then(([n, pre]) => !n && estadoPorCantidad(pre, f.codprefactura) === "nada").catch(() => false);
+    if (limpia) {
+      await marcar({ estado: "rechazada", respuesta: j, error: "Info Plus no la aceptó: " + String(j?.Message ?? "").trim().slice(0, 200) });
+      return json({ ok: false, error: "Info Plus no la aceptó. Avise al administrador." }, 422);
+    }
   }
   if (status >= 400 && status < 500) {
     await marcar({ estado: "rechazada", respuesta: j ?? { texto: texto.slice(0, 2000) }, error: `Info Plus rechazó (${status})` });
