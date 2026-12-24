@@ -22,7 +22,7 @@ globalThis.fetch = async (u, o = {}) => {
   if ((m = /listaarticulos\?.*codarticulo=(\d+)&codalmacen=7$/.exec(u))) { W.leeHay = (W.leeHay || 0) + 1; const x = (W.hay || {})[m[1]]; if (x === 'cae') throw new Error('red'); if (x === 'texto') return J({ status: 200, message: 'Input string was not in a correct format.', data: null }); return J({ data: x === 'no' ? [] : [{ codigo: m[1], cantidad: x ?? 99 }] }); }
   if (u.includes('ListaArticulos')) return J({ data: /codarticulo=20\b/.test(u) && /codalmacen=7/.test(u) ? W.serie.map((s) => ({ serie: s, localidad: 'NAVARRETE' })) : [] });
   if (u.includes('cuentabanco')) return J({ data: [{ Cuenta: '1234567890', Banco: 'BANCO BHD', Moneda: 'DOP' }, ...(W.bancos ? [{ Cuenta: '5554444', Banco: 'BANCO POPULAR', Moneda: 'DOP' }] : [])] });
-  if ((m = /apicliente.*\/api\/(Prefactura|factura)\?/.exec(u))) { if (W.consulta === 'cae') throw new Error('red'); if (W.consulta === 'texto') return J({ status: 200, message: 'Input string was not in a correct format.', data: null }); return J({ status: 200, data: CONS[m[1]] }); }
+  if ((m = /apicliente.*\/api\/(Prefactura|factura)\?/.exec(u))) { if (W.larga && W.larga.test(u)) throw new Error('red'); if (W.consulta === 'cae') throw new Error('red'); if (W.consulta === 'texto') return J({ status: 200, message: 'Input string was not in a correct format.', data: null }); return J({ status: 200, data: CONS[m[1]] }); }
   throw new Error('ruta no simulada ' + u);
 };
 globalThis.__sb = () => ({
@@ -53,6 +53,8 @@ r = await arma(1002, pago(300)); ok('pendiente: lista (otra venta del artículo,
   delete PRE[1009]; await v('cruce: sin el detalle, sigue avisando', 1007, 'parecida', 'CO7');
   CONS.factura = G.factura.concat(venta('CO7', tres, '1192')); await v('cruce: factura de otro vendedor no es suya', 1008, 'facturada', undefined);
   CONS.factura = G.factura.concat(venta('CO7', tres, '833', '2026-12-20')); await v('cruce: factura con fecha atrasada también se encuentra', 1008, 'facturada', 'CO7');
+  CONS.factura = G.factura.concat(venta('CO7', tres)); W.larga = /factura\?.*fechainicial=2026-12-09/;
+  await v('cruce: falla la lectura larga, la facturada sigue bloqueada', 1008, 'facturada', undefined); await v('cruce: falla la lectura larga, la parecida sigue avisando', 1007, 'parecida', 'CO7'); W.larga = null;
   CONS.factura = G.factura; CONS.Prefactura = G.Prefactura; ok('cruce: solo lecturas', W.posts === 0 && W.rutas.some((u) => /Prefactura\?.*fechainicial=2026-12-19/.test(u)) && W.rutas.some((u) => /factura\?.*fechainicial=2026-12-09/.test(u)), W.rutas.filter((u) => /apicliente/.test(u)).slice(0, 2));
 }
 W.serie = ['350000000000001'];
@@ -80,6 +82,7 @@ let [s, j] = await pedir(); const n = (j.prefacturas || []).map((x) => x.codpref
 ok('lista: solo sin facturar, de Navarrete, nuevas primero', s === 200 && n.join() === '1006,1005,1003,1002' && j.prefacturas.filter((x) => x.revisar).length === 1, j);
 ok('lista: marca la 122311 para revisar', j.prefacturas.find((x) => x.codprefactura === '1003').revisar === 'CO1');
 ok('lista: sin costos, teléfono ni código de cliente', !/costo|809|codcliente|"55"/i.test(JSON.stringify(j)), j);
+W.larga = /factura\?.*fechainicial=2026-11-25/; W.rutas = []; [s, j] = await pedir(); ok('lista: si falla la lectura del cruce, carga igual y sigue avisando', s === 200 && j.prefacturas.length === 4 && j.prefacturas.find((x) => x.codprefactura === '1003').revisar === 'CO1' && W.rutas.some((u) => W.larga.test(u)), j); W.larga = null;
 W.permiso = false; [s] = await pedir(); ok('lista: sin permiso 403', s === 403); [s] = await pedir({}, {}); ok('lista: sin sesión 401', s === 401); W.permiso = true;
 W.consulta = 'texto'; [s, j] = await pedir(); ok('lista: si Info Plus falla dice error, no «vacía»', s === 502 && !j.ok); W.consulta = 'bien';
 await import(D + 'infoplus-factura-enviar/index.ts'); const enviar = servir, pedirA = async (f, body) => { const q = await f(new Request('http://f', { method: 'POST', headers: { Authorization: 'Bearer x' }, body: JSON.stringify(body) })); return [q.status, await q.json()]; }; W.posts = 0; W.inserts = 0; W.rutas = [];

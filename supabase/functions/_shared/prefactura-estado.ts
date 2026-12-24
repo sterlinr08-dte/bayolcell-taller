@@ -77,12 +77,16 @@ export async function revisarPrefactura(p: { cod: string; loc: string; fecha: st
   const desde = dia(p.fecha);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(desde)) return { estado: "sin_comprobar" };
   try {
-    const [pre, fac] = await Promise.all([leer("Prefactura", sumarDias(desde, -ANTES_PRE), hoy), leer("factura", sumarDias(desde, -ANTES_FAC), hoy)]);
+    // El bloqueo se decide con la lectura corta. La larga (cruce) solo ayuda: si falla, queda el resultado de siempre.
+    const [pre, fac] = await Promise.all([leer("Prefactura", desde, sumarDias(desde, 1)), leer("factura", desde, hoy)]);
+    const facLarga = () => leer("factura", sumarDias(desde, -ANTES_FAC), hoy);
     const e = estadoPorCantidad(pre, p.cod);
-    if (e === "facturada") { const f = facturasIguales(fac, p.loc, p.vendedor, p.lineas); return f.length === 1 ? { estado: e, factura: f[0] } : { estado: e }; }
+    if (e === "facturada") { const f = facturasIguales(await facLarga().catch(() => []), p.loc, p.vendedor, p.lineas); return f.length === 1 ? { estado: e, factura: f[0] } : { estado: e }; }
     if (e === "parcial") return { estado: e };
     if (e === "no_aparece") return { estado: "sin_comprobar" };
-    const v = await parecidaSinDueno(fac, pre, { loc: p.loc, vendedor: p.vendedor, desde, lineas: p.lineas }, detalle);
+    const b = { loc: p.loc, vendedor: p.vendedor, desde, lineas: p.lineas }, [primera] = ventasParecidas(fac, b);
+    if (!primera) return { estado: "libre" };
+    const v = await Promise.all([facLarga(), leer("Prefactura", sumarDias(desde, -ANTES_PRE), hoy)]).then(([f, q]) => parecidaSinDueno(f, q, b, detalle)).catch(() => primera);
     return v ? { estado: "parecida", ...v } : { estado: "libre" };
   } catch (_e) { return { estado: "sin_comprobar" }; }
 }

@@ -14,6 +14,8 @@ Igual = misma tienda, mismo vendedor y mismas líneas (artículo, cantidad y pre
 1. Prefactura facturada con una sola factura igual: dice «Parece la CO…».
 2. Una venta parecida que ya es de otra prefactura facturada no avisa. Hace falta que haya tantas prefacturas iguales como facturas iguales; si falta un dato, el aviso se queda.
 
+El bloqueo se decide con la lectura corta de siempre (2 días de prefacturas). La larga (13 días más de facturas) solo sirve para el cruce: si falla, la facturada sigue bloqueada, la parecida sigue avisando y la lista carga igual.
+
 ## Resultado con esos datos
 | Prefactura | Antes | Ahora |
 |---|---|---|
@@ -28,7 +30,10 @@ Igual = misma tienda, mismo vendedor y mismas líneas (artículo, cantidad y pre
 `_shared/prefactura-estado.ts`, `_shared/factura-armar.ts`, `infoplus-prefacturas-pendientes`, `taller-caja-factura.js` (`caja22`), `taller.html` y pruebas.
 
 ## Pruebas
-Facturar servidor 128 (10 nuevas), Facturar pantalla 145, auditoría servidor 56 y pantalla 69, menú 36, Prefactura a Facturar 48. No probado con sesión real.
+Facturar servidor 131 (13 nuevas), Facturar pantalla 147, auditoría servidor 56 y pantalla 69, menú 36, Prefactura a Facturar 48. No probado con sesión real.
+
+## Falta antes de publicar
+El dueño mira en Info Plus Web: 122404 (debe decir CO00101575), 122418 (vacía) y 122370 (CO00101574). Si la 122404 no coincide, la regla no se publica.
 
 ## Al publicar
 Funciones `infoplus-factura-preparar`, `infoplus-factura-enviar`, `infoplus-prefacturas-pendientes` e `infoplus-facturas-taller` (comparten archivos), y después la página. Sin migraciones.
