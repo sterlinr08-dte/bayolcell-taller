@@ -145,6 +145,12 @@
       '.bccf-rev{margin-top:12px;padding:12px;border-radius:16px;background:#fef3c7;color:#92400e;font-size:14px}.bccf-rev b{display:block;font-size:15px}.bccf-rev button{width:100%;min-height:48px;margin-top:10px;border:0;border-radius:12px;background:#92400e;color:#fff;font-size:15px;font-weight:600;cursor:pointer}.bccf-rev .bccf-conf{background:#fff;color:#334155;border:1px solid rgba(15,23,42,.12);text-align:left;line-height:1.25;padding:8px 14px}.bccf-rev .bccf-conf i{flex:none}.bccf-rev .bccf-conf[aria-checked="true"]{background:#f0fdf4;color:#15803d;border-color:#86efac}',
       '.bccf-dev{display:flex;align-items:center;justify-content:space-between;margin:10px 4px 2px;font-size:14px;color:#475569}.bccf-dev b{font-size:20px;color:#0f172a;font-variant-numeric:tabular-nums}.bccf-dev.mal b{color:#b45309}',
       '.bccf-bill{display:flex;gap:6px;margin-top:8px}.bccf-bill button{flex:1;min-height:44px;border-radius:12px;border:1px solid rgba(15,23,42,.12);background:#fff;font-size:14px;font-weight:600;color:#334155;cursor:pointer}',
+      // Micro animación «A» (dueño, 24-dic-2026): puntos en ola mientras trabaja y un ✓ que se dibuja al terminar. Solo transform, opacity y trazo.
+      '.bccf-pts{display:inline-flex;gap:5px}.bccf-pts i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:bccfOla .9s cubic-bezier(.22,1,.36,1) infinite}.bccf-pts i:nth-child(2){animation-delay:.12s}.bccf-pts i:nth-child(3){animation-delay:.24s}@keyframes bccfOla{0%,60%,100%{transform:none;opacity:.55}30%{transform:translateY(-6px);opacity:1}}',
+      '.bccf-conf.bccf-sig{justify-content:center;margin-top:10px;color:#1d4ed8}',
+      '.bccf-pri.bccf-ocup[disabled]{opacity:1;cursor:progress}',
+      '.bccf-ok{display:block;width:56px;height:56px;margin:0 auto;color:#15803d;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:bccfOk .26s cubic-bezier(.34,1.56,.64,1) both}.bccf-ok path{stroke-dasharray:16;stroke-dashoffset:16;animation:bccfTrazo .32s .14s cubic-bezier(.22,1,.36,1) forwards}@keyframes bccfOk{from{transform:scale(.8);opacity:0}}@keyframes bccfTrazo{to{stroke-dashoffset:0}}',
+      '@media(prefers-reduced-motion:reduce){.bccf-pts i,.bccf-ok,.bccf-ok path{animation:none}.bccf-ok path{stroke-dashoffset:0}}',
       '.bccf-fin{text-align:center;padding:26px 18px 30px}.bccf-fin>i{font-size:48px;color:#15803d}.bccf-fin b.n{display:block;font-size:22px;margin:6px 0 14px}.bccf-fin dl{display:grid;grid-template-columns:1fr auto;gap:10px 16px;text-align:left;margin:0 0 18px;font-size:15px}.bccf-fin dt{color:#64748b}.bccf-fin dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}',
       '.bccf-ed{padding:12px;margin-top:10px}.bccf-ed .bccf-campo{margin:0}.bccf-edl{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(15,23,42,.06);font-size:14px}.bccf-edl:first-of-type{border-top:0}.bccf-edl .n{display:flex;align-items:center;gap:4px;min-width:0}.bccf-edl .n span{overflow:hidden;text-overflow:ellipsis}.bccf-edl .bccf-campo{padding:0 12px;min-height:50px}.bccf-edl .bccf-campo input{font-size:16px;width:100%}',
       '.bccf-res1{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(15,23,42,.06);font-size:14px}.bccf-res1 .d{flex:1;min-width:0}.bccf-res1 .d small{display:block;color:#64748b;font-size:13px}.bccf-res1 button{min-height:44px;min-width:44px;padding:0 10px;border-radius:12px;border:1px solid rgba(15,23,42,.12);background:#fff;font-size:13px;font-weight:600;color:#1d4ed8;cursor:pointer}',
@@ -379,13 +385,14 @@
     pintarPie(null);
   }
 
+  var PUNTOS = '<span class="bccf-pts" aria-hidden="true"><i></i><i></i><i></i></span>';
   function pintarPie(d) {
     var p = document.getElementById('bccfPie'); if (!p) return;
     var total = d ? d.resumen.total : 0, listo = !!(d && d.listo && faltaRecibir() <= 0) && !_sucio, duda = !!(d && ESTADO && ESTADO.duda);
     if (duda) listo = false;
     p.className = 'bccf-pie';
     p.innerHTML = '<div class="bccf-tot"><span>Total a cobrar' + (d && d.cajero ? '<small class="bccf-cobra">' + esc((d.caja || 'Caja') + ' · ' + nombreCorto(d.cajero)) + '</small>' : '') + (d && Number(d.resumen.descuento) > 0 ? '<small class="bccf-cobra">Descuento ' + rd(d.resumen.descuento, true) + '</small>' : '') + '</span><b' + (d ? '>' + rd(total, true) : ' style="color:#cbd5e1">RD$ 0.00') + '</b></div>' +
-      '<button type="button" class="bccf-pri" id="bccfFacturar" ' + (listo ? '' : 'disabled') + '>' + (duda && ESTADO.duda === 3 ? '<span class="bccf-spin"></span>Comprobando…' : '<i class="ti ti-printer"></i>Guardar e imprimir<span class="bccf-kbd">Ctrl+Enter</span>') + '</button>' +
+      '<button type="button" class="bccf-pri' + (duda && ESTADO.duda === 3 ? ' bccf-ocup' : '') + '" id="bccfFacturar" ' + (listo ? '' : 'disabled') + '>' + (duda && ESTADO.duda === 3 ? 'Comprobando' + PUNTOS : '<i class="ti ti-printer"></i>Guardar e imprimir<span class="bccf-kbd">Ctrl+Enter</span>') + '</button>' +
       '<div class="bccf-nota"><i class="ti ti-info-circle"></i>' + (duda ? (ESTADO.duda === 2 ? 'Factura creada · Avise al administrador' : ESTADO.duda === 3 ? 'No la facture otra vez' : 'No la facture otra vez · Avise al administrador') : d && d.envio ? 'Factura real · Gasta un NCF' : 'Envío apagado · Facture en Info Plus') + '</div>';
     // 01-dic-2026 · Paso 2: el botón llama al envío real (infoplus-factura-enviar). El servidor lo tiene APAGADO hasta
     // que Dagoberto confirme y el dueño apruebe la primera factura; mientras tanto contesta «apagado» y no guarda nada.
@@ -403,37 +410,54 @@
     function enviar(confirmarRef) {
       var cli = cliente(), est = ESTADO;
       if (!cli) return;
-      bf.disabled = true; var txt = bf.innerHTML; bf.innerHTML = '<span class="bccf-spin"></span>Enviando…';
-      var aviso = function (m, tipo) { if (typeof toast === 'function') toast(m, tipo); };
+      bf.disabled = true; var txt = bf.innerHTML; bf.classList.add('bccf-ocup'); bf.innerHTML = 'Enviando' + PUNTOS;
+      var aviso = function (m, tipo) { if (typeof toast === 'function') toast(est === ESTADO ? m : 'Prefactura ' + est.pref + ': ' + m, tipo); };
+      permitirSeguir(est);
       cli.functions.invoke('infoplus-factura-enviar', { body: Object.assign(cuerpoEnvio(est), { confirmar_referencia: !!confirmarRef }) })
         .then(function (r) {
           return leerResp(r).then(function (j) {
-            bf.innerHTML = txt;
-            if (j && j.ok && j.enviado) { if (est === ESTADO) terminada(j, est); else aviso('Factura ' + (j.codfactura || '') + ' creada', 'success'); return; }
-            if (j && j.confirmar === 'referencia') { bf.disabled = false; Promise.resolve(typeof confirmar === 'function' ? confirmar(j.error + '\n\n¿Es la misma transferencia?') : false).then(function (si) { if (si && est === ESTADO) enviar(true); }); return; }
+            bf.classList.remove('bccf-ocup'); bf.innerHTML = txt;
+            if (j && j.ok && j.enviado) { acabada(j, est); return; }
+            if (j && j.confirmar === 'referencia' && est === ESTADO) { quitarSeguir(est); bf.disabled = false; Promise.resolve(typeof confirmar === 'function' ? confirmar(j.error + '\n\n¿Es la misma transferencia?') : false).then(function (si) { if (si && est === ESTADO) enviar(true); }); return; }
             if (!j || j.dudosa) { comprobar(est, !j ? 'perdida' : j.creada ? 'creada' : ''); return; }
-            aviso(j.error || 'No se envió. Intente de nuevo.', j.apagado ? 'info' : 'error');
+            quitarSeguir(est); aviso(j.error || 'No se envió. Intente de nuevo.', j.apagado ? 'info' : 'error');
             bf.disabled = false;
           });
-        }, function () { bf.innerHTML = txt; comprobar(est, 'perdida'); });
+        }, function () { bf.classList.remove('bccf-ocup'); bf.innerHTML = txt; comprobar(est, 'perdida'); });
     }
   }
 
   // Sin respuesta clara, el sistema la busca solo y termina como una factura normal. Nadie tiene que ir a buscarla (dueño, 24-dic-2026).
   // Si tampoco así aparece, se queda bloqueada y lo revisa el administrador. Solo se vuelve a permitir si el servidor nunca la recibió.
   var ESPERAS = [1500, 4000, 8000, 15000];
+  // «30 segundos es mucho» (dueño, 24-dic-2026): a los 6 s de tocar, la cajera puede seguir con otra. El sistema termina solo y avisa.
+  function permitirSeguir(est) {
+    est.ocupada = 1; clearTimeout(est.tSeguir);
+    est.tSeguir = setTimeout(function () { if (est.ocupada) { est.seguir = 1; pintarSeguir(est); } }, window.__bccfSeguir || 6000);
+  }
+  function quitarSeguir(est) { est.ocupada = est.seguir = 0; clearTimeout(est.tSeguir); var b = document.getElementById('bccfSeguir'); if (b && est === ESTADO) b.remove(); }
+  function pintarSeguir(est) {
+    var p = document.getElementById('bccfPie'), n = p && p.querySelector('.bccf-nota'); if (!n || !est.seguir || est !== ESTADO || document.getElementById('bccfSeguir')) return;
+    n.innerHTML = '<i class="ti ti-info-circle"></i>Le avisamos al terminar';
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'bccfSeguir'; b.className = 'bccf-conf bccf-sig'; b.textContent = 'Cobrar otra'; b.onclick = volverALista; n.after(b);
+  }
+  function acabada(x, est) {
+    quitarSeguir(est); if (est === ESTADO) { terminada(x, est); return; }
+    aviso('Factura ' + (x.codfactura || est.pref) + ' lista en Hechas', 'success');
+    document.dispatchEvent(new CustomEvent('caja:facturada', { detail: { codprefactura: String(est.pref) } }));
+  }
   function comprobar(est, como) {
-    est.duda = 3; if (est === ESTADO) pintarPie(est.ultimo);
+    est.duda = 3; if (est === ESTADO) { pintarPie(est.ultimo); pintarSeguir(est); }
     var k = 0, visto = false;
     (function otra() {
       setTimeout(function () {
         pedirHechas({ accion: 'resolver', codprefactura: String(est.pref) }).then(function (d) {
           var x = d.ok && (d.resueltas || [])[0]; if (d.ok && d.existe) visto = true;
-          if (x) { if (est === ESTADO) terminada(x, est); else aviso('Factura ' + x.codfactura + ' creada', 'success'); return; }
+          if (x) { acabada(x, est); return; }
           if (++k < ESPERAS.length) { otra(); return; }
           var nunca = como === 'perdida' && d.ok && !visto;
-          est.duda = nunca ? 0 : como === 'creada' ? 2 : 1; if (est === ESTADO) pintarPie(est.ultimo);
-          aviso(nunca ? 'No se envió. Intente de nuevo.' : como === 'creada' ? 'Factura creada. Avise al administrador.' : 'No la facture otra vez. Avise al administrador.', como === 'creada' ? 'info' : 'error');
+          quitarSeguir(est); est.duda = nunca ? 0 : como === 'creada' ? 2 : 1; if (est === ESTADO) pintarPie(est.ultimo);
+          aviso((est === ESTADO ? '' : 'Prefactura ' + est.pref + ': ') + (nunca ? 'No se envió. Intente de nuevo.' : como === 'creada' ? 'Factura creada. Avise al administrador.' : 'No la facture otra vez. Avise al administrador.'), como === 'creada' ? 'info' : 'error');
         });
       }, (window.__bccfEsperas || ESPERAS)[k]);
     })();
@@ -441,7 +465,7 @@
   function terminada(j, est) {
     var c = document.getElementById('bccfCuerpo'); if (!c) return;
     var tot = Number(est.ultimo.resumen.total || 0), dev = devuelta(est);
-    c.innerHTML = '<div class="bccf-fin" role="status"><i class="ti ti-circle-check"></i><b class="n">' + esc(j.codfactura || '') + '</b><dl><dt>NCF</dt><dd>' + esc(j.ncf || 'Ver en Info Plus') + '</dd><dt>Total</dt><dd>' + rd(tot, true) + '</dd>' + (dev > 0 ? '<dt>Devuelta</dt><dd>' + rd(dev, true) + '</dd>' : '') + '</dl><button type="button" class="bccf-pri" id="bccfOtra">Otra factura</button><button type="button" class="bccf-otro" id="bccfReimp" style="margin-top:8px"><i class="ti ti-printer"></i>Imprimir otra vez</button></div>';
+    c.innerHTML = '<div class="bccf-fin" role="status"><svg class="bccf-ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.4l3 3 6-6.4"/></svg><b class="n">' + esc(j.codfactura || '') + '</b><dl><dt>NCF</dt><dd>' + esc(j.ncf || 'Ver en Info Plus') + '</dd><dt>Total</dt><dd>' + rd(tot, true) + '</dd>' + (dev > 0 ? '<dt>Devuelta</dt><dd>' + rd(dev, true) + '</dd>' : '') + '</dl><button type="button" class="bccf-pri" id="bccfOtra">Otra factura</button><button type="button" class="bccf-otro" id="bccfReimp" style="margin-top:8px"><i class="ti ti-printer"></i>Imprimir otra vez</button></div>';
     var l = document.getElementById('bccfLado'), p = document.getElementById('bccfPie'); if (l) l.innerHTML = ''; if (p) { p.className = ''; p.innerHTML = ''; }
     document.getElementById('bccfOtra').onclick = volverALista;
     var html = ticket(j, est, dev); document.getElementById('bccfReimp').onclick = function () { imprimir(html); };
