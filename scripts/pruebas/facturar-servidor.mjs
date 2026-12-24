@@ -40,6 +40,21 @@ r = await arma(1001, pago(300)); ok('facturada: no deja seguir', !r.listo && r.v
 r = await arma(1001, pago(300), { confirmar_revision: true }); ok('facturada: confirmar no la salta', !r.listo);
 r = await arma(1004, pago(500), { confirmar_revision: true }); ok('en parte: no deja seguir', !r.listo && r.vista.revision.estado === 'parcial', r.vista);
 r = await arma(1002, pago(300)); ok('pendiente: lista (otra venta del artículo, de otro vendedor o a otro precio, no alarma)', r.listo && r.vista.revision.estado === 'libre', r.vista);
+{ // Cruce prefactura → factura (24-dic-2026). 1007 = caso 122418; 1008 = caso 122404, dueña de la CO7.
+  const G = structuredClone(CONS), fila = (c, f, p) => ({ ...filaP(c, 1, f), PrecioVenta: p }), venta = (id, l, e = '833', d = '2026-12-22') => l.map(([a, p]) => ({ FacturaID: id, codlocalidad: 7, ProductoID: a, PrecioVenta: p, CantidadProducto: 1, codempleado: e, FechaFactura: d + 'T00:00:00' }));
+  const tres = [[41, 500], [30, 450], [40, 2000]]; PRE[1007] = [L(30, 400)]; PRE[1008] = tres.map(([a, p]) => L(a, p)); PRE[1009] = PRE[1008];
+  CONS.Prefactura.push(fila(1007, 0, 400), ...tres.map(([, p]) => fila(1008, 1, p))); CONS.factura.push(...venta('CO7', tres));
+  const v = async (n, c, est, fac, x) => { const q = await arma(c, pago(PRE[c].reduce((s, y) => s + y.precio, 0)), x); ok(n, q.vista.revision.estado === est && q.vista.revision.factura === fac, q.vista.revision); return q; };
+  await v('cruce: la parecida ya es de otra prefactura, no avisa', 1007, 'libre', undefined);
+  await v('cruce: facturada dice su número', 1008, 'facturada', 'CO7');
+  CONS.factura.push(...venta('CO8', tres)); await v('cruce: dos facturas iguales y una sola prefactura, sigue avisando', 1007, 'parecida', 'CO7'); await v('cruce: con dos iguales no dice número', 1008, 'facturada', undefined);
+  CONS.Prefactura.push(...tres.map(([, p]) => fila(1009, 1, p))); await v('cruce: dos y dos, no avisa', 1007, 'libre', undefined);
+  PRE[1009] = [L(41, 500), L(30, 450), L(20, 2000)]; await v('cruce: mismos precios y otro artículo no cuenta', 1007, 'parecida', 'CO7');
+  delete PRE[1009]; await v('cruce: sin el detalle, sigue avisando', 1007, 'parecida', 'CO7');
+  CONS.factura = G.factura.concat(venta('CO7', tres, '1192')); await v('cruce: factura de otro vendedor no es suya', 1008, 'facturada', undefined);
+  CONS.factura = G.factura.concat(venta('CO7', tres, '833', '2026-12-20')); await v('cruce: factura con fecha atrasada también se encuentra', 1008, 'facturada', 'CO7');
+  CONS.factura = G.factura; CONS.Prefactura = G.Prefactura; ok('cruce: solo lecturas', W.posts === 0 && W.rutas.some((u) => /Prefactura\?.*fechainicial=2026-12-19/.test(u)) && W.rutas.some((u) => /factura\?.*fechainicial=2026-12-09/.test(u)), W.rutas.filter((u) => /apicliente/.test(u)).slice(0, 2));
+}
 W.serie = ['350000000000001'];
 r = await arma(1003, pago(15000), { imeis: ['350000000000001'] }); ok('caso 122311 (otro precio): avisa con la factura', !r.listo && r.vista.revision.estado === 'parecida' && r.vista.revision.factura === 'CO1' && r.vista.revision.confirmar, r.vista);
 r = await arma(1003, pago(15000), { imeis: ['350000000000001'], confirmar_revision: true }); ok('parecida confirmada: sigue', r.listo, r.vista);

@@ -2,7 +2,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { aplicarCambios, codigosExtra, hayCambios, NIVELES } from "./factura-cambios.ts";
 import { leerExistencia, llevaInventario, sinEntrada, sinExistencia } from "./factura-existencia.ts";
 import type { Cajero } from "./factura-cajero.ts";
-import { lectorConsulta, revisarPrefactura, type Revision } from "./prefactura-estado.ts";
+import { lectorConsulta, revisarPrefactura, type Detalle, type Revision } from "./prefactura-estado.ts";
 // 01-dic-2026 · Armado de la factura, compartido por «infoplus-factura-preparar» (vista previa) y «infoplus-factura-enviar»
 // (envío real, apagado por defecto). Un solo armado para que la vista previa y el envío nunca digan cosas distintas.
 // Todo sale de Info Plus en el servidor: del navegador solo llegan número de prefactura, forma(s) de pago e IMEI.
@@ -35,6 +35,13 @@ export const hoyRD = () => {
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const rd = (n: number) => "RD$ " + r2(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+
+// Vendedor y líneas de otra prefactura, para saber si una venta parecida ya es suya (prefactura-estado.ts). Solo GET.
+export const detallePrefactura = (tk: string): Detalle => async (cod) => {
+  const j: any = await (await fetch(API + "PreFactura?buscaruno=true&codprefactura=" + encodeURIComponent(cod), { headers: { Authorization: "Bearer " + tk }, signal: AbortSignal.timeout(20000) })).json();
+  const p = Array.isArray(j?.Data) ? j.Data[0] : j?.Data;
+  return Array.isArray(p?.detallesPreFactura) ? { vendedor: String(p.codempleado ?? ""), lineas: p.detallesPreFactura } : null;
+};
 
 // La revisión «¿ya se facturó?» se guarda 60 s para la vista previa (la cajera cambia el pago varias veces). El envío la repite.
 const REVISADAS = new Map<string, { t: number; r: Revision }>();
@@ -76,7 +83,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   // ¿Ya se facturó? Facturada o en parte → no sigue. Venta parecida o sin poder comprobar → la cajera tiene que confirmarlo.
   const guardada = REVISADAS.get(codprefactura);
   const revisando: Promise<Revision> = !opc.fresca && guardada && Date.now() - guardada.t < 60000 ? Promise.resolve(guardada.r)
-    : revisarPrefactura({ cod: codprefactura, loc, fecha: String(p.fecha ?? ""), vendedor: String(p.codempleado ?? ""), lineas: lineas.slice() }, hoyRD().fecha, lectorConsulta(BASE, CLAVE));
+    : revisarPrefactura({ cod: codprefactura, loc, fecha: String(p.fecha ?? ""), vendedor: String(p.codempleado ?? ""), lineas: lineas.slice() }, hoyRD().fecha, lectorConsulta(BASE, CLAVE), detallePrefactura(tk));
 
   // Costo y nombre de cada artículo (catálogo sincronizado de Info Plus).
   const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);

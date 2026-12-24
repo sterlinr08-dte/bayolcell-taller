@@ -486,11 +486,11 @@
     var izq = h; h = '<div class="solo-pc" style="font-size:15px;font-weight:700;margin-bottom:2px">Cobro</div>';
 
     if (cerrada) {
-      h = '<div class="bccf-ya" role="alert"><i class="ti ti-lock"></i><b>' + (rev.estado === 'facturada' ? 'Ya facturada' : 'Facturada en parte') + '</b><span>Revísela en Info Plus</span></div>';
+      h = '<div class="bccf-ya" role="alert"><i class="ti ti-lock"></i><b>' + (rev.estado === 'facturada' ? 'Ya facturada' : 'Facturada en parte') + '</b><span>' + (rev.factura ? 'Parece la ' + esc(rev.factura) : 'Revísela en Info Plus') + '</span></div>';
       c.innerHTML = izq; var la = document.getElementById('bccfLado'); if (la) la.innerHTML = h; pintarPie(d); enlazarVolver(); return;
     }
     if (rev.confirmar) h += '<div class="bccf-rev" role="alert"><b>' + (rev.estado === 'parecida' ? 'Posible repetida' : 'No se pudo comprobar') + '</b>' +
-      (rev.estado === 'parecida' ? 'Mire la factura ' + esc(rev.factura) + ' en Info Plus' : 'Confirme en Info Plus que no está facturada') + '<button type="button" id="bccfRevisada">' + (rev.estado === 'parecida' ? 'Es otra venta' : 'No está facturada') + '</button></div>';
+      (rev.estado === 'parecida' ? 'Se parece a la ' + esc(rev.factura) + '. Si la prefactura ya tiene factura en Info Plus, no la cobre.' : 'Confirme en Info Plus que no está facturada') + '<button type="button" id="bccfRevisada">' + (rev.estado === 'parecida' ? 'Es otra venta' : 'No está facturada') + '</button></div>';
 
     // Info Plus no devolvió la existencia: la cajera confirma cada artículo. El mismo botón pone y quita.
     if ((d.sin_dato || []).length) h += '<div class="bccf-rev" role="group" aria-label="Existencia sin confirmar"><b>Existencia sin confirmar</b>' + d.sin_dato.map(function (x) {
