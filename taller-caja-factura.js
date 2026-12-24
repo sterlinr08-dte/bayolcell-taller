@@ -131,6 +131,7 @@
       '.bccf-pie{position:sticky;bottom:0;z-index:2;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));border:1px solid rgba(15,23,42,.08);background:#fff;border-radius:20px;box-shadow:0 -8px 20px rgba(15,23,42,.06)}',
       '.bccf-tot{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}.bccf-tot span{color:#475569;font-size:13px}.bccf-cobra{display:block;font-size:13px;font-weight:700;color:#0f172a}.bccf-tot span{min-width:0}.bccf-tot b{white-space:nowrap;flex:none;font-size:26px;font-variant-numeric:tabular-nums}',
       '.bccf-pri{width:100%;min-height:54px;border:0;border-radius:999px;background:#e4572e;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(228,87,46,.3);transition:opacity .15s}',
+      '.bccf-pri.bccf-es{margin-top:10px;background:#1d4ed8;box-shadow:0 8px 20px rgba(29,78,216,.26)}.bccf-rev button.bccf-sec{background:#fff;color:#92400e;border:1px solid rgba(146,64,14,.28)}',
       '.bccf-pri[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}',
       '.bccf-nota{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:8px;color:#64748b;font-size:12px;text-align:center}',
       '.bccf-lh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 2px 6px;font-size:15px;font-weight:700}.bccf-lh small{font-size:13px;font-weight:600;color:#64748b;margin-left:6px}',
@@ -292,7 +293,8 @@
   function resultado(f, d) {
     var r = document.getElementById('bccfHRes'); if (!r) return;
     if (!d.ok) { r.innerHTML = '<div class="bccf-msg er" role="alert"><i class="ti ti-alert-circle"></i><span>' + esc(d.error || 'No se pudo leer Info Plus. Intente de nuevo.') + '</span></div>'; return; }
-    if (d.situacion === 'encontrada') r.innerHTML = '<div class="bccf-lb2">¿Es esta factura?</div><div class="bccf-bancos" style="grid-template-columns:1fr">' + d.candidatas.map(function (x) { return '<button type="button" data-n="' + esc(x.factura) + '">' + esc(x.factura) + ' · ' + rd(x.total) + '</button>'; }).join('') + '</div>';
+    var otra = document.getElementById('bccfHBus'), varias = (d.candidatas || []).length > 1; if (otra) otra.classList.toggle('bccf-sec', d.situacion === 'encontrada');
+    if (d.situacion === 'encontrada') r.innerHTML = (varias ? '<div class="bccf-lb2">Elija la correcta</div>' : '') + d.candidatas.map(function (x) { return '<button type="button" class="bccf-pri bccf-es" data-n="' + esc(x.factura) + '"><i class="ti ti-check"></i>' + (varias ? 'Es la ' : 'Sí, es la ') + esc(x.factura) + '</button>'; }).join('');
     else r.innerHTML = '<div class="bccf-msg av"><i class="ti ti-alert-triangle"></i><span>' + (d.situacion === 'no_aparece' ? 'No aparece en Info Plus.' + (d.puede_liberar ? '' : ' Avise al administrador.') : d.situacion === 'sin_comprobar' ? 'No se pudo comprobar. Revísela en Info Plus.' : 'Está facturada, pero no se encontró el número. Revísela en Info Plus.') + '</span></div>' + (d.puede_liberar ? '<button type="button" class="bccf-conf" id="bccfHLib" style="justify-content:center">Permitir facturarla</button>' : '');
     var fin = function (x, m) { if (!x.ok) { aviso(x.error || 'No se guardó. Intente de nuevo.', 'error'); return; } aviso(m, 'success'); if (_hecha === f.id) volverALista(); };
     Array.prototype.forEach.call(r.querySelectorAll('[data-n]'), function (b) { b.onclick = function () { var num = b.getAttribute('data-n');
