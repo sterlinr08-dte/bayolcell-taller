@@ -1,5 +1,5 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { API, loginInfoPlus, SB_ANON, SB_URL } from "../_shared/factura-armar.ts";
+import { API, loginInfoPlus } from "../_shared/infoplus-movil.ts";
 import { nivelCliente } from "../_shared/cliente-nivel.ts";
 
 // Devuelve la lista de clientes de Info Plus (GET /cliente). Trim a base/clave; redacta la clave en errores.
@@ -9,7 +9,7 @@ import { nivelCliente } from "../_shared/cliente-nivel.ts";
 Deno.serve(async (req: Request) => {
   const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Content-Type': 'application/json' };
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
-  const sesion = createClient(SB_URL, SB_ANON, { global: { headers: { Authorization: req.headers.get('Authorization') || '' } }, auth: { persistSession: false } });
+  const sesion = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_ANON_KEY') || '', { global: { headers: { Authorization: req.headers.get('Authorization') || '' } }, auth: { persistSession: false } });
   const { data: yo } = await sesion.rpc('app_actor_identity');
   if (!(Array.isArray(yo) ? yo[0] : yo)?.actor_type) return new Response(JSON.stringify({ ok: false, error: 'Inicie sesión.' }), { status: 401, headers: cors });
   const pide = String((await req.json().catch(() => ({})))?.nivel_de ?? '').replace(/\D/g, '');
