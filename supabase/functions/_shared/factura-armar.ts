@@ -179,7 +179,12 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   });
   const suma = r2(detalles.reduce((s, d) => s + d.precio * d.cantidad, 0));
   const total = cambiaTotal ? suma : r2(Number(p.total ?? suma));
-  if (Math.abs(suma - total) > 0.5) errores.push(`La suma de las líneas (${suma}) no es igual al total de la prefactura (${total}). Revise la prefactura en Info Plus.`);
+  // Descuento de la cabecera: `descuento` es un POR CIENTO y `descuentototal` los pesos (prefactura real 118930, 22-oct-2026).
+  // Las líneas van a precio completo y el total ya viene rebajado. Si el por ciento y los pesos no dicen lo mismo, no se adivina.
+  const pct = cambiaTotal ? 0 : Number(p.descuento || 0), pesos = cambiaTotal ? 0 : Number(p.descuentototal || 0);
+  const rebaja = r2(pesos || suma * pct / 100);
+  if (pct < 0 || pesos < 0 || pct > 100 || rebaja > suma || (pct && pesos && Math.abs(suma * pct / 100 - pesos) > 0.5)) errores.push("El descuento no cuadra. Revise la prefactura en Info Plus.");
+  else if (Math.abs(suma - rebaja - total) > 0.5) errores.push(`La suma de las líneas (${suma})${rebaja ? ` menos el descuento (${rebaja})` : ""} no es igual al total de la prefactura (${total}). Revise la prefactura en Info Plus.`);
   // Cuentas de banco de Info Plus (para elegir a cuál entró la transferencia). El número completo se queda aquí.
   let cuentas: { id: string; banco: string; cuenta: string; etiqueta: string }[] = [];
   try {
@@ -257,7 +262,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
     revision: { ...revision, confirmar },
     errores, avisos, faltan_imeis: faltan,
     aviso_fijo: revision.estado === "sin_comprobar" ? "Antes de facturar, confirme que esta prefactura no se facturó ya en Info Plus. El sistema no lo pudo comprobar." : "",
-    resumen: { codprefactura, tienda: TIENDAS[loc] || loc, vendedor: String(p.codempleado ?? ""), vendedor_nombre: vendedorNombre, cliente_nombre: String(p.nombre ?? ""), tipo_venta: NIVELES[String(nivel)] || "Cliente final", nivel, cliente: String(p.codcliente ?? "1"), lineas: detalles.length, total, fecha_prefactura: p.fecha, pagado, diferencia },
+    resumen: { codprefactura, tienda: TIENDAS[loc] || loc, vendedor: String(p.codempleado ?? ""), vendedor_nombre: vendedorNombre, cliente_nombre: String(p.nombre ?? ""), tipo_venta: NIVELES[String(nivel)] || "Cliente final", nivel, cliente: String(p.codcliente ?? "1"), lineas: detalles.length, subtotal: suma, descuento: rebaja, total, fecha_prefactura: p.fecha, pagado, diferencia },
     pagos: pagosVista.map(({ _cta, ...x }) => x),
     cuentas: cuentas.map((c) => ({ id: c.id, etiqueta: c.etiqueta })),
     cajero: cajero ? opc.cajero!.nombre : "", caja: "Caja " + TIENDAS[loc],

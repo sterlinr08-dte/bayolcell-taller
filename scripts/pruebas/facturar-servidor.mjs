@@ -16,7 +16,7 @@ globalThis.fetch = async (u, o = {}) => {
   if (u.endsWith('/Login')) return J({ Data: [{ jwt: 't' }] });
   if ((o.method || 'GET') !== 'GET') { W.posts++; W.mandado = JSON.parse(o.body); return J({ Data: [{ codfactura: 'CO9', ncf: 'R02' }] }); }
   let m;
-  if ((m = /PreFactura\?buscaruno=true&codprefactura=(\d+)/.exec(u))) { const l = PRE[m[1]]; return J({ Data: l ? [{ codprefactura: m[1], codempleado: W.vend === undefined ? '833' : W.vend, codlocalidad: '7', codcliente: m[1] === '1006' ? '55' : '1', nombre: 'ANA P', telefono: '809', fecha: '2026-12-22', hora: '14:12:23', codnivelprecio: 1, total: l.reduce((s, x) => s + x.precio * x.cantidad, 0), detallesPreFactura: l }] : [] }); }
+  if ((m = /PreFactura\?buscaruno=true&codprefactura=(\d+)/.exec(u))) { const l = PRE[m[1]]; return J({ Data: l ? [{ codprefactura: m[1], codempleado: W.vend === undefined ? '833' : W.vend, codlocalidad: '7', codcliente: m[1] === '1006' ? '55' : '1', nombre: 'ANA P', telefono: '809', fecha: '2026-12-22', hora: '14:12:23', codnivelprecio: 1, total: l.reduce((s, x) => s + x.precio * x.cantidad, 0), ...(W.cab || {}), detallesPreFactura: l }] : [] }); }
   if (u.includes('Arqueo?codarqueo')) return J({ Data: [{ codarqueo: 'AN120', fecha: '2026-12-23', codlocalidad: 7, codempleado: '833', transferencia: 1500, total: 1500, fcon: 1500, detallearqueo2: [] }] });
   if (u.includes('Empleado?')) return J({ Data: [{ codempleado: '833', nombre: 'JOSE PRUEBA' }] });
   if ((m = /listaarticulos\?.*codarticulo=(\d+)&codalmacen=7$/.exec(u))) { W.leeHay = (W.leeHay || 0) + 1; const x = (W.hay || {})[m[1]]; if (x === 'cae') throw new Error('red'); if (x === 'texto') return J({ status: 200, message: 'Input string was not in a correct format.', data: null }); return J({ data: x === 'no' ? [] : [{ codigo: m[1], cantidad: x ?? 99 }] }); }
@@ -33,6 +33,7 @@ const D = '../../supabase/functions/';
 const { estadoPorCantidad, revisarPrefactura } = await import(D + '_shared/prefactura-estado.ts');
 const { armarFactura } = await import(D + '_shared/factura-armar.ts');
 const pago = (m) => [{ forma: 'efectivo', monto: m }];
+const hayErr = (x, re) => !x.listo && x.vista.errores.some((e) => re.test(e));
 const arma = async (c, pagos, x = {}, opc = { fresca: true }) => armarFactura({ codprefactura: String(c), pagos, imeis: [], ...x }, 't', { cajero: { tipo: 'tecnico', id: 't1', cod: '1192', nombre: 'YOSMEIRY PRUEBA', loc: '7' }, ...opc });
 let r;
 r = await arma(1001, pago(300)); ok('facturada: no deja seguir', !r.listo && r.vista.revision.estado === 'facturada' && r.vista.errores.length === 1, r.vista);
@@ -85,7 +86,14 @@ r = await arma(1002, pago(300), C({ precios: [{ i: 0, codarticulo: 10, precio: 2
 r = await arma(1002, pago(100), C({ precios: [{ i: 0, codarticulo: 10, precio: 100 }] }), P); ok('bajo el mínimo: con permiso no pasa', !r.listo && /no puede bajar/.test(r.vista.errores[0]), r.vista);
 r = await arma(1002, pago(100), C({ precios: [{ i: 0, codarticulo: 10, precio: 100 }] }), { fresca: true, admin: true }); ok('bajo el mínimo: administrador sí, con aviso', r.listo && r.vista.avisos.length === 1, r.vista);
 r = await arma(1002, pago(210), C({ nivel: 2, precios: [{ i: 0, codarticulo: 10, precio: 210 }] }), P); ok('nivel nuevo usa el mínimo de ese nivel', r.listo && r.factura.codnivelprecio === 2 && r.cambios.length === 2, r.vista);
-r = await arma(1002, pago(300), C({ extra: [{ codarticulo: 41, precio: 0, cantidad: 1 }] }), P); ok('regalo en 0: entra y no cambia el total', r.listo && r.total === 300 && r.factura.detallesFactura.length === 2 && r.vista.lineas[1].extra, r.vista);
+r = await arma(1002, pago(300), C({ extra: [{ codarticulo: 41, precio: 0, cantidad: 1 }] }), { precio: true, admin: true, fresca: true }); ok('regalo en 0, administrador: entra y no cambia el total', r.listo && r.total === 300 && r.factura.detallesFactura.length === 2 && r.vista.lineas[1].extra, r.vista);
+r = await arma(1002, pago(300), C({ extra: [{ codarticulo: 41, precio: 0, cantidad: 1 }] }), P); ok('regalo en 0 sin ser administrador: no pasa', hayErr(r, /Solo un administrador puede regalar/) && !r.listo, r.vista);
+r = await arma(1002, pago(300), C({ extra: [{ codarticulo: 41, precio: 0.004, cantidad: 1 }] }), P); ok('ni con menos de un centavo', hayErr(r, /Solo un administrador puede regalar/) && !r.listo, r.vista);
+for (const [n, cab, cobra, bien] of [['pesos y por ciento', { total: 270, descuento: 10, descuentototal: 30 }, 270, true], ['solo pesos', { total: 270, descuentototal: 30 }, 270, true], ['solo por ciento', { total: 270, descuento: 10 }, 270, true],
+  ['un tercio, con redondeo', { total: 200, descuento: 33.3333, descuentototal: 100 }, 200, true], ['total sin rebajar', { total: 300, descuento: 10, descuentototal: 30 }, 300, false], ['rebajado dos veces', { total: 240, descuento: 10, descuentototal: 30 }, 240, false],
+  ['por ciento y pesos distintos', { total: 270, descuento: 50, descuentototal: 30 }, 270, false], ['pesos puestos como por ciento', { total: 0, descuento: 500 }, 300, false], ['sin descuento y no cuadra', { total: 270 }, 270, false], ['descuento negativo', { total: 330, descuentototal: -30 }, 330, false]]) {
+  W.cab = cab; r = await arma(1002, pago(cobra)); ok('descuento, ' + n + ': ' + (bien ? 'pasa' : 'se frena'), r.listo === bien && (!bien || (r.total === cobra && r.vista.resumen.descuento === 300 - cobra && r.vista.resumen.subtotal === 300 && r.factura.detallesFactura[0].precio === 300 && r.factura.total === cobra)), r.vista); }
+W.cab = { total: 270, descuento: 10, descuentototal: 30 }; r = await arma(1002, pago(270), C({ precios: [{ i: 0, codarticulo: 10, precio: 290 }] }), P); ok('con descuento no se cambia el precio aquí', hayErr(r, /Tiene descuento/), r.vista); W.cab = null;
 r = await arma(1006, pago(600), C({ precios: [{ i: 0, codarticulo: 40, precio: 600 }] }), P); ok('sin mínimo guardado: no baja', !r.listo && /Solo puede subir/.test(r.vista.errores[0]), r.vista);
 r = await arma(1006, pago(800), C({ precios: [{ i: 0, codarticulo: 40, precio: 800 }] }), P); ok('sin mínimo guardado: sí sube', r.listo, r.vista);
 r = await arma(1002, pago(400), C({ extra: [{ codarticulo: 41, precio: 100 }] }), P); ok('agregado sin mínimo: no baja del precio de su nivel', !r.listo, r.vista);
@@ -105,7 +113,7 @@ W.fallaEn = ''; W.filas = {}; [s, j] = await pedir({ accion: 'cerrar', codarqueo
 // Existencia (dueño, 23-dic-2026: «1-B»): sin existencia no se factura
 Object.assign(PRE, { 1010: [L(10, 300, 2)], 1011: [L(10, 300), L(10, 0)], 1012: [L(1121, 500), L(1161, 100), L(1187, 100), L(1186, 25)], 1013: [L(40, 700), L(41, 0)], 1014: [L(20, 9000, 2)] });
 Object.keys(PRE).filter((c) => c > 1009).forEach((c) => PRE[c].forEach((l) => CONS.Prefactura.push(filaP(c, l.cantidad, 0))));
-W.imei = ''; W.serie = []; const hayErr = (x, re) => !x.listo && x.vista.errores.some((e) => re.test(e));
+W.imei = ''; W.serie = []; 
 W.hay = { 10: 0 }; r = await arma(1002, pago(300)); ok('existencia 0: no deja facturar y marca la línea', hayErr(r, /Sin existencia en Navarrete/) && r.vista.lineas[0].corto.hay === 0, r.vista);
 r = await arma(1002, pago(300), { confirmar_revision: true }, { fresca: true, admin: true, precio: true }); ok('existencia 0: el administrador tampoco la salta', hayErr(r, /Sin existencia/), r.vista);
 W.hay = { 10: -2 }; r = await arma(1002, pago(300)); ok('existencia negativa: igual que 0', hayErr(r, /Sin existencia/) && r.vista.lineas[0].corto.hay === 0, r.vista);

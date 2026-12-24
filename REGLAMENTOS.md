@@ -112,10 +112,18 @@ La bitácora dice cuándo y por qué se escribió cada una.
 - La pantalla y el ticket dicen «Caja Navarrete · Yosmeiry». En Info Plus no hay campo de caja: queda el código de quien cobra y la tienda.
 - Un empleado ya registrado sin código sigue entrando. Se le pide la próxima vez que se guarde su ficha, salvo que sea para desactivarlo.
 
+### Descuento al facturar
+
+- En Info Plus, `descuento` es un por ciento y `descuentototal` son los pesos. Las líneas van a precio completo y el total ya viene rebajado.
+- El taller comprueba que líneas menos descuento den el total. Si el por ciento y los pesos no coinciden, no factura.
+- Una prefactura con descuento no se puede cambiar de precio aquí.
+- Comprobado al crear prefacturas (118930, 22-oct-2026). No está comprobado que una **factura** hecha por la API lo tome igual: hay que verlo con la primera real que lleve descuento.
+
 ### Existencia al facturar (dueño, 23-dic-2026: «1-B»)
 
 - Sin existencia en la tienda no se factura. No hay excepción para el administrador.
 - Los regalos y los artículos agregados también cuentan.
+- Agregar un artículo en RD$ 0 al facturar es solo de administrador (provisional, falta que el dueño lo decida). Los regalos que ya trae la prefactura pasan.
 - No se revisan servicio técnico (1121 y los que empiezan con SERVICIO), envío (1161), recarga (1186) ni activación (1187): no llevan inventario.
 - Los equipos con IMEI se comprueban con su serie en la tienda, no con la cantidad.
 - Un artículo que Info Plus no lleva en inventario también se frena (dueño, 23-dic-2026: «B»). No está comprobado que darle entrada lo haga aparecer: falta preguntarle a Dagoberto. Son las pegas 1357 y 1451 y, según parece, las pantallas «Clase A».
@@ -144,7 +152,7 @@ La bitácora dice cuándo y por qué se escribió cada una.
 **Lo leído en Info Plus con datos reales** (23-dic-2026, solo lectura, muestra de 3 prefacturas y 4 facturas de Navarrete):
 
 - Info Plus separa «Factura» y «FacturaPV» (punto de venta) también en los permisos.
-- El usuario de la API es el del dueño y puede casi todo: cambiar precios, **no revisar el precio mínimo** y **facturar con existencia negativa**. No se puede contar con que Info Plus frene eso: los frenos tienen que estar en el taller. El precio mínimo ya lo está; la existencia, no.
+- El usuario de la API es el del dueño y puede casi todo: cambiar precios, **no revisar el precio mínimo** y **facturar con existencia negativa**. No se puede contar con que Info Plus frene eso: los frenos tienen que estar en el taller. El precio mínimo y la existencia ya lo están (23-dic-2026).
 - En las 4 facturas de la muestra, quien vendió y quien cobró es el mismo código de empleado, y no es el del dueño.
 - La factura real guarda el efectivo en `efectivo` y en `formasPago`, con las seis formas en el orden 1, 2, 3, 11, 6, 7. Coincide con lo que arma el taller. `codprefactura` llega vacío.
 - El nivel de precio puede cambiar entre la prefactura y la factura.

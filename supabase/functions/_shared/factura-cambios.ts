@@ -3,6 +3,7 @@
 // el servidor. Sin permiso, cualquier cambio en la petición se rechaza entero. Todo cambio queda en `registro`.
 // Mínimo (regla del dueño, 2-nov-2026, la misma de la prefactura): baja hasta el mínimo guardado del nivel; sin mínimo
 // guardado, solo subir. Un artículo agregado sin mínimo no baja del precio de su nivel. Administrador: libre, con aviso.
+// Regalo (agregar en 0): solo administrador. Los regalos que ya trae la prefactura pasan.
 // Función pura, sin imports: se prueba en scripts/pruebas/facturar-servidor.mjs.
 export const NIVELES: Record<string, string> = { "1": "Cliente final", "2": "Por mayor", "3": "Extremo" };
 export type Cambio = { campo: "precio" | "nivel" | "articulo"; codarticulo: string | null; antes: number | null; despues: number; cantidad: number | null };
@@ -41,7 +42,8 @@ export function aplicarCambios(lineas: any[], nivel: number, c: any, q: { permis
     if (!Number.isInteger(cant) || cant < 1 || cant > 20 || !(precio >= 0) || precio > 9999999) { errores.push(`Precio o cantidad no válidos en ${nombre(cod)}.`); return; }
     out.push({ codarticulo: cod, precio: r2(precio), cantidad: cant, codunidad: 1, descripcion: nombre(cod), extra: true });
     registro.push({ campo: "articulo", codarticulo: cod, antes: null, despues: r2(precio), cantidad: cant });
-    if (precio > 0) revisar(cod, r2(precio), Number(q.arts.get(cod)?.niveles?.[String(niv)] || Infinity));
+    if (r2(precio) === 0 && !q.admin) errores.push("Solo un administrador puede regalar.");   // sin esto se podía agregar un celular en RD$ 0
+    else if (precio > 0) revisar(cod, r2(precio), Number(q.arts.get(cod)?.niveles?.[String(niv)] || Infinity));
   });
   return { lineas: out, nivel: niv, registro, errores, avisos };
 }
