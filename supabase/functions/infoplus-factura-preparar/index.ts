@@ -34,7 +34,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false, error: "Método no permitido" }, 405);
   const per = await permisos(req.headers.get("Authorization") || "");
-  if (!per.cobrar) return json({ ok: false, error: "No tiene permiso para facturar prefacturas (cajera)." }, 403);
+  if (!per.cobrar) return json({ ok: false, error: "No tiene permiso para facturar." }, 403);
   const body = await req.json().catch(() => ({}));
   const cajero = await quienCobra(per.caller, createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!));
   const r = await armarFactura(body, undefined, { precio: per.precio, admin: per.admin, cajero });

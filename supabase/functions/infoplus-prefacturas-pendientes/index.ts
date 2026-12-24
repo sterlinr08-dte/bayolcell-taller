@@ -16,7 +16,7 @@ Deno.serve(async (req: Request) => {
   const caller = createClient(SB_URL, SB_ANON, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
   const { data: adm } = await caller.rpc("app_is_admin");
   const { data: per } = adm === true ? { data: true } : await caller.rpc("app_actor_tiene_permiso", { p_permiso: "ventas_facturar" });
-  if (per !== true) return json({ ok: false, error: "No tiene permiso para facturar prefacturas (cajera)." }, 403);
+  if (per !== true) return json({ ok: false, error: "No tiene permiso para facturar." }, 403);
   try {
     const { fecha: hoy } = hoyRD(), desde = sumarDias(hoy, -DIAS);
     const leer = lectorConsulta((Deno.env.get("INFOPLUS_BASE") || "bayol").trim(), (Deno.env.get("INFOPLUS_CLAVE") || "").trim());

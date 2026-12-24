@@ -112,13 +112,22 @@ La bitácora dice cuándo y por qué se escribió cada una.
 - La pantalla y el ticket dicen «Caja Navarrete · Yosmeiry». En Info Plus no hay campo de caja: queda el código de quien cobra y la tienda.
 - Un empleado ya registrado sin código sigue entrando. Se le pide la próxima vez que se guarde su ficha, salvo que sea para desactivarlo.
 
+### Descuento al facturar
+
+- En Info Plus, `descuento` es un por ciento y `descuentototal` son los pesos. Las líneas van a precio completo y el total ya viene rebajado.
+- El taller comprueba que líneas menos descuento den el total. Si el por ciento y los pesos no coinciden, no factura.
+- Una prefactura con descuento no se puede cambiar de precio aquí.
+- Comprobado al crear prefacturas (118930, 22-oct-2026). No está comprobado que una **factura** hecha por la API lo tome igual: hay que verlo con la primera real que lleve descuento.
+
 ### Existencia al facturar (dueño, 23-dic-2026: «1-B»)
 
 - Sin existencia en la tienda no se factura. No hay excepción para el administrador.
 - Los regalos y los artículos agregados también cuentan.
+- Agregar un artículo en RD$ 0 al facturar es solo de administrador (provisional, falta que el dueño lo decida). Los regalos que ya trae la prefactura pasan.
 - No se revisan servicio técnico (1121 y los que empiezan con SERVICIO), envío (1161), recarga (1186) ni activación (1187): no llevan inventario.
 - Los equipos con IMEI se comprueban con su serie en la tienda, no con la cantidad.
-- Un artículo que Info Plus no lleva en inventario también se frena (dueño, 23-dic-2026: «B»). No está comprobado que darle entrada lo haga aparecer: falta preguntarle a Dagoberto. Son las pegas 1357 y 1451 y, según parece, las pantallas «Clase A».
+- **Existencia sin confirmar (dueño, 23-dic-2026, reemplaza la «B»):** si Info Plus no devuelve la existencia de un artículo, la cajera confirma que lo tiene en la mano, uno por uno. Un 0 no se puede confirmar. Si Info Plus no contesta, tampoco.
+  - Pasa con las pegas 1357 y 1451: sí llevan inventario (71 y 96 en la ficha de Info Plus Web; no se vio si es el total o de una tienda), pero la API devuelve la lista vacía. No se sabe por qué.
 - Si Info Plus no contesta, no se toma como 0: pide intentar de nuevo.
 - **Yosmeiry sigue facturando en Navarrete** hasta que entre la cajera (dueño: «2- Si»). El permiso de Michelle sigue sin decidir.
 
@@ -144,7 +153,7 @@ La bitácora dice cuándo y por qué se escribió cada una.
 **Lo leído en Info Plus con datos reales** (23-dic-2026, solo lectura, muestra de 3 prefacturas y 4 facturas de Navarrete):
 
 - Info Plus separa «Factura» y «FacturaPV» (punto de venta) también en los permisos.
-- El usuario de la API es el del dueño y puede casi todo: cambiar precios, **no revisar el precio mínimo** y **facturar con existencia negativa**. No se puede contar con que Info Plus frene eso: los frenos tienen que estar en el taller. El precio mínimo ya lo está; la existencia, no.
+- El usuario de la API es el del dueño y puede casi todo: cambiar precios, **no revisar el precio mínimo** y **facturar con existencia negativa**. No se puede contar con que Info Plus frene eso: los frenos tienen que estar en el taller. El precio mínimo y la existencia ya lo están (23-dic-2026).
 - En las 4 facturas de la muestra, quien vendió y quien cobró es el mismo código de empleado, y no es el del dueño.
 - La factura real guarda el efectivo en `efectivo` y en `formasPago`, con las seis formas en el orden 1, 2, 3, 11, 6, 7. Coincide con lo que arma el taller. `codprefactura` llega vacío.
 - El nivel de precio puede cambiar entre la prefactura y la factura.
@@ -168,3 +177,11 @@ La bitácora dice cuándo y por qué se escribió cada una.
 - **Existencia:** «Presentar mensaje existencia» solo informa. El freno del taller es nuestro.
 - **NCF:** se puede unificar la secuencia entre localidades o separarla entre crédito y contado, y hay una opción para que pregunte por el NCF en cada factura.
 - **Anular** elimina el proceso. «Imprimir Log» guarda quién creó, modificó, borró o imprimió, desde qué computadora y a qué hora.
+
+### Info Plus Web, visto el 23-dic-2026 (solo lectura, por la sesión del proyecto)
+
+- **Arqueo:** incluye las facturas no cobradas y pide forma de pago. No descuenta devoluciones de facturas de días anteriores. Que sí descuente las del mismo día es deducido, no comprobado.
+- **Bancos:** la pantalla de la factura trae una sola línea de transferencia y un solo banco, sin campo de referencia. **Un solo banco por factura** también en el taller (dueño, 23-dic-2026). Dos pagos al mismo banco van sumados, con las dos referencias.
+- **Rutas:** en el menú web no hay «Punto de Venta»; hay Factura, Factura Rápida y Factura Tablet. No se vio cuál usa Navarrete.
+- **Las dos facturas del 21 (RD$ 4,350.00):** CO00101495 se creó el 22 a las 4:31 p. m. y CO00101531 el 23 a las 9:43 a. m., con fecha del 21. Por eso el arqueo del 21 no las trae.
+- **Niveles:** el de Yosmeiry y Kenifer permite cambiar precios en Info Plus. El de cajera de Santiago no, pero no revisa los mínimos 1 y 2. La regla del taller no cambia: la cajera no cambia precios.

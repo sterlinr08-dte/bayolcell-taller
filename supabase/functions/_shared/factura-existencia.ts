@@ -6,8 +6,8 @@ const SIN_INVENTARIO = new Set(["1121", "1161", "1186", "1187"]);
 export const llevaInventario = (cod: string, descripcion: unknown) => !SIN_INVENTARIO.has(cod) && !/^SERVICIO\b/i.test(String(descripcion ?? "").trim());
 
 // Respuesta de «listaarticulos» de un almacén. null = no se pudo leer (nunca se toma como 0).
-// Comprobado en vivo el 23-dic-2026: un artículo en 0 aparece con 0; una lista vacía es que Info Plus no lo lleva en inventario.
-// Ese también se frena (dueño: «B»), con su propio aviso.
+// Comprobado en vivo el 23-dic-2026: un artículo en 0 aparece con 0; una lista vacía es que Info Plus no devolvió la existencia.
+// Eso no prueba que no haya (pegas 1357 y 1451: 71 y 96 en Info Plus Web). Lo confirma la cajera (dueño, 23-dic-2026).
 export function leerExistencia(j: any, cod: string): number | null {
   if (j?.status && j.status !== 200) return null;
   const l = Array.isArray(j) ? j : j?.data ?? j?.Data;
