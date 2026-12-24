@@ -261,6 +261,8 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
     // Lo que una factura hecha en Info Plus trae lleno (CO00101581, leída el 24-dic-2026). Si falta, su API lo toma como vacío.
     promocion: "0", excencionitbi: 0, boletos: 0, direccion: "", telefono: "", rnc: "", cedula: "", fechafirmadigital: "", codigoseguridad: "", urlecf: "",
     codseguro: "", afiliado: "", aprobacion: "", doctor: "", receta: "", notasaplicadas: [],
+    // Es un punto (x,y) en su base: vacío lo rechaza («invalid input syntax for type point», 122423, 24-dic-2026). 0,0 = sin ubicación.
+    coordenadas: "0,0",
     detallesFactura: detalles,
     formasPago: ORDEN_FORMAS.map((c) => ({ codformadepago: c, monto: sumaCod(c) })),
     seriales: Object.values(asignados).flat(),
