@@ -3,6 +3,7 @@ import { aplicarCambios, codigosExtra, hayCambios, NIVELES } from "./factura-cam
 import { aplicarCarro, codigosCarro, leerDirecta, reglaDe } from "./factura-carro.ts";
 import { leerExistencia, llevaInventario, sinEntrada, sinExistencia } from "./factura-existencia.ts";
 import type { Cajero } from "./factura-cajero.ts";
+import { nivelCliente } from "./cliente-nivel.ts";
 import { lectorConsulta, revisarPrefactura, type Detalle, type Revision } from "./prefactura-estado.ts";
 // 01-dic-2026 · Armado de la factura, compartido por «infoplus-factura-preparar» (vista previa) y «infoplus-factura-enviar»
 // (envío real, apagado por defecto). Un solo armado para que la vista previa y el envío nunca digan cosas distintas.
@@ -80,14 +81,15 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   const BASE = (Deno.env.get("INFOPLUS_BASE") || "bayol").trim(), CLAVE = (Deno.env.get("INFOPLUS_CLAVE") || "").trim();
   let p: any;
   if (directa) {
-    let c: any = null;
+    let c: any = null, suNivel = 1;
     if (directa.codcliente !== "1") {
       try { c = await clienteInfo(BASE, CLAVE, directa.codcliente); } catch (_e) { return { falla: { ok: false, error: "No se pudo leer el cliente. Intente de nuevo." }, status: 502 }; }
       if (!c) return { falla: { ok: false, error: "Ese cliente no está en Info Plus." }, status: 404 };
+      try { suNivel = await nivelCliente(API, tk, directa.codcliente); } catch (_e) { return { falla: { ok: false, error: "No se pudo leer el precio del cliente. Intente de nuevo." }, status: 502 }; }
     }
-    // El administrador sin sucursal cobra en Navarrete, la única tienda que factura aquí. Con código = por mayor, como en Prefactura.
+    // El administrador sin sucursal cobra en Navarrete, la única tienda que factura aquí. El nivel de precio sale de la ficha del cliente.
     p = { codlocalidad: opc.cajero?.loc || (opc.admin ? "7" : ""), codempleado: opc.cajero?.cod || "", codcliente: directa.codcliente, nombre: c ? String(c.nombre || "").trim() : directa.nombre || "CONTADO",
-      telefono: c ? String(c.telefono || "").replace(/\D/g, "") : directa.telefono, cedula: c ? String(c.cedula || "").replace(/\D/g, "") : directa.cedula, codnivelprecio: c ? 2 : 1, fecha: hoyRD().fecha, detallesPreFactura: [] };
+      telefono: c ? String(c.telefono || "").replace(/\D/g, "") : directa.telefono, cedula: c ? String(c.cedula || "").replace(/\D/g, "") : directa.cedula, codnivelprecio: suNivel, fecha: hoyRD().fecha, detallesPreFactura: [] };
   } else {
     const r = await fetch(API + "PreFactura?buscaruno=true&codprefactura=" + encodeURIComponent(codprefactura), { headers: { Authorization: "Bearer " + tk } });
     const j: any = await r.json().catch(() => null);

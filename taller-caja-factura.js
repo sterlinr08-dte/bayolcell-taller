@@ -884,19 +884,28 @@
     }, function () { if (n === _nArt) res.innerHTML = '<div class="bccf-msg er" style="margin:0"><span>No se pudo buscar. Intente de nuevo.</span></div>'; });
   }
   document.addEventListener('pointerdown', function (e) { var r = document.getElementById('bccfArtRes'); if (r && r.innerHTML && !(e.target.closest && e.target.closest('.fx-busca'))) r.innerHTML = ''; }, true);
-  // Cliente de Info Plus: con código va por mayor, como en Prefactura.
+  // Su nivel de precio sale de la ficha de Info Plus (dueño, 24-dic-2026). El cliente cambia cuando ya se sabe: nunca se supone uno.
+  function leerNivel(cod) { var cli = cliente(); return cli ? cli.functions.invoke('infoplus-clientes', { body: { nivel_de: cod } }).then(leerResp).then(function (d) { return (d && d.ok && Number(d.nivel)) || 0; }, function () { return 0; }) : Promise.resolve(0); }
   function elegirCliente() {
     var v = document.getElementById('bccfOtra'), l = null;
     v.innerHTML = '<div class="fx-vent" role="dialog" aria-modal="true" aria-label="Cliente"><header><span>Cliente</span><button type="button" class="bccf-x" data-cierra aria-label="Cerrar"><i class="ti ti-x"></i></button></header><div class="cu"><label class="bccf-campo" for="bccfCliQ"><i class="ti ti-search"></i><input id="bccfCliQ" autocomplete="off" placeholder="Nombre, teléfono o cédula" aria-label="Buscar cliente"></label><div id="bccfCliL"></div></div></div>';
     abrirVent(v); var q = document.getElementById('bccfCliQ'), c = document.getElementById('bccfCliL');
-    var poner = function (x) { var nv = x ? 2 : 1; ESTADO.cli = x ? { cod: String(x.codcliente), nombre: x.nombre, tel: '', ced: '' } : { cod: '1', nombre: '', tel: '', ced: '' }; cerrarVent(v); if (nv !== ESTADO.nivel) ponerNivel(nv); else if (ESTADO.carro.length) tocar(); else pintar(ESTADO.ultimo); };
+    var est = ESTADO, vez = 0, elegir = function (x, b) {
+      if (!x) { vez++; poner(null, 1); return; }
+      var n = ++vez; b.setAttribute('aria-busy', 'true'); b.querySelector('small').innerHTML = 'Leyendo precio…';
+      leerNivel(String(x.codcliente)).then(function (nv) {
+        if (n !== vez || est !== ESTADO || !document.body.contains(c)) return;
+        if (nv) poner(x, nv); else { aviso('No se pudo leer el precio del cliente', 'error'); ver(); }
+      });
+    };
+    var poner = function (x, nv) { ESTADO.cli = x ? { cod: String(x.codcliente), nombre: x.nombre, tel: '', ced: '' } : { cod: '1', nombre: '', tel: '', ced: '' }; cerrarVent(v); if (nv !== ESTADO.nivel) ponerNivel(nv); else if (ESTADO.carro.length) tocar(); else pintar(ESTADO.ultimo); };
     var ver = function () {
       if (!l) { c.innerHTML = '<div class="bccf-cargando" role="status"><span class="bccf-spin"></span>Leyendo…</div>'; return; }
       var k = norm(q.value), d = k.replace(/\D/g, ''), r = l.filter(function (x) { return String(x.codcliente) !== '1' && (!k || norm(x.nombre).indexOf(k) >= 0 || String(x.codcliente) === k || (d.length > 3 && (String(x.telefono) + ' ' + x.cedula + ' ' + x.rnc).replace(/[^\d ]/g, '').indexOf(d) >= 0)); }), t = r.slice(0, 40);
       c.innerHTML = (k ? '' : '<button type="button" class="fx-op" data-k="-1"><span class="d">Contado<small>Cliente final</small></span></button>') + t.map(function (x, i) { return '<button type="button" class="fx-op" data-k="' + i + '"><span class="d">' + esc(titulo(x.nombre) || 'Sin nombre') + '<small>' + esc(x.codcliente) + (x.telefono ? ' · ' + esc(x.telefono) : '') + '</small></span></button>'; }).join('') + (!l.length ? '<div class="bccf-msg er"><span>No se pudieron leer los clientes</span></div>' : !r.length ? '<div class="bccf-nota">Sin resultados</div>' : '');
-      Array.prototype.forEach.call(c.querySelectorAll('[data-k]'), function (b) { b.onclick = function () { poner(t[Number(b.getAttribute('data-k'))] || null); }; });
+      Array.prototype.forEach.call(c.querySelectorAll('[data-k]'), function (b) { b.onclick = function () { elegir(t[Number(b.getAttribute('data-k'))] || null, b); }; });
     };
-    q.addEventListener('input', ver); ver(); if (window.matchMedia('(min-width:1024px)').matches) q.focus();
+    q.addEventListener('input', function () { vez++; ver(); }); ver(); if (window.matchMedia('(min-width:1024px)').matches) q.focus();
     Promise.resolve(typeof _ensureInfoplusClientes === 'function' ? _ensureInfoplusClientes() : []).then(function (x) { l = x || []; if (document.body.contains(c)) ver(); }, function () { l = []; if (document.body.contains(c)) ver(); });
   }
 

@@ -1,11 +1,22 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import { API, loginInfoPlus, SB_ANON, SB_URL } from "../_shared/factura-armar.ts";
+import { nivelCliente } from "../_shared/cliente-nivel.ts";
 
 // Devuelve la lista de clientes de Info Plus (GET /cliente). Trim a base/clave; redacta la clave en errores.
 // Nota (19-oct-2026): Info Plus solo manda codcliente, nombre, cedula, rnc, telefono, fechacreacion y direccion;
-// NO trae el nivel de precio del cliente (se verificó con v15). El taller asume «cliente con código = por mayor».
+// NO trae el nivel de precio. 24-dic-2026: con { nivel_de: "<código>" } contesta el de ese cliente (_shared/cliente-nivel.ts).
+// Pide sesión del taller, como las demás funciones.
 Deno.serve(async (req: Request) => {
   const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Content-Type': 'application/json' };
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  const sesion = createClient(SB_URL, SB_ANON, { global: { headers: { Authorization: req.headers.get('Authorization') || '' } }, auth: { persistSession: false } });
+  const { data: yo } = await sesion.rpc('app_actor_identity');
+  if (!(Array.isArray(yo) ? yo[0] : yo)?.actor_type) return new Response(JSON.stringify({ ok: false, error: 'Inicie sesión.' }), { status: 401, headers: cors });
+  const pide = String((await req.json().catch(() => ({})))?.nivel_de ?? '').replace(/\D/g, '');
+  if (pide) {
+    try { const tk = await loginInfoPlus(); if (!tk) throw new Error('login'); return new Response(JSON.stringify({ ok: true, nivel: pide === '1' ? 1 : await nivelCliente(API, tk, pide) }), { headers: cors }); }
+    catch (_e) { return new Response(JSON.stringify({ ok: false, error: 'No se pudo leer el precio del cliente.' }), { headers: cors }); }
+  }
   const BASE = (Deno.env.get('INFOPLUS_BASE') || '').trim();
   const CLAVE = (Deno.env.get('INFOPLUS_CLAVE') || '').trim();
   const redact = (s: string) => { let o = s || ''; if (CLAVE) o = o.split(CLAVE).join('***'); return o; };
