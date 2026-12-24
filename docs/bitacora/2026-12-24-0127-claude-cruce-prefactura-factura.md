@@ -1,4 +1,4 @@
-# Cruce prefactura → factura en Facturar (rama, SIN PUBLICAR)
+# Cruce prefactura → factura en Facturar (PUBLICAR autorizado)
 
 **Dueño:** «Usa las herramientas para usar ese cruce de información». Sigue a `2026-12-24-0120-claude-prefactura-numero-factura.md`.
 
@@ -32,8 +32,10 @@ El bloqueo se decide con la lectura corta de siempre (2 días de prefacturas). L
 ## Pruebas
 Facturar servidor 131 (13 nuevas), Facturar pantalla 147, auditoría servidor 56 y pantalla 69, menú 36, Prefactura a Facturar 48. No probado con sesión real.
 
-## Falta antes de publicar
-El dueño mira en Info Plus Web: 122404 (debe decir CO00101575), 122418 (vacía) y 122370 (CO00101574). Si la 122404 no coincide, la regla no se publica.
+## Comprobado por el dueño en Info Plus Web (24-dic)
+122421 → CO00101581, 122404 → CO00101575, 122370 → CO00101574 y 122418 vacía: cuatro de cuatro. La 122370 es del 23 y su factura tiene fecha del 21.
+
+**«Sí, publícalo».**
 
 ## Al publicar
 Funciones `infoplus-factura-preparar`, `infoplus-factura-enviar`, `infoplus-prefacturas-pendientes` e `infoplus-facturas-taller` (comparten archivos), y después la página. Sin migraciones.
