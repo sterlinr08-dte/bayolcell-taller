@@ -123,7 +123,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   // Cambios de precio, nivel o artículos: solo con permiso (opc sale de la sesión, nunca de la petición).
   // «carro» = la lista completa de la pantalla Factura (24-dic-2026); «cambios» sigue por las pantallas que no se han recargado.
   const carro = directa || body.carro ? body.carro || {} : null;
-  const cam: any = carro ? aplicarCarro(lineas, Number(p.codnivelprecio || 1), carro, { regla, arts: artMap })
+  const cam: any = carro ? aplicarCarro(lineas, Number(p.codnivelprecio || 1), carro, { regla, arts: artMap, directa: !!directa })
     : aplicarCambios(lineas, Number(p.codnivelprecio || 1), body.cambios, { permiso: !!opc.precio, admin: !!opc.admin, arts: artMap });
   if (!carro && hayCambios(body.cambios) && !opc.precio && !opc.admin) return { falla: { ok: false, error: cam.errores[0] }, status: 403 };
   const conDesc = lineas.some((l) => Number(l.porcentaje || 0) > 0);

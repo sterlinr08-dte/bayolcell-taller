@@ -1,7 +1,8 @@
 // 24-dic-2026 · Lista de artículos de la pantalla Factura (dueño: «la misma pantalla de prefactura… un botón de jalar esa prefactura»).
 // La pantalla manda la lista completa; aquí se compara con la prefactura (o con nada, si es venta directa) y se revisa el precio.
 // Regla de precio por persona (dueño: «ella no pueda bajar el precio, solamente subir»), siempre sacada de la sesión:
-//   subir  = factura sin «Cambiar precio al facturar»: sube, nunca baja del precio de la prefactura o de la lista. No cambia el nivel.
+//   subir  = factura sin «Cambiar precio al facturar»: sube, nunca baja del precio de la prefactura o de la lista. En una jalada no cambia el nivel.
+//            En una venta directa sí lo escoge, igual que en Prefactura (dueño, 24-dic-2026: «Por mayor» se queda); el piso es la lista de ese nivel.
 //   minimo = con ese permiso: baja hasta el mínimo guardado del nivel; sin mínimo guardado, solo sube.
 //   libre  = administrador: cualquier precio, con aviso. Solo él regala (precio 0).
 // Servicio, delivery, activación y recarga no tienen precio fijo: al agregarlos el precio es libre. Si ya venían, «subir» no los baja.
@@ -15,14 +16,14 @@ const cod = (v: unknown) => String(v ?? "").replace(/\D/g, "");
 export const reglaDe = (opc: { precio?: boolean; admin?: boolean }): Regla => opc.admin ? "libre" : opc.precio ? "minimo" : "subir";
 export const codigosCarro = (c: any): string[] => (Array.isArray(c?.lineas) ? c.lineas.slice(0, TOPE) : []).map((x: any) => cod(x?.codarticulo)).filter(Boolean);
 
-export function aplicarCarro(base: any[], nivelBase: number, c: any, q: { regla: Regla; arts: Map<string, any> }) {
+export function aplicarCarro(base: any[], nivelBase: number, c: any, q: { regla: Regla; arts: Map<string, any>; directa?: boolean }) {
   const errores: string[] = [], avisos: string[] = [], registro: CambioCarro[] = [], out: any[] = [], admin = q.regla === "libre";
   const pedidas: any[] = Array.isArray(c?.lineas) ? c.lineas : [];
   const nombre = (k: string) => String(q.arts.get(k)?.descripcion || "Artículo " + k).replace(/\s+/g, " ").trim();
   let nivel = nivelBase;
   if (c?.nivel != null && c.nivel !== "" && Number(c.nivel) !== nivelBase) {
     if (!NIVELES[String(Number(c.nivel))]) errores.push("Nivel no válido.");
-    else if (q.regla === "subir") errores.push("No tiene permiso para cambiar el nivel.");
+    else if (q.regla === "subir" && !q.directa) errores.push("No tiene permiso para cambiar el nivel.");
     else { nivel = Number(c.nivel); registro.push({ campo: "nivel", codarticulo: null, antes: nivelBase, despues: nivel, cantidad: null }); }
   }
   if (!pedidas.length) errores.push("Agregue un artículo.");
