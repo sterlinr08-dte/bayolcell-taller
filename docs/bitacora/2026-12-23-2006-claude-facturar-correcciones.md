@@ -7,6 +7,7 @@
 - **Muse:** el PDF diario de cierre lo hace Muse. Lo nuevo va ahí, solo para el dueño.
 - **Datos (solo lectura):** 0 de 100 prefacturas de Navarrete hechas en el taller llevan descuento; en Santiago, 4 de 16. Una de esas 4 no da el neto con lo guardado en el taller: seguiría frenada.
 - **Sin cambiar:** permisos, empleados, comentario de la prefactura y `preciooriginal`.
-- **Pruebas, con datos inventados:** servidor 102, pantalla 113 a 390 y 1280 px.
+- **Total en el celular:** se partía en dos renglones desde el #465, por el texto de la caja. Ya va en uno.
+- **Pruebas, con datos inventados:** servidor 102, pantalla 115 a 390 y 1280 px.
 - **No comprobado:** que Info Plus tome el descuento igual en una factura hecha por la API; una prefactura real con descuento en esta pantalla.
 - **Estado:** rama `claude/facturar-correcciones`. Sin publicar ni desplegar.
