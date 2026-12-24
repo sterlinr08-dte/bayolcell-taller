@@ -1,6 +1,9 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 // 24-dic-2026 · Facturas hechas desde el taller (auditoría, dueño: «Pásalas todas»). SOLO LECTURA (GET) de Info Plus.
 // · lista: últimos 15 días, con la foto del ticket para reimprimir. Cada empleado, las de su tienda; administradores, todas.
+// · 24-dic-2026 · resolver (dueño: «eso de la duda lo puede resolver el sistema solo»): busca sola las que quedaron abiertas por la
+//   hora y el comentario enviados. Solo puede pasarlas a «enviada», con una única coincidencia. NUNCA libera ni rechaza: con el
+//   tiempo, «no la encontré» ya no prueba que no exista. Las que no se resuelven las ve solo el administrador.
 // · buscar: una factura «dudosa» o que se quedó en «enviando» se busca en Info Plus. No cambia nada.
 // · confirmar: pasa a «enviada» solo con un número que la búsqueda encontró, y que ninguna otra del taller usa.
 // · 24-dic-2026: al confirmar se guarda también el NCF. Si Info Plus contestó «creada», nunca se puede liberar.
@@ -9,7 +12,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { API, cors, hoyRD, json, loginInfoPlus, SB_ANON, SB_URL } from "../_shared/factura-armar.ts";
 import { quienCobra } from "../_shared/factura-cajero.ts";
 import { candidatas } from "../_shared/factura-buscar.ts";
-import { creadaSinNumero, lectorFactura } from "../_shared/factura-respuesta.ts";
+import { buscarNumero, creadaSinNumero, lectorFactura } from "../_shared/factura-respuesta.ts";
 import { estadoPorCantidad, lectorConsulta, sumarDias } from "../_shared/prefactura-estado.ts";
 const DIAS = 15, ESPERA_MS = 120000, ABIERTAS = ["dudosa", "enviando"];
 
@@ -31,7 +34,37 @@ Deno.serve(async (req: Request) => {
     if (!admin) q = q.eq("codlocalidad", Number(yo.loc));
     const { data, error } = await q.order("creado_en", { ascending: false }).limit(100);
     if (error) return json({ ok: false, error: "No se pudieron leer las facturas." }, 500);
-    return json({ ok: true, admin, facturas: data || [] });
+    // Una abierta no es trabajo de la cajera: solo se cuenta, para que la pantalla mande a resolverla.
+    const abiertas = (data || []).filter((x: any) => ABIERTAS.includes(x.estado));
+    return json({ ok: true, admin, abiertas: abiertas.length, facturas: admin ? data || [] : (data || []).filter((x: any) => !ABIERTAS.includes(x.estado)) });
+  }
+
+  if (accion === "resolver") {
+    const una = String(body.codprefactura ?? "").replace(/\D/g, "");
+    let q = sb.from("caja_facturas").select("*").in("estado", una ? ["enviada", ...ABIERTAS] : ABIERTAS).gte("fecha", sumarDias(hoy, -DIAS));
+    if (!admin) q = q.eq("codlocalidad", Number(yo.loc));
+    if (una) q = q.eq("codprefactura", una);
+    const { data, error } = await q.order("creado_en", { ascending: false }).limit(20);
+    if (error) return json({ ok: false, error: "No se pudieron leer las facturas." }, 500);
+    const filas = (data || []) as any[], resueltas = filas.filter((x) => x.estado === "enviada").map((x) => ({ codprefactura: x.codprefactura, codfactura: x.codfactura, ncf: x.ncf }));
+    // «enviando» reciente es de un envío que todavía corre: no se toca. Sin la hora enviada no hay cómo reconocerla.
+    const abiertas = filas.filter((x) => ABIERTAS.includes(x.estado)), listas = abiertas.filter((x) => x.ticket?.envio?.hora && (x.estado === "dudosa" || Date.now() - Date.parse(x.creado_en) >= ESPERA_MS)).slice(0, 3);
+    let quedan = abiertas.length;
+    if (listas.length) try {
+      const tk = await loginInfoPlus(); if (!tk) throw new Error("login");
+      const leer = lectorConsulta((Deno.env.get("INFOPLUS_BASE") || "bayol").trim(), (Deno.env.get("INFOPLUS_CLAVE") || "").trim());
+      for (const x of listas) {
+        const e = x.ticket.envio, n = await buscarNumero(leer, lectorFactura(API, tk), { loc: String(x.codlocalidad), fecha: e.fecha, totales: [Number(x.total), Number(x.ticket.resumen?.subtotal ?? x.total)], lineas: x.ticket.lineas || [] }, { ...e, total: Number(x.total) }).catch(() => null);
+        if (!n) continue;
+        const { data: otra, error: eOt } = await sb.from("caja_facturas").select("id").eq("codfactura", n.codfactura).neq("id", x.id).limit(1);
+        if (eOt || otra?.length) continue;
+        const { data: g, error: eG } = await sb.from("caja_facturas").update({ estado: "enviada", codfactura: n.codfactura, ncf: n.ncf || null, enviado_en: x.creado_en, error: "Encontrada por el sistema", actualizado_en: new Date().toISOString() }).eq("id", x.id).eq("estado", x.estado).select("id");
+        if (eG || !g?.length) continue;
+        await sb.from("recepcion_prefacturas").update({ estado: "facturada" }).eq("codprefactura", x.codprefactura);
+        resueltas.push({ codprefactura: x.codprefactura, codfactura: n.codfactura, ncf: n.ncf || null }); quedan--;
+      }
+    } catch (_e) { /* sin Info Plus no se cambia nada: se intenta la próxima vez */ }
+    return json({ ok: true, resueltas, quedan, existe: filas.length > 0 });
   }
 
   const { data: f } = await sb.from("caja_facturas").select("*").eq("id", String(body.id || "")).maybeSingle();
