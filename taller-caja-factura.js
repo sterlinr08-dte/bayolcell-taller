@@ -21,7 +21,7 @@
   var FORMAS = [['efectivo', 'Efectivo', 'ti-cash'], ['transferencia', 'Transf.', 'ti-building-bank'], ['deposito', 'Depósito', 'ti-cash-banknote'], ['equipo', 'Equipo', 'ti-device-mobile-down']];
 
   // carro = los artículos tal como se ven. En una jalada, «i» es su lugar en la prefactura; sin «i», se agregó aquí.
-  function nuevo(pref) { return { pref: pref, clave: pref ? '' : claveNueva(), carro: pref ? null : [], tocado: false, nivel: 1, desc: 0, cli: { cod: '1', nombre: '', tel: '', ced: '' }, conTicket: true, imeis: pref ? null : [], enMano: [], pagos: [], recibido: null, revisada: false, edicion: 0, enviada: 0, ultimo: null }; }
+  function nuevo(pref) { return { pref: pref, clave: pref ? '' : claveNueva(), carro: pref ? null : [], tocado: false, nivel: 1, desc: 0, base: [], nivelBase: 1, cli: { cod: '1', nombre: '', tel: '', ced: '' }, conTicket: true, imeis: pref ? null : [], enMano: [], pagos: [], recibido: null, revisada: false, edicion: 0, enviada: 0, ultimo: null }; }
   // La clave acompaña a la venta en todos sus intentos: el servidor no deja cobrarla dos veces.
   function claveNueva() { var a = new Uint8Array(12); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (n) { return ('0' + n.toString(16)).slice(-2); }).join(''); }
   function idVenta(est) { return est.pref || 'D-' + est.clave; }
@@ -63,8 +63,8 @@
       '.bccf-kbd,.solo-pc{display:none}:is(.bccf-hoja,.fx-vent) :is(button,input){font-family:inherit}',
       // Hoja igual a la de Prefactura (dueño, 24-dic-2026)
       '.fx-doc{background:#fff;border:1px solid rgba(90,72,20,.18);border-radius:16px;padding:16px;box-shadow:0 1px 2px rgba(10,10,10,.05),0 12px 28px -18px rgba(10,10,10,.2)}',
-      '.fx-dh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:12px;border-bottom:1px solid rgba(90,72,20,.12);margin-bottom:12px}.fx-emp{flex:1 1 150px;min-width:0}.fx-emp b{display:block;font-size:17px;font-weight:800}.fx-emp span{font-size:13px;color:#5b5951}',
-      '.fx-b{min-height:44px;border-radius:14px;border:1px solid rgba(15,23,42,.12);background:#fff;color:#0f172a;font:600 14px/1.1 inherit;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 13px;cursor:pointer;white-space:nowrap}.fx-b i{font-size:18px}.fx-dh .fx-b{flex:1}.fx-dh .fx-jala{flex:none}.fx-b:active{transform:scale(.97)}',
+      '.fx-dh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:12px;border-bottom:1px solid rgba(90,72,20,.12);margin-bottom:12px}.fx-emp{flex:1 1 100%;min-width:0}@container bccf (min-width:600px){.fx-emp{flex:1 1 150px}}.fx-emp b{display:block;font-size:17px;font-weight:800}.fx-emp span{font-size:13px;color:#5b5951}',
+      '.fx-b{min-height:44px;border-radius:14px;border:1px solid rgba(15,23,42,.12);background:#fff;color:#0f172a;font:600 14px/1.1 inherit;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 13px;cursor:pointer;white-space:nowrap}.fx-b i{font-size:18px}.fx-dh .fx-b{flex:1 0 auto}@container bccf (max-width:460px){.fx-dh{gap:8px 6px}.fx-dh .fx-b{padding:0 8px}.fx-dh .fx-b:not(.fx-jala) i{display:none}}.fx-b:active{transform:scale(.97)}',
       '.fx-jala{background:#eff4ff;border-color:rgba(29,78,216,.28);color:#1d4ed8}.fx-jala b{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#1d4ed8;color:#fff;font-size:13px;display:inline-grid;place-items:center}.fx-jala b:empty{display:none}',
       '.fx-franja{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;background:#f0ede4;border:1px solid rgba(90,72,20,.18);border-radius:14px;padding:12px}.fx-c{min-width:0}.fx-c:first-child,.fx-c:has(.bccf-seg){grid-column:1/-1}.fx-c>span{display:block;font-size:13px;font-weight:600;color:#475569;margin-bottom:6px}',
       '.fx-cli,.fx-fijo{width:100%;min-height:48px;border-radius:12px;border:1px solid rgba(15,23,42,.14);background:#fff;display:flex;align-items:center;gap:8px;padding:0 12px;font:600 15px/1.2 inherit;font-family:inherit;color:#0f172a;text-align:left}.fx-cli{cursor:pointer}.fx-cli .n,.fx-fijo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-cli .n{flex:1;min-width:0}.fx-cli .c{color:#b8401f;font-size:14px}.fx-fijo{background:rgba(255,255,255,.55);display:block;line-height:46px}',
@@ -172,6 +172,7 @@
       '#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-campo{letter-spacing:0!important}#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-campo input{min-height:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:0!important;color:#0f172a!important;font-size:16px!important}',
       '#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-pago .bccf-seg button{font-size:13px!important}#app #v-facturar#v-facturar#v-facturar#v-facturar :is(.bccf-bill button,.bccf-otro,.bccf-volver,.bccf-scan,.bccf-tabs button){font-size:14px!important}',
       '#app #v-facturar#v-facturar#v-facturar#v-facturar .fx-ct input{border:0!important;background:transparent!important;box-shadow:none!important;outline:0!important;min-height:0!important;height:46px!important;border-radius:0!important;padding:0!important}#app #v-facturar#v-facturar#v-facturar#v-facturar .fx-pr{height:48px!important;min-height:48px!important}#app #v-facturar#v-facturar#v-facturar#v-facturar .fx-b{font-size:14px!important}',
+      '.bccf-vu.bccf-vu{background:#fffbeb;border-color:#fcd34d;color:#713f12;gap:8px}.bccf-vu.bccf-vu button{background:#b45309}.bccf-vu.bccf-vu .q{background:transparent;color:#713f12;width:44px;padding:0;font-size:18px}',
       '.bccf-dv{display:flex;align-items:center;gap:12px;background:#f0fdf4;border:1px solid #86efac;border-radius:14px;padding:8px 8px 8px 14px;margin-bottom:10px;color:#14532d}.bccf-dv span{flex:1;min-width:0;font-size:15px;font-weight:700}.bccf-dv small{display:block;font-size:13px;font-weight:500;line-height:1.25}.bccf-dv b{font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}.bccf-dv button{min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#15803d;color:#fff;font:600 14px/1 inherit;font-family:inherit;cursor:pointer}',
       '.bccf-info{border:0;background:transparent;color:#64748b;min-width:44px;min-height:44px;margin:-12px -10px;cursor:pointer;font-size:16px}'
     ].join('\n');
@@ -210,7 +211,7 @@
       '<button type="button" class="fx-b fx-jala" id="bccfJalar" aria-haspopup="dialog"><i class="ti ti-search"></i>Prefactura<b id="bccfCuantas"></b></button>' +
       '<button type="button" class="fx-b" id="bccfVerH" aria-haspopup="dialog"><i class="ti ti-history"></i>Cobradas</button>' +
       '<button type="button" class="fx-b" id="bccfNueva"><i class="ti ti-plus"></i>Nueva</button></div>' +
-      '<div id="bccfDevs"></div><div id="bccfTop"></div><div class="bccf-izq"><div id="bccfCuerpo"></div></div>' +
+      '<div id="bccfDevs"></div><div id="bccfVuelven"></div><div id="bccfTop"></div><div class="bccf-izq"><div id="bccfCuerpo"></div></div>' +
       '<div class="fx-pie"><div class="bccf-der"><div id="bccfLado"></div></div><div class="fx-tot" id="bccfTotales"></div></div></div></div></div><div id="bccfPie"></div>' +
       // Fuera de la hoja: una ventana fija dentro de un contenedor medido se descoloca en Safari.
       '<div class="fx-velo" id="bccfVent" data-bcbp-no hidden><div class="fx-vent" role="dialog" aria-modal="true" aria-label="Facturas"><header><span id="bccfVentT">Por cobrar</span><button type="button" class="bccf-x" data-cierra aria-label="Cerrar"><i class="ti ti-x"></i></button></header><div class="cu">' +
@@ -218,7 +219,7 @@
       '<label class="bccf-campo" for="bccfPref"><i class="ti ti-search"></i><input id="bccfPref" autocomplete="off" placeholder="Número, cliente o artículo" aria-label="Buscar factura">' +
       '<button type="button" class="bccf-scan" id="bccfBuscar" aria-label="Jalar la prefactura con ese número"><i class="ti ti-arrow-right"></i></button></label><div id="bccfLista"></div></div></div></div>' +
       '<div class="fx-velo" id="bccfOtra" data-bcbp-no hidden></div>';
-    medir(); pintarDevueltas();
+    medir(); pintarDevueltas(); pintarVuelven();
     var inp = document.getElementById('bccfPref');
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); buscar(); } });
     inp.addEventListener('input', filtrar);
@@ -290,7 +291,7 @@
     }, function () { _pide = null; return null; });
     return _pide;
   }
-  document.addEventListener('caja:facturada', function (e) { _yaFact[String((e.detail || {}).codprefactura || '')] = Date.now(); if (_pend) sinCobradas(_pend.d); contar(); });
+  document.addEventListener('caja:facturada', function (e) { _yaFact[String((e.detail || {}).codprefactura || '')] = Date.now(); if (_pend) sinCobradas(_pend.d); contar(); var n = _vuelven.length; _vuelven = _vuelven.filter(function (x) { return !x.est.pref || !_yaFact[x.est.pref]; }); if (n !== _vuelven.length) pintarVuelven(); });
   function pendientes() {
     var c = document.getElementById('bccfLista'), nl = ++_nLista, antes = guardada(); if (!c) return;
     // Si se cerró o se pidió otra lista mientras tanto, esta ya no se pinta.
@@ -439,7 +440,19 @@
   function piso(x) {
     var k = regla(); if (k === 'libre') return 0;
     if (k === 'minimo') { var m = x.min && Number(x.min[ESTADO.nivel]); if (m > 0) return m; if (x.i != null) return 0; }   // en una jalada el mínimo lo dice el servidor
-    return x.i != null ? x.base : LIBRE[x.cod] ? 0 : precioDe(x.niveles, ESTADO.nivel);
+    if (x.i != null) return x.base;
+    var q = quitada(x.cod); return Math.max(LIBRE[x.cod] ? 0 : precioDe(x.niveles, ESTADO.nivel), q ? q.base : 0);
+  }
+  // La línea de la prefactura que se quitó o se bajó de cantidad, de la más cara a la más barata.
+  function quitada(cod) {
+    if (ESTADO.nivel !== ESTADO.nivelBase) return null;
+    return ESTADO.base.filter(function (b) { return b.cod === cod && b.base > 0 && !ESTADO.carro.some(function (x) { return x.i === b.i && x.cant >= b.cant; }); }).sort(function (a, b) { return b.base - a.base; })[0] || null;
+  }
+  // Agregar lo que se había quitado lo devuelve a su línea, con el precio que traía. Si no, se cobraba al de lista.
+  function devolver(cod) {
+    var b = quitada(cod); if (!b) return false; var ya = ESTADO.carro.filter(function (x) { return x.i === b.i; })[0];
+    if (ya) ya.cant++; else ESTADO.carro.push(Object.assign({}, b, { cant: Math.min(1, b.cant), vuelta: 1 }));
+    return true;
   }
   function faltaPrecio(est) { return (est.carro || []).some(function (x) { return x.i == null && LIBRE[x.cod] && !(x.precio > 0); }); }
   // Lo que se ve mientras contesta el servidor: los artículos de aquí con el resto de la última respuesta. Nunca deja cobrar.
@@ -465,13 +478,14 @@
   function agregar(a, imei) {
     if (!ESTADO.carro || ESTADO.fin || ESTADO.ocupada) return;
     var cod = String(a.codigo), ya = ESTADO.carro.filter(function (x) { return x.cod === cod && x.precio > 0 && cod !== '1121'; })[0];
-    if (ya) ya.cant++; else ESTADO.carro.push({ i: null, cod: cod, desc: a.descripcion, precio: precioDe(a.niveles, ESTADO.nivel), cant: 1, niveles: a.niveles || {}, min: a.niveles_min || null });
+    if (devolver(cod)) { /* volvió a su línea */ } else if (ya) ya.cant++; else ESTADO.carro.push({ i: null, cod: cod, desc: a.descripcion, precio: precioDe(a.niveles, ESTADO.nivel), cant: 1, niveles: a.niveles || {}, min: a.niveles_min || null });
     if (imei && ESTADO.imeis && ESTADO.imeis.indexOf(imei) < 0) ESTADO.imeis.push(imei);
     tocar();
   }
   function rapido(cod) {
-    var c = ESTADO.carro, k = -1; if (!c) return; c.forEach(function (x, i) { if (x.cod === cod && x.i == null) k = i; });
+    var c = ESTADO.carro, k = -1; if (!c) return; c.forEach(function (x, i) { if (x.cod === cod && (x.i == null || x.vuelta)) k = i; });
     if (k >= 0 && cod !== '1121') { c.splice(k, 1); tocar(); return; }   // el mismo botón pone y quita
+    if (devolver(cod)) { tocar(); return; }
     var a = deCatalogo(cod), b = RAPIDOS.filter(function (x) { return x[0] === cod; })[0];
     c.push({ i: null, cod: cod, desc: cod === '1121' ? 'Servicio técnico' : (a && a.descripcion) || b[2], precio: cod === '1121' ? 0 : precioDe((a && a.niveles) || b[3], ESTADO.nivel), cant: 1, niveles: (a && a.niveles) || b[3] || {} });
     tocar(); if (cod === '1121' || cod === '1186') { var p = document.querySelector('.fx-pr[data-p="' + (c.length - 1) + '"]'); if (p) { p.focus(); p.select(); } }
@@ -495,14 +509,14 @@
     if (ESTADO.carro && ESTADO.tocado && (!ESTADO.carro.length || faltaPrecio(ESTADO))) { ESTADO.ultimo = local(); pintar(ESTADO.ultimo); return; }
     if (ESTADO.carro && !ESTADO.carro.length) return;
     if (ESTADO.ocupado) { ESTADO.pendiente = true; return; }
-    var est = ESTADO; est.ocupado = true; est.pendiente = false; est.enviada = est.edicion; clearTimeout(_tPagos);
+    var est = ESTADO, vez = est.vez = (est.vez || 0) + 1; est.ocupado = true; est.pendiente = false; est.enviada = est.edicion; clearTimeout(_tPagos);
     var cuerpo = document.getElementById('bccfCuerpo');
     if (cuerpo && !ESTADO.ultimo) { cuerpo.innerHTML = '<div class="bccf-cargando" role="status"><span class="bccf-spin"></span>Leyendo prefactura…</div>'; var tp = document.getElementById('bccfTop'); if (tp) tp.innerHTML = ''; pintarLadoVacio(); pintarPie(null); }
     apagar(true);
     var cli = cliente();
     if (!cli) { est.ocupado = false; pintarError('Sin conexión. Intente de nuevo.'); return; }
     // Respuesta vieja (se cerró la ventana o la cajera cambió algo mientras tanto): no se pinta.
-    var vigente = function () { if (est !== ESTADO) return false; est.ocupado = false; if (est.pendiente) { preparar(); return false; } return true; };
+    var vigente = function () { if (est !== ESTADO || vez !== est.vez) return false; est.ocupado = false; if (est.pendiente) { preparar(); return false; } return true; };
     cli.functions.invoke('infoplus-factura-preparar', { body: cuerpoEnvio(est) })
       .then(function (r) {
         if (!vigente()) return;
@@ -513,7 +527,7 @@
         if (!d || !d.ok) { fallo((d && d.error) || 'No se pudo revisar. Intente de nuevo.'); return; }
         // Los pagos los pone la cajera. El IMEI guardado en la prefactura se toma del servidor solo la primera vez.
         if (d.cuentas) _cuentas = d.cuentas;
-        if (!est.carro) { est.nivel = Number(d.resumen.nivel) || 1; est.desc = c2(d.resumen.descuento); est.carro = (d.lineas || []).map(function (l, i) { return { i: i, cod: String(l.codarticulo), desc: l.descripcion, precio: c2(l.precio), base: c2(l.precio), cant: Number(l.cantidad), niveles: l.niveles || {}, serial: l.serial }; }); }
+        if (!est.carro) { est.nivel = Number(d.resumen.nivel) || 1; est.desc = c2(d.resumen.descuento); est.carro = (d.lineas || []).map(function (l, i) { return { i: i, cod: String(l.codarticulo), desc: l.descripcion, precio: c2(l.precio), base: c2(l.precio), cant: Number(l.cantidad), niveles: l.niveles || {}, serial: l.serial }; }); est.nivelBase = est.nivel; est.base = est.carro.map(function (x) { return Object.assign({}, x); }); }
         else if (est.edicion === est.enviada && (d.lineas || []).length === est.carro.length) d.lineas.forEach(function (l, i) { var x = est.carro[i]; x.serial = l.serial; x.corto = l.corto; if (l.niveles && Object.keys(l.niveles).length) x.niveles = l.niveles; });
         ESTADO.ultimo = d; if (est.edicion !== est.enviada && est.tocado) ESTADO.ultimo = local();
         if (!ESTADO.imeis) ESTADO.imeis = (d.imeis || []).slice();
@@ -580,7 +594,7 @@
             if (j && j.ok && j.enviado) { acabada(j, est); return; }
             if (j && j.confirmar === 'referencia' && est === ESTADO) { quitarSeguir(est); apagar(false); Promise.resolve(typeof confirmar === 'function' ? confirmar(j.error + '\n\n¿Es la misma transferencia?') : false).then(function (si) { if (si && est === ESTADO) enviar(true); }); return; }
             if (!j || j.dudosa) { comprobar(est, !j ? 'perdida' : j.creada ? 'creada' : ''); return; }
-            quitarSeguir(est); cambiarDevuelta(est); aviso(j.error || 'No se envió. Intente de nuevo.', j.apagado ? 'info' : 'error');
+            quitarSeguir(est); cambiarDevuelta(est); guardarVenta(est, j.error || 'No se envió'); aviso(j.error || 'No se envió. Intente de nuevo.', j.apagado ? 'info' : 'error');
             if (est === ESTADO) apagar(false);
           });
         }, function () { bf.classList.remove('bccf-ocup'); bf.innerHTML = txt; comprobar(est, 'perdida'); });
@@ -600,6 +614,28 @@
     var c = document.getElementById('bccfDevs'); if (!c) return;
     c.innerHTML = _devs.map(function (x, i) { return '<div class="bccf-dv" role="status"><span>Devuelta<small>' + esc(x.de) + '</small></span><b>' + rd(x.monto) + '</b><button type="button" data-dv="' + i + '">Entregada</button></div>'; }).join('');
     Array.prototype.forEach.call(c.querySelectorAll('[data-dv]'), function (b) { b.onclick = function () { _devs.splice(Number(b.getAttribute('data-dv')), 1); pintarDevueltas(); }; });
+  }
+
+  // La venta que no se cobró después de soltar la pantalla no se pierde (24-dic-2026): espera arriba, completa y con su misma clave, así
+  // el servidor sigue sin dejar cobrarla dos veces. Solo en memoria: al recargar se va, como la devuelta. Una en duda nunca entra aquí.
+  var _vuelven = [];
+  function guardarVenta(est, por) {
+    if (est === ESTADO || est.fin || est.duda || !est.carro || !est.carro.length || _vuelven.some(function (x) { return x.est === est; })) return;
+    _vuelven.push({ est: est, por: por }); alSoltar(pintarVuelven);
+  }
+  function pintarVuelven() {
+    var c = document.getElementById('bccfVuelven'); if (!c) return;
+    c.innerHTML = _vuelven.map(function (x, i) { return '<div class="bccf-dv bccf-vu" role="status"><span>' + esc(nombreVenta(x.est)) + '<small>' + esc(x.por) + '</small></span><button type="button" data-vu="' + i + '">Abrir</button><button type="button" class="q" data-vx="' + i + '" aria-label="Descartar ' + esc(nombreVenta(x.est)) + '"><i class="ti ti-x"></i></button></div>'; }).join('');
+    var cada = function (k, f) { Array.prototype.forEach.call(c.querySelectorAll('[' + k + ']'), function (b) { var x = _vuelven[Number(b.getAttribute(k))]; b.onclick = function () { f(x); }; }); };
+    cada('data-vu', retomar);
+    cada('data-vx', function (x) { Promise.resolve(typeof confirmar === 'function' ? confirmar('¿Dejar esta factura sin cobrar?', { ok: 'Dejarla' }) : true).then(function (si) { if (si) { _vuelven = _vuelven.filter(function (y) { return y !== x; }); pintarVuelven(); } }); });
+  }
+  // La que está en pantalla a medias toma su lugar arriba: ninguna tapa a la otra.
+  function retomar(x) {
+    if (_vuelven.indexOf(x) < 0) return;
+    var antes = aMedias() ? ESTADO : null, est = x.est; guardarDevuelta(); clearTimeout(_tPagos);
+    _vuelven = _vuelven.filter(function (y) { return y !== x; }); ESTADO = est; if (antes) guardarVenta(antes, 'Sin cobrar'); pintarVuelven();
+    est.ocupado = est.pendiente = false; est.edicion++; est.ultimo = local(); _hecha = ''; _topK = ''; marcar(); pintar(est.ultimo, true); preparar();
   }
 
   // Sin respuesta clara, el sistema la busca solo y termina como una factura normal. Nadie tiene que ir a buscarla (dueño, 24-dic-2026).
@@ -635,7 +671,7 @@
           if (x) { acabada(x, est); return; }
           if (++k < ESPERAS.length) { otra(); return; }
           var nunca = como === 'perdida' && d.ok && !visto;
-          quitarSeguir(est); if (nunca) cambiarDevuelta(est); est.duda = nunca ? 0 : como === 'creada' ? 2 : 1; if (est === ESTADO) pintarPie(est.ultimo);
+          quitarSeguir(est); if (nunca) cambiarDevuelta(est); est.duda = nunca ? 0 : como === 'creada' ? 2 : 1; if (nunca) guardarVenta(est, 'No se envió'); if (est === ESTADO) pintarPie(est.ultimo);
           aviso((est === ESTADO ? '' : nombreVenta(est) + ': ') + (nunca ? 'No se envió. Intente de nuevo.' : como === 'creada' ? 'Factura creada. Avise al administrador.' : 'No la facture otra vez. Avise al administrador.'), como === 'creada' ? 'info' : 'error');
         });
       }, (window.__bccfEsperas || ESPERAS)[k]);
@@ -792,7 +828,7 @@
   function pintarTop(d, cerrada) {
     var t = document.getElementById('bccfTop'), e = ESTADO, s = d.resumen || {}; if (!t) return;
     var vend = nombreCorto(e.pref ? s.vendedor_nombre || 'Empleado ' + s.vendedor : d.cajero || (typeof sessionUser !== 'undefined' && sessionUser && sessionUser.nombre) || ''), fijo = !!e.pref, cli = fijo ? { cod: String(s.cliente || '1'), nombre: s.cliente_nombre } : e.cli, subir = regla() === 'subir';
-    var puestos = (e.carro || []).filter(function (x) { return x.i == null; }).map(function (x) { return x.cod; }), k = JSON.stringify([idVenta(e), cli.cod, fijo && cli.nombre, e.nivel, vend, subir, cerrada, RAPIDOS.map(function (r) { return puestos.indexOf(r[0]) >= 0; }), !!deCatalogo('1161')]);
+    var puestos = (e.carro || []).filter(function (x) { return x.i == null || x.vuelta; }).map(function (x) { return x.cod; }), k = JSON.stringify([idVenta(e), cli.cod, fijo && cli.nombre, e.nivel, vend, subir, cerrada, RAPIDOS.map(function (r) { return puestos.indexOf(r[0]) >= 0; }), !!deCatalogo('1161')]);
     if (k === _topK && t.innerHTML) return; _topK = k;
     var nom = cli.cod === '1' ? (fijo && cli.nombre && !/CONTADO/i.test(cli.nombre) ? titulo(cli.nombre) : 'Contado') : titulo(cli.nombre), h = '<div class="fx-franja"><div class="fx-c"><span>Cliente</span>' + (fijo ? '<div class="fx-fijo">' + esc(nom) + '</div>' : '<button type="button" class="fx-cli" id="bccfCliB" aria-haspopup="dialog"><i class="ti ti-user"></i><span class="n">' + esc(nom) + '</span><span class="c">Cambiar</span></button>') + '</div>';
     h += '<div class="fx-c"><span>Precio</span>' + ((subir && fijo) || cerrada ? '<div class="fx-fijo">' + ['', 'Final', 'Por mayor', 'Extremo'][e.nivel] + '</div>' : '<div class="bccf-seg" role="group" aria-label="Nivel de precio">' + [[1, 'Final'], [2, 'Por mayor'], [3, 'Extremo']].map(function (n) { return '<button type="button" data-niv="' + n[0] + '" aria-pressed="' + (e.nivel === n[0]) + '">' + n[1] + '</button>'; }).join('') + '</div>') + '</div>';

@@ -17,7 +17,8 @@ globalThis.__sb = () => ({ from: tabla, rpc: async (f, a) => ({ error: null, dat
 T.tecnicos = [{ id: 't1', nombre: 'YOSMEIRY PRUEBA', infoplus_codempleado: '1192', sucursal_id: 's' }]; T.sucursales = [{ id: 's', get codigo() { return W.suc; } }];
 T.infoplus_articulos = [['10', 300, 250], ['40', 700], ['1121', 0], ['1161', 100]].map(([codigo, p, m]) => ({ codigo, descripcion: codigo === '1121' ? 'SERVICIO TECNICO' : 'ART ' + codigo, costo: 5, niveles: p ? { 1: p, 2: p - 100 } : {}, niveles_min: m ? { 1: m } : null }));
 T.config_taller = [{ id: 1, prefactura_desc_max_pct: 10 }]; T.recepcion_prefacturas = [{ codprefactura: '', estado: 'x' }, { codprefactura: '2001', estado: 'x' }];
-const PRE = { 2001: { l: [['10', 300, 1], ['40', 700, 2], ['1121', 500, 1]] }, 2002: { l: [['10', 300, 1]], desc: 10 }, 2003: { l: [['10', 300, 1]], pct: 5 }, 2004: { l: [['10', 300, 1], ['40', 0, 1]] } };
+const PRE = { 2001: { l: [['10', 300, 1], ['40', 700, 2], ['1121', 500, 1]] }, 2002: { l: [['10', 300, 1]], desc: 10 }, 2003: { l: [['10', 300, 1]], pct: 5 }, 2004: { l: [['10', 300, 1], ['40', 0, 1]] },
+  2006: { l: [['10', 450, 1], ['10', 350, 1]] }, 2007: { l: [['10', 450, 2]] }, 2008: { l: [['40', 900, 1], ['40', 0, 1]] }, 2009: { l: [['10', 250, 1]] } };
 globalThis.fetch = async (u, o = {}) => { u = String(u); const J = (b) => new Response(JSON.stringify(b)); let m;
   if (u.endsWith('/Login')) return J({ Data: [{ jwt: 't' }] });
   if ((o.method || 'GET') !== 'GET') { W.posts++; W.mandado = JSON.parse(o.body); if (W.resp === 'corta') throw new Error('red'); if (W.resp !== 200) return J({ Data: null, Status: 400, Message: 'x' }); if (!W.oculta) W.enInfo.CO9 = { ...W.mandado, codfactura: 'CO9', ncf: 'R029' }; return J({ Data: null, Status: 200, Message: 'Se ha creado correctamente' }); }
@@ -27,7 +28,7 @@ globalThis.fetch = async (u, o = {}) => { u = String(u); const J = (b) => new Re
   if (u.includes('Empleado?')) return J({ Data: [{ codempleado: '1192', nombre: 'YOSMEIRY PRUEBA' }, { codempleado: '833', nombre: 'JOSE PRUEBA' }, { codempleado: '6', nombre: 'ESTERLIN' }] });
   if (u.includes('cuentabanco')) return J({ data: [{ Cuenta: '1234567890', Banco: 'BHD', Moneda: 'DOP' }] });
   if ((m = /listaarticulos\?.*codarticulo=(\d+)/.exec(u))) return J({ data: [{ codigo: m[1], cantidad: 50 }] }); if (/ListaArticulos/.test(u)) return J({ data: [] });
-  if ((m = /apicliente.*\/api\/(Prefactura|factura)\?/.exec(u))) return J({ status: 200, data: m[1] === 'factura' ? [{ FacturaID: 'CO8', codlocalidad: 7, FechaFactura: '2026-12-24', ProductoID: 99, PrecioVenta: 1, CantidadProducto: 1 }] : [2001, 2002, 2003, 2004].flatMap((c) => PRE[c].l.map(() => ({ CodigoPedido: String(c), CodigoLocalidad: 7, CantidadOrden: 1, CantidadFacturada: 0 }))) });
+  if ((m = /apicliente.*\/api\/(Prefactura|factura)\?/.exec(u))) return J({ status: 200, data: m[1] === 'factura' ? [{ FacturaID: 'CO8', codlocalidad: 7, FechaFactura: '2026-12-24', ProductoID: 99, PrecioVenta: 1, CantidadProducto: 1 }] : [2001, 2002, 2003, 2004, 2006, 2007, 2008, 2009].flatMap((c) => PRE[c].l.map(() => ({ CodigoPedido: String(c), CodigoLocalidad: 7, CantidadOrden: 1, CantidadFacturada: 0 }))) });
   throw new Error('ruta ' + u); };
 const D = '../../supabase/functions/', carga = async (f) => { await import(D + f + '/index.ts'); const s = servir; return async (b) => { const r = await s(new Request('http://f', { method: 'POST', headers: { Authorization: 'Bearer x' }, body: JSON.stringify(b) })); return [r.status, await r.json()]; }; };
 const ver = await carga('infoplus-factura-preparar'), enviar = await carga('infoplus-factura-enviar'), hechas = await carga('infoplus-facturas-taller');
@@ -50,6 +51,28 @@ let s, j; const con = (l, k, v) => l.map((x, i) => i === k ? { ...x, ...v } : x)
 [s, j] = await ver({ codprefactura: '2004', pagos: ef(300), imeis: [], carro: { lineas: [L(0, '10', 300), L(1, '40', 0, 3)] } }); ok('regalo que ya venía: no crece', err(j, /regalar/), j);
 for (const [n, l] of [['línea repetida', [BASE[0], BASE[0]]], ['código cambiado', [L(0, '40', 700)]], ['línea que no existe', [L(9, '10', 300)]], ['código inventado', [N('777', 5)]], ['cantidad 0', [L(0, '10', 300, 0)]], ['cantidad 1.5', [N('10', 300, 1.5)]], ['precio negativo', [L(0, '10', -5)]], ['precio texto', [L(0, '10', 'abc')]], ['vacía', []]]) { [s, j] = await pre(l, 300); ok('petición alterada, ' + n + ': no', s === 200 && !j.listo && j.errores.length, j); }
 [s, j] = await ver({ codprefactura: '2001', pagos: ef(2100), imeis: [], regla: 'libre', admin: true, carro: { regla: 'libre', lineas: con(BASE, 0, { precio: 200 }) } }); ok('decir «libre» en la petición no sirve', err(j, /no puede bajar/) && j.regla === 'subir', j);
+// ---- Quitar y volver a agregar no baja el precio que traía (24-dic-2026). La lista del 10 es 300; la prefactura lo trae más caro. ----
+const pp = (c, l, m) => ver({ codprefactura: String(c), pagos: ef(m), imeis: [], carro: { lineas: l } });
+[s, j] = await pp(2007, [N('10', 300, 2)], 600); ok('quitado y agregado al precio de lista: no', err(j, /no puede bajar de RD\$ 450\.00/), j);
+[s, j] = await pp(2007, [N('10', 450, 2)], 900); ok('quitado y agregado al precio que traía: sí', j.listo, j);
+[s, j] = await pp(2007, [L(0, '10', 450, 1), N('10', 300)], 750); ok('bajar la cantidad y agregar otro más barato: no', err(j, /450\.00/), j);
+[s, j] = await pp(2007, [L(0, '10', 450, 2), N('10', 300)], 1200); ok('completo más uno nuevo a precio de lista: sí', j.listo, j);
+[s, j] = await pp(2007, [L(0, '10', 450, 1)], 450); ok('llevar menos: sí', j.listo, j);
+[s, j] = await pp(2006, [L(1, '10', 350)], 350); ok('dos precios: quitar el caro y dejar el barato: sí', j.listo, j);
+[s, j] = await pp(2006, [L(0, '10', 450)], 450); ok('dos precios: quitar el barato: sí', j.listo, j);
+[s, j] = await pp(2006, [L(1, '10', 350, 2)], 700); ok('dos precios: quitar el caro y subir la cantidad del barato: no', err(j, /450\.00/), j);
+[s, j] = await pp(2006, [L(1, '10', 350), N('10', 300)], 650); ok('dos precios: quitar el caro y agregarlo a la lista: no', err(j, /450\.00/), j);
+[s, j] = await pp(2006, [L(0, '10', 450), N('10', 300)], 750); ok('dos precios: quitar el barato y agregarlo a la lista: no', err(j, /350\.00/), j);
+[s, j] = await pp(2006, [L(1, '10', 350), N('10', 450)], 800); ok('dos precios: agregarlo a su precio: sí', j.listo, j);
+[s, j] = await pp(2006, [L(0, '10', 450, 2), L(1, '10', 350)], 1250); ok('dos precios: más cantidad del caro: sí', j.listo, j);
+[s, j] = await pp(2006, [N('10', 300)], 300); ok('dos precios: quitar los dos y agregar uno más barato: no', err(j, /350\.00/), j);
+[s, j] = await pp(2008, [N('40', 700)], 700); ok('quitar también el regalo no abre la puerta', err(j, /900\.00/), j);
+[s, j] = await pp(2009, [L(0, '10', 250), N('10', 300)], 550); ok('venía por debajo de la lista: se respeta', j.listo, j);
+[s, j] = await pre([BASE[0], BASE[1], N('1121', 200)], 1900); ok('un servicio quitado y agregado tampoco baja', err(j, /500\.00/), j);
+W.precio = true; [s, j] = await pp(2007, [N('10', 260, 2)], 520); ok('con permiso y mínimo guardado: baja hasta el mínimo', j.listo, j);
+[s, j] = await pp(2008, [N('40', 700), L(1, '40', 0)], 700); ok('con permiso y sin mínimo: tampoco baja', err(j, /900\.00/), j); W.precio = false;
+W.admin = true; [s, j] = await pp(2007, [N('10', 300, 2)], 600); ok('administrador: puede', j.listo, j); W.admin = false;
+{ const np0 = W.posts; [s, j] = await enviar({ codprefactura: '2007', pagos: ef(600), imeis: [], recibido: 600, carro: { lineas: [N('10', 300, 2)] } }); ok('al enviar decide el servidor: no sale', s === 422 && W.posts === np0, j); }
 W.precio = true;
 [s, j] = await pre(con(BASE, 0, { precio: 250 }), 2150); ok('con permiso: baja hasta el mínimo', j.listo && j.regla === 'minimo', j);
 [s, j] = await pre(con(BASE, 0, { precio: 249 }), 2149); ok('con permiso: del mínimo no pasa', err(j, /250\.00/), j);
