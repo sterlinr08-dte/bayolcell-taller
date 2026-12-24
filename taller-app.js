@@ -1193,11 +1193,11 @@ function applyAccessControls() {
     if(tienePermiso('solo_mi_trabajo')) {
         const verDiag = tienePermiso('diagnostico_ver');
         document.querySelectorAll('.nav button').forEach(b => {
-            b.style.display = (b.id === 'menu-miTrabajo' || b.id === 'menu-piezasSolicitadas' || (b.id === 'menu-facturar' && tienePermiso('ventas_facturar')) || (verDiag && b.id === 'menu-diagnostico')) ? '' : 'none';
+            b.style.display = (b.id === 'menu-miTrabajo' || b.id === 'menu-piezasSolicitadas' || (b.id === 'menu-facturar' && tienePermiso('ventas_facturar')) || (b.id === 'menu-arqueo' && _puedeArqueo()) || (verDiag && b.id === 'menu-diagnostico')) ? '' : 'none';
         });
         // Si solo hay "Mi Trabajo", ocultar el botón de menú; si además tiene Diagnóstico IA, mantenerlo para poder cambiar
         const toggle = document.querySelector('.menu-toggle');
-        if(toggle) toggle.style.display = (verDiag || tienePermiso('ventas_facturar')) ? '' : 'none';
+        if(toggle) toggle.style.display = (verDiag || _puedeArqueo()) ? '' : 'none';
         if(typeof closeSidebar === 'function') closeSidebar();
         // Asegurar que el scroll quede libre (por si el backdrop trabó la página)
         document.body.style.overflow = '';
@@ -1205,7 +1205,7 @@ function applyAccessControls() {
         // Navegar a Mi Trabajo SOLO si no estamos ya en una de las pantallas permitidas (evita bucle de scroll)
         const yaEnMiTrabajo = document.getElementById('v-miTrabajo')?.classList.contains('active');
         const yaEnDiag = document.getElementById('v-diagnostico')?.classList.contains('active');
-        const yaEnFacturar = document.getElementById('v-facturar')?.classList.contains('active') && tienePermiso('ventas_facturar');
+        const yaEnFacturar = (document.getElementById('v-facturar')?.classList.contains('active') && tienePermiso('ventas_facturar')) || (document.getElementById('v-arqueo')?.classList.contains('active') && _puedeArqueo());
         if(!yaEnMiTrabajo && !yaEnDiag && !yaEnFacturar) setTimeout(() => nav('miTrabajo'), 100);
         return;
     }
@@ -1220,7 +1220,7 @@ function applyAccessControls() {
     // menu-ordenes/menu-financiamientos: se permite si tiene el permiso.
     if(tienePermiso('solo_atencion')) {
         document.querySelectorAll('.nav button').forEach(b => {
-            b.style.display = (b.id === 'menu-atencion' || b.id === 'menu-recepcion' || (b.id === 'menu-facturar' && tienePermiso('ventas_facturar')) || b.id === 'menu-piezasSolicitadas' || (b.id === 'menu-ordenes' && tienePermiso('ordenes_ver')) || (b.id === 'menu-financiamientos' && tienePermiso('financiamientos_ver')) || (b.id === 'menu-crm' && (tienePermiso('whatsapp_ver') || tienePermiso('leads_ver'))) || (b.id === 'menu-invfisico' && tienePermiso('inv_hoja_imprimir')) || (b.id === 'menu-etiquetas' && tienePermiso('imprimir_diag'))) ? '' : 'none';
+            b.style.display = (b.id === 'menu-atencion' || b.id === 'menu-recepcion' || (b.id === 'menu-facturar' && tienePermiso('ventas_facturar')) || (b.id === 'menu-arqueo' && _puedeArqueo()) || b.id === 'menu-piezasSolicitadas' || (b.id === 'menu-ordenes' && tienePermiso('ordenes_ver')) || (b.id === 'menu-financiamientos' && tienePermiso('financiamientos_ver')) || (b.id === 'menu-crm' && (tienePermiso('whatsapp_ver') || tienePermiso('leads_ver'))) || (b.id === 'menu-invfisico' && tienePermiso('inv_hoja_imprimir')) || (b.id === 'menu-etiquetas' && tienePermiso('imprimir_diag'))) ? '' : 'none';
         });
         if(typeof closeSidebar === 'function') closeSidebar();
         document.body.style.overflow = '';
@@ -1230,7 +1230,7 @@ function applyAccessControls() {
         // 04-dic-2026: la hoja de conteo (permiso inv_hoja_imprimir) también se permite en este modo.
         const yaEnHoja = document.getElementById('v-invfisico')?.classList.contains('active') && tienePermiso('inv_hoja_imprimir');
         const yaEnEtiq = document.getElementById('v-etiquetas')?.classList.contains('active') && tienePermiso('imprimir_diag');
-        const yaEnFacturar = document.getElementById('v-facturar')?.classList.contains('active') && tienePermiso('ventas_facturar');
+        const yaEnFacturar = (document.getElementById('v-facturar')?.classList.contains('active') && tienePermiso('ventas_facturar')) || (document.getElementById('v-arqueo')?.classList.contains('active') && _puedeArqueo());
         if(!yaEnAtencion && !yaEnRecepcion && !yaEnHoja && !yaEnEtiq && !yaEnFacturar) setTimeout(() => nav('atencion'), 100);
         return;
     }
@@ -1239,7 +1239,7 @@ function applyAccessControls() {
     // el CRM). Los chats que ve los sigue limitando la base (whatsapp_solo_sucursal en el rol = solo los de su sucursal).
     if(tienePermiso('solo_movil')) {
         document.querySelectorAll('.nav button').forEach(b => {
-            b.style.display = (b.id === 'menu-crm' || b.id === 'menu-recepcion' || (b.id === 'menu-facturar' && tienePermiso('ventas_facturar')) || (b.id === 'menu-invfisico' && tienePermiso('inv_hoja_imprimir')) || (b.id === 'menu-etiquetas' && tienePermiso('imprimir_diag'))) ? '' : 'none';
+            b.style.display = (b.id === 'menu-crm' || b.id === 'menu-recepcion' || (b.id === 'menu-facturar' && tienePermiso('ventas_facturar')) || (b.id === 'menu-arqueo' && _puedeArqueo()) || (b.id === 'menu-invfisico' && tienePermiso('inv_hoja_imprimir')) || (b.id === 'menu-etiquetas' && tienePermiso('imprimir_diag'))) ? '' : 'none';
         });
         document.body.classList.add('bc-solo-movil');
         if(typeof closeSidebar === 'function') closeSidebar();
@@ -1247,7 +1247,7 @@ function applyAccessControls() {
         document.body.style.position = '';
         const yaEnCrm = document.getElementById('v-crmLinea')?.classList.contains('active');
         const yaEnPref = document.getElementById('v-recepcion')?.classList.contains('active');
-        const yaEnFacturar = document.getElementById('v-facturar')?.classList.contains('active') && tienePermiso('ventas_facturar');
+        const yaEnFacturar = (document.getElementById('v-facturar')?.classList.contains('active') && tienePermiso('ventas_facturar')) || (document.getElementById('v-arqueo')?.classList.contains('active') && _puedeArqueo());
         if(!yaEnCrm && !yaEnPref && !yaEnFacturar) setTimeout(() => nav('crmLinea'), 100);
         return;
     }
@@ -1300,6 +1300,8 @@ function applyAccessControls() {
     });
 
     // CRM: visible con cualquiera de los dos permisos (no un solo permiso fijo, por eso no vive en menuPermisos)
+    // Arqueo: con cierre de caja o con facturar
+    const btnArq = document.getElementById('menu-arqueo'); if(btnArq) btnArq.style.display = _puedeArqueo() ? '' : 'none';
     const btnCRM = document.getElementById('menu-crm');
     if(btnCRM) btnCRM.style.display = (isAdminUser() || tienePermiso('whatsapp_ver') || tienePermiso('leads_ver')) ? '' : 'none';
 
@@ -2526,6 +2528,7 @@ function _iniciarVistaRestaurada(v) {
         else if(v === 'proveedores') { if(typeof volverListaProveedores === 'function') volverListaProveedores(); var sc = localStorage.getItem('bayol_subtab_compras'); if(sc && sc !== 'compras' && typeof cambiarTab === 'function') cambiarTab(sc); }
         else if(v === 'configuracion' && typeof cambiarMainTabConfig === 'function') cambiarMainTabConfig(localStorage.getItem('bayol_subtab_config') || 'tecnicos');
         else if(v === 'recepcion') { if(typeof _rpCargarPrefacturas === 'function') _rpCargarPrefacturas().then(function(){ if(typeof _rpInit === 'function') _rpInit(); if(typeof renderRecepcionesRealizadas === 'function') renderRecepcionesRealizadas(); }); }
+        else if(v === 'arqueo' && typeof window.renderArqueo === 'function') window.renderArqueo();
         else if(v === 'facturar' && typeof window.renderFacturar === 'function') window.renderFacturar();
         else if(v === 'despachos' && typeof renderDespachos === 'function') renderDespachos();
         else if(v === 'invfisico' && typeof renderInvFisico === 'function') renderInvFisico();
@@ -2558,7 +2561,7 @@ function startApp() {
         if(last && last !== 'dashboard' && !modoForzado) {
             const permisoReq = NAV_PERMISOS[last];
             const permitido = !permisoReq || tienePermiso(permisoReq);
-            const especial = (last === 'estadisticas' && !esDueno()) || (last === 'incentivos' && !isAdminUser());
+            const especial = (last === 'estadisticas' && !esDueno()) || (last === 'incentivos' && !isAdminUser()) || (last === 'arqueo' && !_puedeArqueo());
             if(permitido && !especial && document.getElementById('v-' + last)) {
                 document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
                 document.getElementById('v-' + last).classList.add('active');
@@ -2594,6 +2597,9 @@ function startApp() {
         }
     });
 }
+
+// Arqueo (mismos permisos que revisa el servidor, infoplus-arqueo)
+function _puedeArqueo() { return isAdminUser() || tienePermiso('ventas_cierre_caja') || tienePermiso('ventas_facturar'); }
 
 // Mapa de vista → permiso requerido para entrar
 const NAV_PERMISOS = {
@@ -2664,6 +2670,10 @@ function nav(v, btn) {
         toast('🔒 No tiene permiso para este módulo.');
         return;
     }
+    if(v === 'arqueo' && !_puedeArqueo()) {
+        toast('🔒 No tiene permiso para este módulo.');
+        return;
+    }
     // Nómina: solo administradores
     if(v === 'nomina' && !isAdminUser()) {
         toast('🔒 Módulo solo para administradores.');
@@ -2726,6 +2736,7 @@ function nav(v, btn) {
     if(v === 'diagnostico') { _bcCargarDiagnostico().then(() => setTimeout(() => { cargarConocimiento(); }, 50)); }
     if(v === 'rifaFactura') { setTimeout(() => { if(typeof renderRifaFactura === 'function') renderRifaFactura(); }, 50); }
     if(v === 'facturar') { setTimeout(() => { if(typeof window.renderFacturar === 'function') window.renderFacturar(); }, 50); }
+    if(v === 'arqueo') { setTimeout(() => { if(typeof window.renderArqueo === 'function') window.renderArqueo(); }, 50); }
     if(v === 'recepcion') { setTimeout(async () => {
         if(typeof _rpCargarPrefacturas === 'function') await _rpCargarPrefacturas();
         if(typeof _rpInit === 'function') _rpInit();
