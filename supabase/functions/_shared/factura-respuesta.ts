@@ -40,7 +40,9 @@ export async function buscarNumero(leer: (ruta: "factura", fi: string, ff: strin
 export const lectorFactura = (api: string, tk: string): LeerFactura => async (cod) => {
   const r = await fetch(`${api}Factura?codfactura=${encodeURIComponent(cod)}&obtenerfactura=true`, { headers: { Authorization: "Bearer " + tk }, signal: AbortSignal.timeout(10000) });
   const j: any = await r.json();
-  if (r.ok && Array.isArray(j?.Data)) return j.Data[0] ?? null;   // la que no existe viene como lista vacía
-  if (r.ok && j?.Data?.codfactura) return j.Data;
+  const f = Array.isArray(j?.Data) ? j.Data[0] : j?.Data;
+  if (r.ok && f?.codfactura) return f;
+  // La que no existe contesta HTTP 200 con {Status:400, "Factura no válida", Data:[]} (leído el 24-dic-2026). Otra cosa es una falla.
+  if (r.ok && Array.isArray(j?.Data) && !j.Data.length && /factura no v[aá]lida/i.test(String(j?.Message ?? ""))) return null;
   throw new Error("Info Plus no devolvió la factura");
 };

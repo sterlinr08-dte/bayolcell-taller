@@ -27,3 +27,8 @@ Servidor 151 y 61; pantalla 159, 69, 36 y 48. Todas pasan.
 - **Antes de publicar:** ensayo de solo lectura de la búsqueda con la CO00101585 (y con la hora cambiada, que no debe hallar nada). No se guardó cómo contesta exactamente Info Plus un número que no existe. Pide aviso y sí del dueño.
 - Una factura «creada» sin número que se anule en Info Plus antes de confirmarla en Hechas queda sin salida en pantalla: confirmar primero, anular después.
 - La búsqueda tiene un tope de 12 s por intento.
+
+## Ensayo con Info Plus real (solo lectura) y OK del dueño
+- Dueño: «Si siempre estás autorizada», a la pregunta de hacer el ensayo y, si salía bien, publicar las dos correcciones.
+- Con la hora 08:30:08 encontró CO00101585 · R0200099479 en 1.2 s; con 08:30:09 no encontró nada.
+- Un número que no existe contesta HTTP 200 con `{Status:400, "Factura no válida", Data:[]}`. El código acepta solo esa respuesta como «no existe»; cualquier otra es una falla y queda en duda. Servidor: 153 y 61 pruebas.
