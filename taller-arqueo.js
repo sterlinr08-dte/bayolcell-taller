@@ -55,7 +55,7 @@
       '.bcaq-chip[aria-pressed="true"]{background:#0f172a;color:#fff;border-color:#0f172a}',
       '.bcaq-it{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 10px;border:0;border-radius:14px;background:transparent;text-align:left;cursor:pointer;color:inherit;font:inherit}',
       '.bcaq-it:hover{background:rgba(59,130,246,.06)}.bcaq-it[aria-current="true"]{background:rgba(59,130,246,.1)}',
-      '.bcaq-it .t{flex:1;min-width:0}.bcaq-it b{display:block;font-size:14px}.bcaq-it span{font-size:12px;color:#64748b}.bcaq-it .m{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}',
+      '.bcaq-it .t{flex:1;min-width:0}.bcaq-it b{display:block;font-size:14px}.bcaq-it .t span .bcaq-at{display:inline;font-size:13px;font-weight:600;color:#b45309}.bcaq-it span{font-size:12px;color:#64748b}.bcaq-it .m{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}',
       '.bcaq-det{overflow:auto;padding:16px 18px calc(24px + env(safe-area-inset-bottom,0px))}',
       '@container bcaq (max-width:859.98px){.bcaq-main.ver .bcaq-lado{display:none}.bcaq-main:not(.ver) .bcaq-det{display:none}.bcaq-lado,.bcaq-det{overflow:visible}.bcaq-lado{border:1px solid rgba(15,23,42,.08);border-radius:20px}.bcaq-det{padding:0 0 12px}.bcaq-dia-cab{position:static}}',
       '.bcaq-cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.bcaq-cab h2{margin:0;font-size:20px;flex:1;min-width:200px}.bcaq-cab small{display:block;font-size:13px;color:#64748b;font-weight:400;margin-top:2px}',
@@ -93,6 +93,7 @@
       '.bcaq-res{margin-top:12px;border-radius:14px;padding:12px 14px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}.bcaq-res.ok{background:#dcfce7;color:#166534}.bcaq-res.am{background:#fef3c7;color:#92400e}.bcaq-res.mal{background:#fee2e2;color:#991b1b}',
       '.bcaq-res.dep{background:#0f172a;color:#fff;justify-content:space-between}.bcaq-res.dep b{font-size:20px;font-variant-numeric:tabular-nums}',
       '.bcaq-nota{font-size:12px;color:#64748b;margin-top:6px;display:flex;gap:6px;align-items:center}',
+      '.bcaq-atr summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}.bcaq-atr div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid rgba(146,64,14,.18);font-size:14px;font-weight:500}.bcaq-atr b{white-space:nowrap;font-variant-numeric:tabular-nums}',
       '.bcaq-pb{margin:0 0 8px;font-size:13px;color:#475569}.bcaq-pb summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:#1d4ed8}.bcaq-pb div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid rgba(15,23,42,.06)}.bcaq-pb b{font-variant-numeric:tabular-nums}',
       '.bcaq-banco{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px dashed rgba(15,23,42,.12);font-size:14px;color:#94a3b8}',
       '.bcaq-vacio{text-align:center;color:#64748b;font-size:14px;padding:40px 12px}.bcaq-vacio i{display:block;font-size:42px;color:#cbd5e1;margin-bottom:6px}',
@@ -124,7 +125,7 @@
     }
     medir();
     llamar({ accion: 'lista', dias: 14 }).then(function (d) {
-      EST.lista = d.lista || []; EST.leida = true;
+      EST.lista = d.lista || []; EST.leida = true; EST.fija = d.tienda || ''; if (EST.fija) EST.tienda = '';
       pintarLista();
       var prim = EST.lista.filter(function (x) { return !EST.tienda || x.codtienda === EST.tienda; })[0];
       if (prim && !EST.sel && ancho()) ver(prim.codarqueo);
@@ -141,7 +142,7 @@
     var tiendas = [['', 'Todas'], ['1', 'Santiago'], ['7', 'Navarrete'], ['4', 'Moca']];
     var h = '<div class="bcaq-chips" role="group" aria-label="Tienda">';
     tiendas.forEach(function (t) { h += '<button type="button" class="bcaq-chip" data-t="' + t[0] + '" aria-pressed="' + (EST.tienda === t[0]) + '">' + t[1] + '</button>'; });
-    h += '</div>';
+    h = EST.fija ? '' : h + '</div>';   // un empleado solo recibe los de su sucursal: no hay nada que filtrar
     var items = EST.lista.filter(function (x) { return !EST.tienda || x.codtienda === EST.tienda; });
     if (!items.length) h += '<div class="bcaq-vacio">No hay arqueos en los últimos 14 días.</div>';
     // 30-nov-2026 (dueño: «organiza mejor la pantalla lateral izquierda por fecha»): un grupo por día, con el total del día.
@@ -154,7 +155,7 @@
       var tot = g.reduce(function (s2, x) { return s2 + (Number(x.total) || 0); }, 0);
       h += '<section class="bcaq-dia" aria-label="' + esc(diaLargo(f)) + '"><div class="bcaq-dia-cab"><b>' + (f === hoy ? 'Hoy · ' : f === ayer ? 'Ayer · ' : '') + esc(diaLargo(f)) + '</b><span>' + rd(tot, 0) + '</span></div>';
       g.forEach(function (x) {
-        h += '<button type="button" class="bcaq-it" data-c="' + esc(x.codarqueo) + '" aria-current="' + (EST.sel === x.codarqueo) + '"><i class="bcaq-pt" style="background:' + (COLOR_TIENDA[x.codtienda] || '#94a3b8') + '"></i><div class="t"><b>' + esc(x.tienda) + '</b><span>' + esc(x.codarqueo) + '</span></div><span class="m">' + rd(x.total, 0) + '</span></button>';
+        h += '<button type="button" class="bcaq-it" data-c="' + esc(x.codarqueo) + '" aria-current="' + (EST.sel === x.codarqueo) + '"><i class="bcaq-pt" style="background:' + (COLOR_TIENDA[x.codtienda] || '#94a3b8') + '"></i><div class="t"><b>' + esc(x.tienda) + '</b><span>' + esc(x.codarqueo) + (x.atrasadas ? ' · <b class="bcaq-at">' + x.atrasadas + (x.atrasadas === 1 ? ' atrasada' : ' atrasadas') + '</b>' : '') + '</span></div><span class="m">' + rd(x.total, 0) + '</span></button>';
       });
       h += '</section>';
     });
@@ -188,6 +189,7 @@
       '<h2>Arqueo ' + esc(a.codarqueo) + ' · ' + esc(a.tienda) + '<small>' + esc(fechaLarga(a.fecha)) + (a.hora ? ' · cerrado a las ' + esc(hora12(a.hora)) : '') + (a.cajera ? ' · Cajera: ' + esc(titulo(a.cajera)) : '') + '</small></h2>' +
       cuad + (cuadre ? '<span class="bcaq-pill bcaq-ok"><i class="ti ti-lock"></i>Cerrado</span>' : '') + '<button type="button" class="bcaq-btn pri" id="bcaqImp"><i class="ti ti-printer"></i>Imprimir</button></div>';
     if (cuadre && (cuadre.cambios || []).length) h += '<div class="bcaq-res mal" role="alert" style="margin:0 0 12px"><i class="ti ti-alert-triangle"></i><span>Info Plus cambió este arqueo después del cierre: ' + cuadre.cambios.map(function (c) { return esc(NOMBRE_CAMPO[c.campo] || c.campo) + ' ' + num(c.al_cerrar) + ' → ' + num(c.ahora); }).join(' · ') + '</span></div>';
+    h += avisoAtrasadas(X.atrasadas);
     h += '<div class="bcaq-kpis"><div class="bcaq-kpi"><small>Total recibido</small><b>' + rd(a.total, 0) + '</b></div>' +
       '<div class="bcaq-kpi"><small>Efectivo</small><b>' + rd(a.efectivo, 0) + '</b></div>' +
       '<div class="bcaq-kpi"><small>Transferencias</small><b>' + rd(a.transferencia, 0) + '</b></div>' +
@@ -237,6 +239,7 @@
         if (!(cuadre.reparto || []).length) h += '<div class="bcaq-nota">No hubo transferencias.</div>';
         h += '<div class="bcaq-res ok"><i class="ti ti-lock"></i>Cerrado por ' + esc(titulo(cuadre.cerrado_por || '')) + ' · ' + esc(fechaHora(cuadre.cerrado_en)) + '</div>';
         if (cuadre.nota) h += '<div class="bcaq-nota"><i class="ti ti-note"></i>' + esc(cuadre.nota) + '</div>';
+        if (X.puede_reabrir) h += '<button type="button" class="bcaq-btn" id="bcaqReabrir" style="margin-top:14px"><i class="ti ti-lock-open"></i>Reabrir</button>';
       } else {
         if (!EST.rep || EST.rep.cod !== a.codarqueo) { EST.rep = { cod: a.codarqueo, m: {}, nota: '' }; cuentas.forEach(function (c) { var v = Number(tpb[c.id.slice(0, 4)]) || 0; if (v) EST.rep.m[c.id] = v; }); }
         if (sumaTaller > a.transferencia + 0.009) h += '<div class="bcaq-res mal" role="alert"><i class="ti ti-alert-triangle"></i><span>El taller registró ' + rd(sumaTaller) + ' en transferencias y Info Plus dice ' + rd(a.transferencia) + '. Revise antes de cerrar.</span></div>';
@@ -251,8 +254,9 @@
         h += '<label class="bcaq-rep"><span><b><i class="ti ti-note"></i>Nota (opcional)</b></span><span class="in"><input id="bcaqNota" maxlength="300" autocomplete="off" value="' + esc(EST.rep.nota || '') + '" aria-label="Nota del cierre"></span></label>';
         if (X.puede_cerrar) h += '<button type="button" class="bcaq-cerrar" id="bcaqCierreBtn"><i class="ti ti-lock"></i>Cerrar cuadre</button>';
         else h += '<div class="bcaq-nota"><i class="ti ti-info-circle"></i>Cerrar el cuadre lo hace el administrador o quien tenga el permiso «Cierre de caja».</div>';
-        h += '<div class="bcaq-nota"><i class="ti ti-info-circle"></i>Al cerrar se guarda una foto del cuadre con los números de Info Plus. No se puede cerrar dos veces.</div>';
+        h += '<div class="bcaq-nota"><i class="ti ti-info-circle"></i>Al cerrar se guarda una foto del cuadre con los números de Info Plus. Para cambiarlo, un administrador lo reabre.</div>';
       }
+      (X.historial || []).forEach(function (x) { h += '<div class="bcaq-nota"><i class="ti ti-lock-open"></i>Reabierto por ' + esc(titulo(x.por || '')) + ' · ' + esc(fechaHora(x.en)) + ' · ' + esc(x.motivo) + '</div>'; });
     } else {
       h += '<h4>Billetes contados</h4>';
       if ((a.billetes || []).length) { h += '<div class="bcaq-bil">'; a.billetes.forEach(function (b) { h += '<div>' + num(b.den, 0) + ' × ' + b.cant + '<b>' + num(b.den * b.cant, 0) + '</b></div>'; }); h += '</div>'; }
@@ -269,6 +273,27 @@
     document.getElementById('bcaqImp').onclick = function () { imprimir(a); };
     Array.prototype.forEach.call(d.querySelectorAll('.bcaq-tabs button'), function (b) { b.onclick = function () { EST.tab = b.getAttribute('data-tab'); var y = d.scrollTop; pintarDetalle(a); d.scrollTop = y; }; });
     if (EST.tab === 'cierre' && !cuadre) enlazarCierre(a);
+    var re = document.getElementById('bcaqReabrir'); if (re) re.onclick = function () { reabrir(a, re); };
+  }
+
+  // Solo administrador (el servidor lo revisa). El cierre anterior queda guardado con el motivo.
+  function reabrir(a, b) {
+    Promise.resolve(typeof pedirTexto === 'function' ? pedirTexto('Motivo para reabrir ' + a.codarqueo) : null).then(function (m) {
+      if (m == null) return;
+      if (String(m).trim().length < 5) { if (typeof toast === 'function') toast('Escriba el motivo.', 'error'); return; }
+      b.disabled = true;
+      llamar({ accion: 'reabrir', codarqueo: a.codarqueo, motivo: m }).then(function (r) { if (typeof toast === 'function') toast('Cuadre reabierto', 'success'); if (EST.sel !== a.codarqueo) return; EST.x = r; EST.det = r.arqueo; EST.rep = null; pintarDetalle(r.arqueo); }, function (e) { b.disabled = false; if (typeof toast === 'function') toast(e.message, 'error'); });
+    });
+  }
+
+  // Facturas hechas después de ese día, pero con esa fecha. El día en que se hicieron es aproximado (sale de su número).
+  function avisoAtrasadas(t) {
+    if (!t) return '';
+    if (t.error) return '<div class="bcaq-res am" role="alert" style="margin:0 0 12px"><i class="ti ti-alert-triangle"></i><span>No se revisaron las facturas atrasadas.</span></div>';
+    if (!(t.lista || []).length) return '';
+    return '<details open class="bcaq-res am bcaq-atr" style="margin:0 0 12px;display:block"><summary><i class="ti ti-alert-triangle"></i><span>' + t.lista.length + (t.lista.length === 1 ? ' posible factura atrasada' : ' posibles facturas atrasadas') + ' · ' + rd(t.total) + '</span></summary>' +
+      t.lista.map(function (x) { return '<div><span>' + esc(x.factura) + ' · hecha cerca del ' + esc(fechaLarga(x.hecha)) + '</span><b>' + rd(x.monto) + '</b></div>'; }).join('') +
+      (t.en_arqueo === false ? '<div><span>No están en este arqueo</span></div>' : t.sin_ellas != null ? '<div><span>Sin ellas</span><b>' + (Math.abs(t.sin_ellas) < 0.01 ? 'Cuadra' : sobFal(t.sin_ellas)) + '</b></div>' : '') + '</details>';
   }
 
   // 23-dic-2026 (dueño): cuánto entró a cada banco, por transferencia o depósito, factura por factura.
@@ -299,7 +324,7 @@
       var caja = document.createElement('div'); caja.className = 'bcaq-conf'; caja.setAttribute('role', 'alertdialog'); caja.setAttribute('aria-label', 'Confirmar cierre');
       caja.innerHTML = '<b>¿Cerrar el cuadre ' + esc(a.codarqueo) + ' · ' + esc(a.tienda) + ' · ' + esc(fechaLarga(a.fecha)) + '?</b>' +
         '<div>Efectivo a depositar: <b>' + rd(a.deposito) + '</b></div><div>' + lista + '</div>' +
-        '<div class="bcaq-nota" style="margin:0"><i class="ti ti-alert-triangle"></i>Después de cerrar no se puede cambiar.</div>' +
+        '<div class="bcaq-nota" style="margin:0"><i class="ti ti-alert-triangle"></i>Para cambiarlo después, un administrador lo reabre.</div>' +
         '<div class="bcaq-conf-bt"><button type="button" class="bcaq-btn" id="bcaqConfNo">Volver</button><button type="button" class="bcaq-cerrar" id="bcaqConfSi" style="margin:0"><i class="ti ti-lock"></i>Sí, cerrar</button></div>';
       bt.style.display = 'none'; bt.parentNode.insertBefore(caja, bt.nextSibling);
       document.getElementById('bcaqConfNo').onclick = function () { caja.remove(); bt.style.display = ''; bt.focus(); };
