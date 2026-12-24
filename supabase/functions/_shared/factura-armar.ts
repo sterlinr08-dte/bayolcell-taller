@@ -186,7 +186,8 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
     const cod = String(l.codarticulo), a: any = artMap.get(cod);
     const precio = Number(l.precio || 0), cant = Number(l.cantidad || 0);
     if (!a) avisos.push(`El artículo ${cod} va sin costo.`);
-    return { codarticulo: cod, precio, cantidad: cant, codunidad: String(l.codunidad ?? "1"), costo: Number(a?.costo || 0), descripcion: String(l.descripcion || a?.descripcion || "").trim(), descuento: 0, serial: conSerie.has(cod), preciooriginal: precio, porcentaje: Number(l.porcentaje || 0) };
+    return { codarticulo: cod, precio, cantidad: cant, codunidad: String(l.codunidad ?? "1"), costo: Number(a?.costo || 0), descripcion: String(l.descripcion || a?.descripcion || "").trim(), descuento: 0, serial: conSerie.has(cod), preciooriginal: precio, porcentaje: Number(l.porcentaje || 0),
+      inicio: 0, mes: 0, despachado: 0, devuelto: 0, analogoi: 0, analogof: 0, caracteristicas: " ", descripcionunidad: String(l.descripcionunidad || "Unidad"), referencia: "" };
   });
   const suma = r2(detalles.reduce((s, d) => s + d.precio * d.cantidad, 0));
   const total = cambiaTotal ? suma : r2(Number(p.total ?? suma));
@@ -257,6 +258,9 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
     banco: transf[0] ? transf[0]._cta.banco : null, cuenta: transf[0] ? transf[0]._cta.cuenta : null, autorizacion: transf[0] ? transf.map((x) => x.referencia).join(" / ") : null,
     monto: r2(transf.reduce((s2, x) => s2 + x.monto, 0)), banco2: null, monto2: 0,
     comentario: ["Facturado desde el taller", notas, comentario].filter(Boolean).join(" · ").slice(0, 250), codmonedas: "1", tasacambio: "1", fecha, hora,
+    // Lo que una factura hecha en Info Plus trae lleno (CO00101581, leída el 24-dic-2026). Si falta, su API lo toma como vacío.
+    promocion: "0", excencionitbi: 0, boletos: 0, direccion: "", telefono: "", rnc: "", cedula: "", fechafirmadigital: "", codigoseguridad: "", urlecf: "",
+    codseguro: "", afiliado: "", aprobacion: "", doctor: "", receta: "", notasaplicadas: [],
     detallesFactura: detalles,
     formasPago: ORDEN_FORMAS.map((c) => ({ codformadepago: c, monto: sumaCod(c) })),
     seriales: Object.values(asignados).flat(),

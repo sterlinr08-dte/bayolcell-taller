@@ -12,4 +12,10 @@
 
 **Pruebas.** Todo bien en Facturar (servidor y pantalla), auditoría (servidor y pantalla), menú y Prefactura a Facturar.
 
-**Falta.** Con el sí del dueño, leer una factura real para comparar todos los campos y buscar si la 122422 dejó algo. Después publicar, y liberar la 122422 desde «Hechas» o usar una prefactura nueva.
+**Lectura en Info Plus (con el sí del dueño, solo GET; función temporal retirada, 410).**
+- **La 122422 no dejó factura:** hoy no hay ninguna en Navarrete, la última es la CO00101582 (del 23) y la CO00101583 a la 85 no existen. `CantidadFacturada` 0.
+- La CO00101581 trae llenos campos que no mandábamos: `promocion` «0», `excencionitbi`, `boletos`, `rnc`, `cedula`, `direccion`, `telefono` y otros, y en las líneas `inicio`, `mes`, `caracteristicas`, etc. `promocion` es el principal sospechoso: es un número guardado como texto.
+- Esa ruta devuelve `codempleado` y `codempleado3` siempre vacíos: no sirve para comprobarlos. La causa sigue **sin confirmar**.
+- Ahora se mandan todos, con los mismos valores de la factura real.
+
+**Falta.** El «Publícalo» del dueño; después liberar la 122422 desde «Hechas» o usar una prefactura nueva. Si vuelve a fallar, que Dagoberto mire su registro (24-dic, 1:59:29 a. m.).
