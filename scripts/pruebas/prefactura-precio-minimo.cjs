@@ -46,6 +46,13 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
     } else {
       c(q + ' administrador libre (900)', r.bajarDebajo === 900, r.bajarDebajo);
     }
+    // 24-dic-2026: quien factura sin «Cambiar precio al facturar» solo sube y no da descuento; con el permiso, igual que antes
+    if (!admin) { const z = await p.evaluate(() => { const o = {}, per = tienePermiso, pon = (l) => { window.tienePermiso = tienePermiso = (x) => l.includes(x); _rpState.nivel = 1; _rpState.items[0].precio = 1500; _rpState.items[0].descPct = 0; _rpState.descMonto = 0; window.__t = []; };
+      pon(['ventas_facturar']); _rpPrecio(0, '1300'); o.baja = _rpState.items[0].precio; o.av = window.__t[0]; _rpPrecio(0, '1600'); o.sube = _rpState.items[0].precio; _rpDescPct(0, '5'); o.pct = _rpState.items[0].descPct; _rpDescMonto('50'); o.monto = _rpState.descMonto; o.av2 = window.__t.slice(-1)[0];
+      pon(['ventas_facturar', 'ventas_facturar_descuento']); _rpDescPct(0, '5'); o.autPct = _rpState.items[0].descPct; _rpPrecio(0, '1300'); o.autBaja = _rpState.items[0].precio;
+      pon(['ventas_facturar', 'ventas_facturar_precio']); _rpPrecio(0, '1300'); o.con = _rpState.items[0].precio; _rpDescPct(0, '5'); o.conPct = _rpState.items[0].descPct; pon([]); _rpPrecio(0, '1300'); o.vend = _rpState.items[0].precio; pon([]); window.tienePermiso = tienePermiso = per; return o; });
+      c(q + ' cajera sin permiso de precio: no baja, sube', z.baja === 1500 && /Mín\./.test(z.av) && z.sube === 1600, z); c(q + ' cajera sin permiso de precio: sin descuento', z.pct === 0 && z.monto === 0 && /Sin permiso/.test(z.av2), z);
+      c(q + ' autorizada a descontar: descuenta, pero no baja el precio', z.autPct === 5 && z.autBaja === 1500, z); c(q + ' con el permiso baja hasta el mínimo y descuenta', z.con === 1300 && z.conPct === 5, z); c(q + ' los demás empleados siguen igual', z.vend === 1300, z); }
     // Comas y punto al escribir (dueño, 2-nov-2026)
     const pin = p.locator('#v-recepcion .pin').first();
     await pin.click(); await p.keyboard.press('Control+A'); await p.keyboard.type('10000000');

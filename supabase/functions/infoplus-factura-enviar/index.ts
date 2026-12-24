@@ -45,7 +45,8 @@ Deno.serve(async (req: Request) => {
   const body = await req.json().catch(() => ({}));
   const tk = await loginInfoPlus();
   const { data: perPrecio } = adm === true ? { data: true } : await caller.rpc("app_actor_tiene_permiso", { p_permiso: "ventas_facturar_precio" });
-  const arm = await armarFactura(body, tk, { fresca: true, cajero: yo, precio: perPrecio === true, admin: adm === true });
+  const { data: perDesc } = adm === true ? { data: true } : await caller.rpc("app_actor_tiene_permiso", { p_permiso: "ventas_facturar_descuento" });
+  const arm = await armarFactura(body, tk, { fresca: true, cajero: yo, precio: perPrecio === true, descuento: perDesc === true, admin: adm === true });
   if (arm.falla) return json(arm.falla, arm.status);
   if (!arm.listo) return json({ ok: false, error: "La factura no está lista.", errores: arm.vista.errores, faltan_imeis: arm.vista.faltan_imeis, falta_pago: arm.vista.falta_pago, falta: arm.vista.falta, revision: arm.vista.revision }, 422);
 
@@ -54,17 +55,21 @@ Deno.serve(async (req: Request) => {
   if (refs.length && body.confirmar_referencia !== true) {
     for (const x of refs) {
       const { data: rep } = await sb.from("caja_factura_pagos").select("factura_id, caja_facturas!inner(codprefactura, estado)").eq("forma", "transferencia").eq("cuenta_ult4", String(x.cuenta).slice(0, 4)).eq("referencia", x.referencia).in("caja_facturas.estado", ["enviando", "enviada", "dudosa"]).limit(1);
-      if (rep && rep.length) return json({ ok: false, confirmar: "referencia", error: `La referencia ${x.referencia} de ${x.banco} ya se usó en la prefactura ${(rep[0] as any).caja_facturas.codprefactura}.` }, 409);
+      if (rep && rep.length) return json({ ok: false, confirmar: "referencia", error: `La referencia ${x.referencia} de ${x.banco} ya se usó en ${String((rep[0] as any).caja_facturas.codprefactura).startsWith("D-") ? "otra factura" : "la prefactura " + (rep[0] as any).caja_facturas.codprefactura}.` }, 409);
     }
   }
+
+  // Efectivo que entregó el cliente: solo para la copia del ticket (devuelta). No va a Info Plus ni al cuadre. Si no cuadra, no se guarda.
+  const enEfectivo = arm.pagosVista.reduce((a: number, x: any) => a + (x.forma === "efectivo" ? Number(x.monto) : 0), 0), dio = Number(body.recibido);
+  const recibido = enEfectivo > 0 && Number.isFinite(dio) && dio >= enEfectivo - 0.009 && dio <= 9999999 ? Math.round(dio * 100) / 100 : null;
 
   // Bloqueo.
   const { fecha } = hoyRD();
   const { data: fila, error: eIns } = await sb.from("caja_facturas").insert({
-    codprefactura: arm.factura.codprefactura, codlocalidad: Number(arm.loc), fecha, estado: "enviando", total: arm.total,
+    codprefactura: arm.clave, codlocalidad: Number(arm.loc), fecha, estado: "enviando", total: arm.total,
     vendedor_cod: arm.vendedor, cajera_tipo: yo.tipo, cajera_id: yo.id, cajera_nombre: nombre,
     // Foto del ticket (sin costos): sirve para reimprimir y para buscarla si queda en duda.
-    ticket: { resumen: arm.vista.resumen, lineas: arm.vista.lineas, pagos: arm.vista.pagos, imeis: arm.vista.imeis, cajero: arm.vista.cajero, caja: arm.vista.caja, envio: { fecha: arm.factura.fecha, hora: arm.factura.hora, comentario: arm.factura.comentario } },
+    ticket: { resumen: arm.vista.resumen, lineas: arm.vista.lineas, pagos: arm.vista.pagos, imeis: arm.vista.imeis, cajero: arm.vista.cajero, caja: arm.vista.caja, recibido, envio: { fecha: arm.factura.fecha, hora: arm.factura.hora, comentario: arm.factura.comentario } },
   }).select("id").single();
   if (eIns) {
     if ((eIns as any).code === "23505") return json({ ok: false, error: "Ya se facturó o se está facturando." }, 409);
@@ -114,7 +119,7 @@ Deno.serve(async (req: Request) => {
     // Primero queda anotado que se creó; el número se busca después. Pase lo que pase, no se puede facturar otra vez.
     if (!resp.codfactura) await marcar({ estado: "dudosa", respuesta: j, error: "Creada en Info Plus. Falta el número." });
     // La prefactura del taller queda «Facturada» y ya no se edita. Si no se puede marcar, la factura sigue siendo buena.
-    const { error: eMar } = await sb.from("recepcion_prefacturas").update({ estado: "facturada" }).eq("codprefactura", f.codprefactura);
+    const { error: eMar } = arm.directa ? { error: null } : await sb.from("recepcion_prefacturas").update({ estado: "facturada" }).eq("codprefactura", f.codprefactura);
     if (eMar) console.error("[infoplus-factura-enviar] no se marcó la prefactura");
     if (resp.codfactura) return hecha(resp.codfactura, resp.ncf);
     for (const espera of [0, 1500]) {
@@ -122,12 +127,14 @@ Deno.serve(async (req: Request) => {
       const n = await buscar().catch(() => null);
       if (n) return hecha(n.codfactura, n.ncf);
     }
-    return json({ ok: false, dudosa: true, creada: true, error: "Factura creada. Búsquela en Hechas." });
+    return json({ ok: false, dudosa: true, creada: true, error: "Factura creada. Búsquela en Cobradas." });
   }
   if (resp.tipo === "rechazo") {
     // Solo se libera si no quedó ninguna factura nuestra y la prefactura sigue sin facturar. Si no se puede leer, queda en duda.
     const dp = String(arm.vista.resumen.fecha_prefactura || f.fecha).slice(0, 10);
-    const limpia = await Promise.all([buscar(), listar("Prefactura", dp, sumarDias(dp, 1))]).then(([n, pre]) => !n && estadoPorCantidad(pre, f.codprefactura) === "nada").catch(() => false);
+    // Sin prefactura (venta directa) decide solo la búsqueda, y se hace dos veces por si la primera leyó atrasado.
+    const limpia = arm.directa ? await buscar().then((n) => !n && new Promise((r) => setTimeout(r, 1500)).then(buscar).then((m) => !m)).catch(() => false)
+      : await Promise.all([buscar(), listar("Prefactura", dp, sumarDias(dp, 1))]).then(([n, pre]) => !n && estadoPorCantidad(pre, arm.clave) === "nada").catch(() => false);
     if (limpia) {
       await marcar({ estado: "rechazada", respuesta: j, error: "Info Plus no la aceptó: " + String(j?.Message ?? "").trim().slice(0, 200) });
       return json({ ok: false, error: "Info Plus no la aceptó. Avise al administrador." }, 422);

@@ -40,7 +40,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (accion === "resolver") {
-    const una = String(body.codprefactura ?? "").replace(/\D/g, "");
+    const pide = String(body.codprefactura ?? ""), una = /^D-[a-z0-9]{16,40}$/.test(pide) ? pide : pide.replace(/\D/g, "");
     let q = sb.from("caja_facturas").select("*").in("estado", una ? ["enviada", ...ABIERTAS] : ABIERTAS).gte("fecha", sumarDias(hoy, -DIAS));
     if (!admin) q = q.eq("codlocalidad", Number(yo.loc));
     if (una) q = q.eq("codprefactura", una);
@@ -67,6 +67,26 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, resueltas, quedan, existe: filas.length > 0 });
   }
 
+  // Anular se hace en Info Plus Web (su API no lo permite). Aquí solo se comprueba: si la factura que ya habíamos leído dejó de existir,
+  // queda «anulada». Una falla de lectura nunca cuenta como anulada. Solo administrador.
+  if (accion === "anulada") {
+    if (!admin) return json({ ok: false, error: "Solo un administrador puede anular." }, 403);
+    const { data: x } = await sb.from("caja_facturas").select("id, estado, codfactura, ncf").eq("id", String(body.id || "")).maybeSingle();
+    if (!x) return json({ ok: false, error: "No se encontró la factura." }, 404);
+    if (x.estado === "anulada") return json({ ok: true, anulada: true });
+    // Sin NCF nunca se llegó a leer en Info Plus: «no existe» no probaría que la anularon.
+    if (x.estado !== "enviada" || !x.codfactura || !x.ncf) return json({ ok: false, error: "Revísela en Info Plus." }, 409);
+    try {
+      const tk = await loginInfoPlus(); if (!tk) throw new Error("login");
+      const leer = lectorFactura(API, tk);
+      if (await leer(x.codfactura)) return json({ ok: true, anulada: false });
+      await new Promise((r) => setTimeout(r, 800)); if (await leer(x.codfactura)) return json({ ok: true, anulada: false });
+    } catch (_e) { return json({ ok: false, error: "No se pudo leer Info Plus. Intente de nuevo." }, 502); }
+    const { data: g, error: eG } = await sb.from("caja_facturas").update({ estado: "anulada", error: `Anulada en Info Plus (${yo.nombre})`, actualizado_en: new Date().toISOString() }).eq("id", x.id).eq("estado", "enviada").select("id");
+    if (eG || !g?.length) return json({ ok: false, error: "No se guardó. Intente de nuevo." }, 409);
+    return json({ ok: true, anulada: true });
+  }
+
   const { data: f } = await sb.from("caja_facturas").select("*").eq("id", String(body.id || "")).maybeSingle();
   if (!f) return json({ ok: false, error: "No se encontró la factura." }, 404);
   if (!admin && String(f.codlocalidad) !== yo.loc) return json({ ok: false, error: "Esta factura es de otra tienda." }, 403);
@@ -83,7 +103,8 @@ Deno.serve(async (req: Request) => {
     const fp = String(f.ticket?.resumen?.fecha_prefactura || f.fecha).slice(0, 10);
     const [ventas, prefs] = await Promise.all([leer("factura", f.fecha, sumarDias(f.fecha, 1)), leer("Prefactura", fp, sumarDias(fp, 1))]);
     hay = candidatas(ventas, { loc: String(f.codlocalidad), fecha: f.fecha, totales: [Number(f.total), Number(f.ticket?.resumen?.subtotal ?? f.total)], lineas: f.ticket?.lineas || [] }, new Set(((us || []) as any[]).map((x) => String(x.codfactura))));
-    pre = estadoPorCantidad(prefs, String(f.codprefactura));
+    // Venta directa: no hay prefactura que mirar. Si no hay ninguna venta igual, no aparece; igual lo decide un administrador.
+    pre = String(f.codprefactura).startsWith("D-") ? "nada" : estadoPorCantidad(prefs, String(f.codprefactura));
   } catch (_e) { return json({ ok: false, error: "No se pudo leer Info Plus. Intente de nuevo." }, 502); }
   // «nada» no prueba que falte (122311): por eso además no debe haber ninguna venta igual, y decide un administrador.
   // Sin foto del ticket (enviada antes del 24-dic-2026) no hay con qué comparar: nunca se da por «no aparece».
