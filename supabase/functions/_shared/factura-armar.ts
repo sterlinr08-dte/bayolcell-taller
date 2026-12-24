@@ -1,5 +1,6 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { aplicarCambios, codigosExtra, hayCambios, NIVELES } from "./factura-cambios.ts";
+import { aplicarCarro, codigosCarro, leerDirecta, reglaDe } from "./factura-carro.ts";
 import { leerExistencia, llevaInventario, sinEntrada, sinExistencia } from "./factura-existencia.ts";
 import type { Cajero } from "./factura-cajero.ts";
 import { lectorConsulta, revisarPrefactura, type Detalle, type Revision } from "./prefactura-estado.ts";
@@ -45,6 +46,17 @@ export const detallePrefactura = (tk: string): Detalle => async (cod) => {
 
 // La revisión «¿ya se facturó?» se guarda 60 s para la vista previa (la cajera cambia el pago varias veces). El envío la repite.
 const REVISADAS = new Map<string, { t: number; r: Revision }>();
+// Cliente de Info Plus para una venta directa: nombre, teléfono y cédula salen de ahí, no de la pantalla. null = no existe; si no se pudo leer, lanza.
+let CLIENTES: { t: number; m: Map<string, any> } | null = null;
+async function clienteInfo(base: string, clave: string, cod: string): Promise<any | null> {
+  if (!CLIENTES || Date.now() - CLIENTES.t > 600000 || !CLIENTES.m.has(cod)) {
+    const r = await fetch(`https://apicliente.infoplusplatinum.com/api/cliente?basedatos=${encodeURIComponent(base)}&clave=${encodeURIComponent(clave)}`, { signal: AbortSignal.timeout(20000) });
+    const j: any = await r.json(), l = Array.isArray(j) ? j : j?.data ?? j?.Data;
+    if (!r.ok || !Array.isArray(l) || !l.length) throw new Error("clientes");
+    CLIENTES = { t: Date.now(), m: new Map(l.map((c: any) => [String(c.codcliente ?? "").trim(), c])) };
+  }
+  return CLIENTES.m.get(cod) || null;
+}
 const EXISTENCIAS = new Map<string, { t: number; n: number; fuera: boolean }>();   // igual: 60 s en la vista previa; el envío lee de nuevo
 
 export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boolean; precio?: boolean; admin?: boolean; cajero?: Cajero } = {}): Promise<any> {
@@ -56,47 +68,68 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   const pagosIn: any[] | null = Array.isArray(body.pagos) ? body.pagos.slice(0, 6) : null;
   const faltaPago = !!pagosIn && !pagosIn.length;
   let imeis: string[] = [...new Set((Array.isArray(body.imeis) ? body.imeis : []).map((x: unknown) => String(x ?? "").replace(/\D/g, "")).filter((x: string) => x.length >= 14))] as string[];
-  if (!codprefactura) return { falla: { ok: false, error: "Escriba el número de la prefactura." }, status: 400 };
+  // Venta directa (24-dic-2026): sin prefactura. Cajera y vendedor son quien entró (dueño: «viene siendo lo mismo»).
+  const directa = body.directa && !codprefactura ? leerDirecta(body.directa) : null, regla = reglaDe(opc);
+  if (body.directa && !directa) return { falla: { ok: false, error: "Empiece una factura nueva." }, status: 400 };
+  const clave = directa ? directa.clave : codprefactura;
+  if (!clave) return { falla: { ok: false, error: "Escriba el número de la prefactura." }, status: 400 };
   if (!FORMAS[forma] && !pagosIn) return { falla: { ok: false, error: "Forma de pago no permitida." }, status: 400 };
 
   const tk = tkIn || await loginInfoPlus();
   if (!tk) return { falla: { ok: false, error: "No se pudo entrar a Info Plus. Avise al administrador." }, status: 502 };
-  const r = await fetch(API + "PreFactura?buscaruno=true&codprefactura=" + encodeURIComponent(codprefactura), { headers: { Authorization: "Bearer " + tk } });
-  const j: any = await r.json().catch(() => null);
-  const p = Array.isArray(j?.Data) ? j.Data[0] : j?.Data;
+  const BASE = (Deno.env.get("INFOPLUS_BASE") || "bayol").trim(), CLAVE = (Deno.env.get("INFOPLUS_CLAVE") || "").trim();
+  let p: any;
+  if (directa) {
+    let c: any = null;
+    if (directa.codcliente !== "1") {
+      try { c = await clienteInfo(BASE, CLAVE, directa.codcliente); } catch (_e) { return { falla: { ok: false, error: "No se pudo leer el cliente. Intente de nuevo." }, status: 502 }; }
+      if (!c) return { falla: { ok: false, error: "Ese cliente no está en Info Plus." }, status: 404 };
+    }
+    // El administrador sin sucursal cobra en Navarrete, la única tienda que factura aquí. Con código = por mayor, como en Prefactura.
+    p = { codlocalidad: opc.cajero?.loc || (opc.admin ? "7" : ""), codempleado: opc.cajero?.cod || "", codcliente: directa.codcliente, nombre: c ? String(c.nombre || "").trim() : directa.nombre || "CONTADO",
+      telefono: c ? String(c.telefono || "").replace(/\D/g, "") : directa.telefono, cedula: c ? String(c.cedula || "").replace(/\D/g, "") : directa.cedula, codnivelprecio: c ? 2 : 1, fecha: hoyRD().fecha, detallesPreFactura: [] };
+  } else {
+    const r = await fetch(API + "PreFactura?buscaruno=true&codprefactura=" + encodeURIComponent(codprefactura), { headers: { Authorization: "Bearer " + tk } });
+    const j: any = await r.json().catch(() => null);
+    p = Array.isArray(j?.Data) ? j.Data[0] : j?.Data;
+  }
   let lineas: any[] = Array.isArray(p?.detallesPreFactura) ? p.detallesPreFactura : [];
-  if (!p || !lineas.length) return { falla: { ok: false, error: `La prefactura ${codprefactura} no está en Info Plus.` }, status: 404 };
+  if (!directa && (!p || !lineas.length)) return { falla: { ok: false, error: `La prefactura ${codprefactura} no está en Info Plus.` }, status: 404 };
 
   const loc = String(p.codlocalidad ?? "");
   const errores: string[] = [];
   const avisos: string[] = [];
-  if (!TIENDAS[loc]) return { falla: { ok: false, error: "Es de otra tienda. Solo se factura Navarrete." }, status: 422 };
+  if (!TIENDAS[loc]) return { falla: { ok: false, error: directa ? (loc ? "Solo se factura Navarrete." : "Su usuario no tiene sucursal.") : "Es de otra tienda. Solo se factura Navarrete." }, status: 422 };
   // La factura sale a nombre de quien cobra: hace falta su código de Info Plus.
   const cajero = opc.cajero?.cod || "";
   if (!cajero) errores.push("Su usuario no tiene código de Info Plus.");
   // Cada cajera cobra en la caja de su tienda (dueño, 23-dic-2026). Los administradores, en la de la prefactura.
   if (cajero && !opc.admin && opc.cajero!.loc !== loc) errores.push(opc.cajero!.loc ? "Esta prefactura es de otra caja." : "Su usuario no tiene sucursal.");
-  if (!Number(p.codempleado)) errores.push("La prefactura no tiene vendedor.");   // sin vendedor nadie comisiona (dueño, 23-dic-2026)
+  if (!directa && !Number(p.codempleado)) errores.push("La prefactura no tiene vendedor.");   // sin vendedor nadie comisiona (dueño, 23-dic-2026)
   if (p.credito) errores.push("Es a crédito. Factúrela en Info Plus.");
 
-  const BASE = (Deno.env.get("INFOPLUS_BASE") || "bayol").trim(), CLAVE = (Deno.env.get("INFOPLUS_CLAVE") || "").trim();
   // ¿Ya se facturó? Facturada o en parte → no sigue. Venta parecida o sin poder comprobar → la cajera tiene que confirmarlo.
+  // Una venta directa no tiene prefactura que revisar.
   const guardada = REVISADAS.get(codprefactura);
-  const revisando: Promise<Revision> = !opc.fresca && guardada && Date.now() - guardada.t < 60000 ? Promise.resolve(guardada.r)
+  const revisando: Promise<Revision> = directa ? Promise.resolve({ estado: "libre" } as Revision) : !opc.fresca && guardada && Date.now() - guardada.t < 60000 ? Promise.resolve(guardada.r)
     : revisarPrefactura({ cod: codprefactura, loc, fecha: String(p.fecha ?? ""), vendedor: String(p.codempleado ?? ""), lineas: lineas.slice() }, hoyRD().fecha, lectorConsulta(BASE, CLAVE), detallePrefactura(tk));
 
   // Costo y nombre de cada artículo (catálogo sincronizado de Info Plus).
   const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const cods = [...new Set([...lineas.map((l) => String(l.codarticulo)), ...(opc.precio || opc.admin ? codigosExtra(body.cambios) : [])])];
+  const cods = [...new Set([...lineas.map((l) => String(l.codarticulo)), ...(opc.precio || opc.admin ? codigosExtra(body.cambios) : []), ...codigosCarro(body.carro)])];
   const { data: arts } = await sb.from("infoplus_articulos").select("codigo, descripcion, costo, niveles, niveles_min, existencias").in("codigo", cods);
   const artMap = new Map((arts || []).map((a: any) => [String(a.codigo), a]));
 
   // Cambios de precio, nivel o artículos: solo con permiso (opc sale de la sesión, nunca de la petición).
-  const cam = aplicarCambios(lineas, Number(p.codnivelprecio || 1), body.cambios, { permiso: !!opc.precio, admin: !!opc.admin, arts: artMap });
-  if (hayCambios(body.cambios) && !opc.precio && !opc.admin) return { falla: { ok: false, error: cam.errores[0] }, status: 403 };
+  // «carro» = la lista completa de la pantalla Factura (24-dic-2026); «cambios» sigue por las pantallas que no se han recargado.
+  const carro = directa || body.carro ? body.carro || {} : null;
+  const cam: any = carro ? aplicarCarro(lineas, Number(p.codnivelprecio || 1), carro, { regla, arts: artMap })
+    : aplicarCambios(lineas, Number(p.codnivelprecio || 1), body.cambios, { permiso: !!opc.precio, admin: !!opc.admin, arts: artMap });
+  if (!carro && hayCambios(body.cambios) && !opc.precio && !opc.admin) return { falla: { ok: false, error: cam.errores[0] }, status: 403 };
+  const conDesc = lineas.some((l) => Number(l.porcentaje || 0) > 0);
   lineas = cam.lineas; errores.push(...cam.errores); avisos.push(...cam.avisos);
-  const cambiaTotal = cam.registro.some((x) => x.campo !== "nivel");
-  if (cambiaTotal && (Number(p.descuento || 0) > 0 || Number(p.descuentototal || 0) > 0)) errores.push("Tiene descuento. Cámbiela en Info Plus.");
+  const cambiaTotal = cam.registro.some((x: any) => x.campo !== "nivel");
+  if (cambiaTotal && (Number(p.descuento || 0) > 0 || Number(p.descuentototal || 0) > 0 || (carro && conDesc))) errores.push("Tiene descuento. Cámbiela en Info Plus.");
 
   // ¿Lleva IMEI? Si Info Plus tiene series del artículo: en compras sincronizadas o en listaserie de cualquier almacén.
   // Y las series que hay HOY en el almacén de la tienda (listaserie con codalmacen y codarticulo; Dagoberto, 22-oct-2026).
@@ -151,7 +184,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   }));
 
   // IMEI guardado por el taller en la prefactura: se propone solo la primera vez (sin lista) y solo si hoy está en la tienda.
-  const { data: pt } = await sb.from("recepcion_prefacturas").select("imei, items, observaciones").eq("codprefactura", codprefactura).limit(1);
+  const { data: pt }: any = directa ? { data: [] } : await sb.from("recepcion_prefacturas").select("imei, items, observaciones").eq("codprefactura", codprefactura).limit(1);
   if (!Array.isArray(body.imeis)) {
     // Los IMEI de cada línea (módulo Prefactura) y el del equipo. Se ponen solo hasta la cantidad pedida.
     const deLineas = (Array.isArray(pt?.[0]?.items) ? pt![0].items : []).flatMap((x: any) => Array.isArray(x?.imeis) ? x.imeis : []);
@@ -252,14 +285,14 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
     // Las facturas de Info Plus traen al vendedor en los dos (CO00100143, CO00100217). Con `codempleado` vacío, la primera real
     // (122422, 24-dic-2026) la rechazó con «syntax error at or near ","».
     codempleado: String(p.codempleado ?? ""), codempleado2: String(p.codempleado ?? ""), codempleado3: cajero || null,
-    codlocalidad: Number(loc), codnivelprecio: cam.nivel, codprefactura: codprefactura,
+    codlocalidad: Number(loc), codnivelprecio: cam.nivel, codprefactura: directa ? null : codprefactura,
     total, descuento: Number(p.descuento || 0), descuentototal: Number(p.descuentototal || 0), impuesto: 0, impuestoley: 0, impuestoIncluido: true, noitbi: false,
     credito: false, contraentrega: false, cobrada: false, efectivo: sumaCod(1), abono: 0, montodevuelto: 0,
     banco: transf[0] ? transf[0]._cta.banco : null, cuenta: transf[0] ? transf[0]._cta.cuenta : null, autorizacion: transf[0] ? transf.map((x) => x.referencia).join(" / ") : null,
     monto: r2(transf.reduce((s2, x) => s2 + x.monto, 0)), banco2: null, monto2: 0,
     comentario: ["Facturado desde el taller", notas, comentario].filter(Boolean).join(" · ").slice(0, 250), codmonedas: "1", tasacambio: "1", fecha, hora,
     // Lo que una factura hecha en Info Plus trae lleno (CO00101581, leída el 24-dic-2026). Si falta, su API lo toma como vacío.
-    promocion: "0", excencionitbi: 0, boletos: 0, direccion: "", telefono: "", rnc: "", cedula: "", fechafirmadigital: "", codigoseguridad: "", urlecf: "",
+    promocion: "0", excencionitbi: 0, boletos: 0, direccion: "", telefono: directa ? p.telefono : "", rnc: "", cedula: directa ? p.cedula : "", fechafirmadigital: "", codigoseguridad: "", urlecf: "",
     codseguro: "", afiliado: "", aprobacion: "", doctor: "", receta: "", notasaplicadas: [],
     // Es un punto (x,y) en su base: vacío lo rechaza («invalid input syntax for type point», 122423, 24-dic-2026). 0,0 = sin ubicación.
     coordenadas: "0,0",
@@ -276,7 +309,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
     vendedorNombre = String(e?.nombre || "").trim();
   } catch (_e) { /* el nombre es solo para mostrar */ }
   const revision = await revisando;
-  if (revision.estado === "sin_comprobar") REVISADAS.delete(codprefactura); else REVISADAS.set(codprefactura, { t: Date.now(), r: revision });
+  if (directa) { /* nada que recordar */ } else if (revision.estado === "sin_comprobar") REVISADAS.delete(codprefactura); else REVISADAS.set(codprefactura, { t: Date.now(), r: revision });
   if (revision.estado === "facturada") errores.push("Ya está facturada en Info Plus.");
   if (revision.estado === "parcial") errores.push("Está facturada en parte. Revísela en Info Plus.");
   const confirmar = (revision.estado === "parecida" || revision.estado === "sin_comprobar") && body.confirmar_revision !== true;
@@ -286,14 +319,15 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
     revision: { ...revision, confirmar },
     errores, avisos, faltan_imeis: faltan, sin_dato: sinDato,
     aviso_fijo: revision.estado === "sin_comprobar" ? "Confirme en Info Plus que no está facturada" : "",
+    regla, directa: !!directa, clave,
     resumen: { codprefactura, tienda: TIENDAS[loc] || loc, vendedor: String(p.codempleado ?? ""), vendedor_nombre: vendedorNombre, cliente_nombre: String(p.nombre ?? ""), tipo_venta: NIVELES[String(nivel)] || "Cliente final", nivel, cliente: String(p.codcliente ?? "1"), lineas: detalles.length, subtotal: suma, descuento: rebaja, total, fecha_prefactura: p.fecha, pagado, diferencia },
     pagos: pagosVista.map(({ _cta, ...x }) => x),
     cuentas: cuentas.map((c) => ({ id: c.id, etiqueta: c.etiqueta })),
     cajero: cajero ? opc.cajero!.nombre : "", caja: "Caja " + TIENDAS[loc],
     puede_cambiar: !!(opc.precio || opc.admin), cambios: cam.registro.length,
-    lineas: detalles.map((d, i) => ({ codarticulo: d.codarticulo, descripcion: d.descripcion, cantidad: d.cantidad, precio: d.precio, serial: d.serial, precio_antes: lineas[i].precio_antes ?? null, extra: !!lineas[i].extra, corto: cortos.get(d.codarticulo) ?? null })),
+    lineas: detalles.map((d, i) => ({ codarticulo: d.codarticulo, descripcion: d.descripcion, cantidad: d.cantidad, precio: d.precio, niveles: (artMap.get(d.codarticulo) as any)?.niveles || null, serial: d.serial, precio_antes: lineas[i].precio_antes ?? null, extra: !!lineas[i].extra, corto: cortos.get(d.codarticulo) ?? null })),
     imeis: factura.seriales,
     // La factura completa (con costos) se queda en el servidor; el navegador solo ve lo de arriba.
   };
-  return { vista, factura, listo, loc, cambios: cam.registro, total, pagosVista: pagosVista.map(({ _cta, ...x }) => ({ ...x, codformadepago: FORMAS[x.forma] })), vendedor: String(p.codempleado ?? "") };
+  return { vista, factura, listo, loc, clave, directa: !!directa, cambios: cam.registro, total, pagosVista: pagosVista.map(({ _cta, ...x }) => ({ ...x, codformadepago: FORMAS[x.forma] })), vendedor: String(p.codempleado ?? "") };
 }
