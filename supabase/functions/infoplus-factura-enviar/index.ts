@@ -58,13 +58,17 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  // Efectivo que entregó el cliente: solo para la copia del ticket (devuelta). No va a Info Plus ni al cuadre. Si no cuadra, no se guarda.
+  const enEfectivo = arm.pagosVista.reduce((a: number, x: any) => a + (x.forma === "efectivo" ? Number(x.monto) : 0), 0), dio = Number(body.recibido);
+  const recibido = enEfectivo > 0 && Number.isFinite(dio) && dio >= enEfectivo - 0.009 && dio <= 9999999 ? Math.round(dio * 100) / 100 : null;
+
   // Bloqueo.
   const { fecha } = hoyRD();
   const { data: fila, error: eIns } = await sb.from("caja_facturas").insert({
     codprefactura: arm.clave, codlocalidad: Number(arm.loc), fecha, estado: "enviando", total: arm.total,
     vendedor_cod: arm.vendedor, cajera_tipo: yo.tipo, cajera_id: yo.id, cajera_nombre: nombre,
     // Foto del ticket (sin costos): sirve para reimprimir y para buscarla si queda en duda.
-    ticket: { resumen: arm.vista.resumen, lineas: arm.vista.lineas, pagos: arm.vista.pagos, imeis: arm.vista.imeis, cajero: arm.vista.cajero, caja: arm.vista.caja, envio: { fecha: arm.factura.fecha, hora: arm.factura.hora, comentario: arm.factura.comentario } },
+    ticket: { resumen: arm.vista.resumen, lineas: arm.vista.lineas, pagos: arm.vista.pagos, imeis: arm.vista.imeis, cajero: arm.vista.cajero, caja: arm.vista.caja, recibido, envio: { fecha: arm.factura.fecha, hora: arm.factura.hora, comentario: arm.factura.comentario } },
   }).select("id").single();
   if (eIns) {
     if ((eIns as any).code === "23505") return json({ ok: false, error: "Ya se facturó o se está facturando." }, 409);

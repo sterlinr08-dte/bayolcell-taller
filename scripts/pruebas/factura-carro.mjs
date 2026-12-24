@@ -93,4 +93,7 @@ const id = fila().id, anu = () => hechas({ accion: 'anulada', id });
 for (const q of ['cae', 'raro']) { W.enInfo = {}; W.lee = q; [s, j] = await anu(); ok('si Info Plus falla (' + q + '): no la marca', s === 502 && fila().estado === 'enviada', j); } W.lee = '';
 [s, j] = await anu(); ok('ya no existe: queda anulada, con quién', j.anulada && fila().estado === 'anulada' && /Esterlin/.test(fila().error), fila()); [s, j] = await anu(); ok('otra vez: dice que ya está', j.anulada);
 Object.assign(fila(), { estado: 'enviada', ncf: null }); [s, j] = await anu(); ok('sin NCF leído antes: no se da por anulada', s === 409 && fila().estado === 'enviada', j);
+W.admin = false; W.lee = '';
+// ---- Devuelta en la copia ----
+W.enInfo = {}; for (const [k, dio, q] of [['r1', 500, 500], ['r2', 300, 300], ['r3', 100, null], ['r4', 'x', null], ['r5', undefined, null]]) { W.enInfo = {}; [s, j] = await enviar({ ...otra(k), recibido: dio }); T.caja_facturas.forEach((x) => { if (x.codfactura) x.codfactura += 'z'; }); ok('recibido ' + dio + ': queda ' + q, s === 200 && fila().ticket.recibido === q && !('recibido' in W.mandado) && W.mandado.montodevuelto === 0, [s, j, fila().ticket.recibido]); }
 console.log(mal ? mal + ' FALLOS' : 'TODO BIEN'); process.exit(mal ? 1 : 0);
