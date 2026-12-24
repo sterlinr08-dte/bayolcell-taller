@@ -24,3 +24,6 @@ Servidor 151 y 61; pantalla 159, 69, 36 y 48. Todas pasan.
 ## Pendiente
 - Con el «Publícalo»: desplegar las dos funciones y unir el PR. Después el dueño confirma la 122424 en Hechas (así guarda el NCF) y luego la anula.
 - **Sin verificar:** la búsqueda automática con una factura real.
+- **Antes de publicar:** ensayo de solo lectura de la búsqueda con la CO00101585 (y con la hora cambiada, que no debe hallar nada). No se guardó cómo contesta exactamente Info Plus un número que no existe. Pide aviso y sí del dueño.
+- Una factura «creada» sin número que se anule en Info Plus antes de confirmarla en Hechas queda sin salida en pantalla: confirmar primero, anular después.
+- La búsqueda tiene un tope de 12 s por intento.

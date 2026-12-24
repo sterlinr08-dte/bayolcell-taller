@@ -102,8 +102,10 @@ Deno.serve(async (req: Request) => {
   let j: any = null; try { j = JSON.parse(texto); } catch (_e) { /* se guarda el texto */ }
   const resp = leerRespuesta(status, j), f = arm.factura;
   const listar = lectorConsulta((Deno.env.get("INFOPLUS_BASE") || "bayol").trim(), (Deno.env.get("INFOPLUS_CLAVE") || "").trim());
-  const buscar = () => buscarNumero(listar, lectorFactura(API, tk),
-    { loc: String(arm.loc), fecha: f.fecha, totales: [arm.total, Number(arm.vista.resumen.subtotal)], lineas: f.detallesFactura }, { fecha: f.fecha, hora: f.hora, comentario: f.comentario, total: arm.total });
+  // Con tope de 12 s: la cajera no se queda esperando. Si se pasa, cuenta como «no se pudo leer».
+  const tope = <T>(p: Promise<T>) => { let t: ReturnType<typeof setTimeout>; return Promise.race([p, new Promise<never>((_r, no) => { t = setTimeout(() => no(new Error("tope")), 12000); })]).finally(() => clearTimeout(t)); };
+  const buscar = () => tope(buscarNumero(listar, lectorFactura(API, tk),
+    { loc: String(arm.loc), fecha: f.fecha, totales: [arm.total, Number(arm.vista.resumen.subtotal)], lineas: f.detallesFactura }, { fecha: f.fecha, hora: f.hora, comentario: f.comentario, total: arm.total }));
   const hecha = async (codfactura: string, ncf: string) => {
     await marcar({ estado: "enviada", codfactura, ncf: ncf || null, respuesta: j, error: null, enviado_en: new Date().toISOString() });
     return json({ ok: true, enviado: true, codfactura, ncf: ncf || null });
