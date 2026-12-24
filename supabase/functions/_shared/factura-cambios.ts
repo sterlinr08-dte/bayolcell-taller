@@ -26,7 +26,7 @@ export function aplicarCambios(lineas: any[], nivel: number, c: any, q: { permis
   const revisar = (cod: string, precio: number, antes: number) => {
     const min = Number(q.arts.get(cod)?.niveles_min?.[String(niv)] || 0);
     if (min > 0 && precio < min) { if (q.admin) avisos.push(`${nombre(cod)} queda por debajo del mínimo.`); else errores.push(`${nombre(cod)} no puede bajar de RD$ ${min.toLocaleString("en-US", { minimumFractionDigits: 2 })}.`); }
-    else if (!min && precio < antes && !q.admin) errores.push(`${nombre(cod)} no tiene mínimo guardado. Solo puede subir.`);
+    else if (!min && precio < antes && !q.admin) errores.push(`${nombre(cod)} no tiene mínimo. Solo puede subir.`);
   };
   for (const x of (Array.isArray(c.precios) ? c.precios.slice(0, 60) : [])) {
     const i = Number(x?.i), l = Number.isInteger(i) ? out[i] : null, precio = Number(x?.precio);
@@ -39,7 +39,7 @@ export function aplicarCambios(lineas: any[], nivel: number, c: any, q: { permis
   (Array.isArray(c.extra) ? c.extra.slice(0, 10) : []).forEach((x: any) => {
     const cod = String(x?.codarticulo ?? "").replace(/\D/g, ""), precio = Number(x?.precio), cant = Number(x?.cantidad ?? 1);
     if (!q.arts.has(cod)) { errores.push("Ese artículo no está en el catálogo."); return; }
-    if (!Number.isInteger(cant) || cant < 1 || cant > 20 || !(precio >= 0) || precio > 9999999) { errores.push(`Precio o cantidad no válidos en ${nombre(cod)}.`); return; }
+    if (!Number.isInteger(cant) || cant < 1 || cant > 20 || !(precio >= 0) || precio > 9999999) { errores.push(`Precio o cantidad no válida en ${nombre(cod)}.`); return; }
     out.push({ codarticulo: cod, precio: r2(precio), cantidad: cant, codunidad: 1, descripcion: nombre(cod), extra: true });
     registro.push({ campo: "articulo", codarticulo: cod, antes: null, despues: r2(precio), cantidad: cant });
     if (r2(precio) === 0 && !q.admin) errores.push("Solo un administrador puede regalar.");   // sin esto se podía agregar un celular en RD$ 0

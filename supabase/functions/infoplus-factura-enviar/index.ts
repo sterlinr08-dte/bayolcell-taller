@@ -26,11 +26,11 @@ Deno.serve(async (req: Request) => {
   const caller = createClient(SB_URL, SB_ANON, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
   const { data: adm } = await caller.rpc("app_is_admin");
   const { data: per } = adm === true ? { data: true } : await caller.rpc("app_actor_tiene_permiso", { p_permiso: "ventas_facturar" });
-  if (per !== true) return json({ ok: false, error: "No tiene permiso para facturar prefacturas (cajera)." }, 403);
+  if (per !== true) return json({ ok: false, error: "No tiene permiso para facturar." }, 403);
 
   // Interruptor (falla cerrado).
   if ((Deno.env.get("INFOPLUS_FACTURA_ENVIO") || "").trim() !== "encendido") {
-    return json({ ok: false, apagado: true, error: "El envío real a Info Plus todavía está apagado. Falta la confirmación de Dagoberto y el OK del dueño para la primera factura. Facture esta prefactura en Info Plus." }, 423);
+    return json({ ok: false, apagado: true, error: "Envío apagado. Facture en Info Plus." }, 423);
   }
 
   const body = await req.json().catch(() => ({}));
@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
   if (refs.length && body.confirmar_referencia !== true) {
     for (const x of refs) {
       const { data: rep } = await sb.from("caja_factura_pagos").select("factura_id, caja_facturas!inner(codprefactura, estado)").eq("forma", "transferencia").eq("cuenta_ult4", String(x.cuenta).slice(0, 4)).eq("referencia", x.referencia).in("caja_facturas.estado", ["enviando", "enviada", "dudosa"]).limit(1);
-      if (rep && rep.length) return json({ ok: false, confirmar: "referencia", error: `La referencia ${x.referencia} (${x.banco}) ya se usó en la prefactura ${(rep[0] as any).caja_facturas.codprefactura}. Si es la misma transferencia pagando dos prefacturas, confirme.` }, 409);
+      if (rep && rep.length) return json({ ok: false, confirmar: "referencia", error: `La referencia ${x.referencia} de ${x.banco} ya se usó en la prefactura ${(rep[0] as any).caja_facturas.codprefactura}.` }, 409);
     }
   }
 
@@ -59,8 +59,8 @@ Deno.serve(async (req: Request) => {
     vendedor_cod: arm.vendedor, cajera_tipo: yo.tipo, cajera_id: yo.id, cajera_nombre: nombre,
   }).select("id").single();
   if (eIns) {
-    if ((eIns as any).code === "23505") return json({ ok: false, error: `La prefactura ${arm.factura.codprefactura} ya se facturó o se está facturando desde el taller.` }, 409);
-    return json({ ok: false, error: "No se pudo registrar la factura. No se envió nada." }, 500);
+    if ((eIns as any).code === "23505") return json({ ok: false, error: "Ya se facturó o se está facturando." }, 409);
+    return json({ ok: false, error: "No se pudo guardar. No se envió." }, 500);
   }
   const { error: ePag } = await sb.from("caja_factura_pagos").insert(arm.pagosVista.map((x: any, i: number) => ({
     factura_id: fila.id, orden: i + 1, forma: x.forma, codformadepago: x.codformadepago, monto: x.monto,
@@ -68,7 +68,7 @@ Deno.serve(async (req: Request) => {
   })));
   if (ePag) {
     await sb.from("caja_facturas").update({ estado: "rechazada", error: "No se pudieron guardar los pagos; no se envió.", actualizado_en: new Date().toISOString() }).eq("id", fila.id);
-    return json({ ok: false, error: "No se pudieron guardar los pagos. No se envió nada." }, 500);
+    return json({ ok: false, error: "No se guardaron los pagos. No se envió." }, 500);
   }
 
   // Quién cambió qué (precio, nivel o artículos). Si no se puede anotar, no se envía.
@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
     const { error: eCam } = await sb.from("caja_factura_cambios").insert(arm.cambios.map((x: any) => ({ factura_id: fila.id, ...x, actor_tipo: yo.tipo, actor_id: yo.id, actor_nombre: nombre })));
     if (eCam) {
       await sb.from("caja_facturas").update({ estado: "rechazada", error: "No se pudieron anotar los cambios; no se envió.", actualizado_en: new Date().toISOString() }).eq("id", fila.id);
-      return json({ ok: false, error: "No se pudieron anotar los cambios. No se envió nada." }, 500);
+      return json({ ok: false, error: "No se guardaron los cambios. No se envió." }, 500);
     }
   }
 
@@ -89,7 +89,7 @@ Deno.serve(async (req: Request) => {
     clearTimeout(t); status = r.status; texto = await r.text();
   } catch (e) {
     await marcar({ estado: "dudosa", error: "Info Plus no contestó a tiempo: " + String((e as Error)?.message || e).slice(0, 200) });
-    return json({ ok: false, dudosa: true, error: "Info Plus no contestó a tiempo. NO la vuelva a facturar: revise en Info Plus si la factura se creó y avise al administrador." }, 504);
+    return json({ ok: false, dudosa: true, error: "Info Plus no contestó. No la facture otra vez. Revísela en Info Plus." }, 504);
   }
   let j: any = null; try { j = JSON.parse(texto); } catch (_e) { /* se guarda el texto */ }
   const d = Array.isArray(j?.Data) ? j.Data[0] : j?.Data;
@@ -103,8 +103,8 @@ Deno.serve(async (req: Request) => {
   }
   if (status >= 400 && status < 500) {
     await marcar({ estado: "rechazada", respuesta: j ?? { texto: texto.slice(0, 2000) }, error: `Info Plus rechazó (${status})` });
-    return json({ ok: false, error: `Info Plus rechazó la factura: ${String(j?.Message || j?.message || j?.error || texto).slice(0, 300)}` }, 422);
+    return json({ ok: false, error: `Info Plus rechazó la factura. ${String(j?.Message || j?.message || j?.error || texto).slice(0, 300)}` }, 422);
   }
   await marcar({ estado: "dudosa", respuesta: j ?? { texto: texto.slice(0, 2000) }, error: `Respuesta no clara de Info Plus (${status})` });
-  return json({ ok: false, dudosa: true, error: "Info Plus contestó algo que no se entiende. NO la vuelva a facturar: revise en Info Plus y avise al administrador." }, 502);
+  return json({ ok: false, dudosa: true, error: "Respuesta no clara. No la facture otra vez. Revísela en Info Plus." }, 502);
 });

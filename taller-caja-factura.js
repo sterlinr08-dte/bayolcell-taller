@@ -181,7 +181,7 @@
 
   // abrir(número): desde Prefactura llega con la recién guardada. Desde un botón llega el evento y se ignora.
   function abrir(num) {
-    if (!puede()) { if (typeof toast === 'function') toast('Necesita el permiso «Facturar prefacturas (cajera)».', 'error'); return; }
+    if (!puede()) { if (typeof toast === 'function') toast('No tiene permiso para facturar.', 'error'); return; }
     css(); cerrar();
     ESTADO = nuevo('');
     var f = document.createElement('div'); f.className = 'bccf-fondo'; f.id = 'bcCajaFondo';
@@ -229,7 +229,7 @@
     // Si se cerró o se pidió otra lista mientras tanto, esta ya no se pinta.
     var vigente = function () { return nl === _nLista && document.getElementById('bccfLista') === c; };
     var fallo = function (m) { if (!vigente()) return; c.innerHTML = '<div class="bccf-msg er" role="alert"><i class="ti ti-alert-circle"></i><span>' + esc(m || 'No se pudieron leer las pendientes.') + '</span></div><button type="button" class="bccf-otro" id="bccfRe"><i class="ti ti-refresh"></i>Reintentar</button>'; document.getElementById('bccfRe').onclick = pendientes; };
-    if (!cli) { fallo('No hay conexión.'); return; }
+    if (!cli) { fallo('Sin conexión. Intente de nuevo.'); return; }
     cli.functions.invoke('infoplus-prefacturas-pendientes', { body: {} }).then(leerResp).then(function (d) {
       if (!vigente()) return;
       if (!d || !d.ok || !Array.isArray(d.prefacturas)) { fallo(d && d.error); return; }
@@ -245,7 +245,7 @@
       document.getElementById('bccfRe').onclick = pendientes;
       Array.prototype.forEach.call(c.querySelectorAll('.bccf-pe'), function (b) { b.onclick = function () { var i = document.getElementById('bccfPref'); i.value = b.getAttribute('data-p'); buscar(); }; });
       marcar(); filtrar();
-    }, function () { fallo('No se pudo conectar.'); });
+    }, function () { fallo('Sin conexión. Intente de nuevo.'); });
   }
   // Lo que se escribe arriba también filtra la lista: número, cliente, artículo o vendedor.
   function filtrar() {
@@ -282,10 +282,10 @@
     if (ESTADO.ocupado) { ESTADO.pendiente = true; return; }
     var est = ESTADO; est.ocupado = true; est.pendiente = false; est.enviada = est.edicion; clearTimeout(_tPagos);
     var cuerpo = document.getElementById('bccfCuerpo');
-    if (cuerpo && !ESTADO.ultimo) cuerpo.innerHTML = '<div class="bccf-cargando" role="status"><span class="bccf-spin"></span>Leyendo la prefactura en Info Plus…</div>';
+    if (cuerpo && !ESTADO.ultimo) cuerpo.innerHTML = '<div class="bccf-cargando" role="status"><span class="bccf-spin"></span>Leyendo prefactura…</div>';
     var bp = document.getElementById('bccfFacturar'); if (bp) bp.disabled = true;
     var cli = cliente();
-    if (!cli) { est.ocupado = false; pintarError('No hay conexión con el sistema.'); return; }
+    if (!cli) { est.ocupado = false; pintarError('Sin conexión. Intente de nuevo.'); return; }
     // Respuesta vieja (se cerró la ventana o la cajera cambió algo mientras tanto): no se pinta.
     var vigente = function () { if (est !== ESTADO) return false; est.ocupado = false; if (est.pendiente) { preparar(); return false; } return true; };
     cli.functions.invoke('infoplus-factura-preparar', { body: cuerpoEnvio(est) })
@@ -293,16 +293,16 @@
         if (!vigente()) return;
         var d = r && r.data;
         if (!d && r && r.error && r.error.context && typeof r.error.context.json === 'function') {
-          return r.error.context.json().then(function (j) { pintarError((j && j.error) || 'No se pudo preparar la factura.'); }, function () { pintarError('No se pudo preparar la factura.'); });
+          return r.error.context.json().then(function (j) { pintarError((j && j.error) || 'No se pudo preparar. Intente de nuevo.'); }, function () { pintarError('No se pudo preparar. Intente de nuevo.'); });
         }
-        if (!d || !d.ok) { pintarError((d && d.error) || 'No se pudo preparar la factura.'); return; }
+        if (!d || !d.ok) { pintarError((d && d.error) || 'No se pudo preparar. Intente de nuevo.'); return; }
         // Los pagos los pone la cajera. El IMEI guardado en la prefactura se toma del servidor solo la primera vez.
         ESTADO.ultimo = d; if (!ESTADO.imeis) ESTADO.imeis = (d.imeis || []).slice();
         // Si cambió el total y hay un solo pago, el pago sigue al total (y lo recibido se vuelve a contar).
         var tt = Number(d.resumen.total || 0), uno = ESTADO.pagos.length === 1 ? ESTADO.pagos[0] : null;
         if (uno && Math.abs(uno.monto - tt) > 0.009) { uno.monto = tt; ESTADO.recibido = null; preparar(); return; }
         pintar(d);
-      }, function () { if (!vigente()) return; pintarError('No se pudo conectar. Intente de nuevo.'); });
+      }, function () { if (!vigente()) return; pintarError('Sin conexión. Intente de nuevo.'); });
   }
 
   var VOLVER = '<button type="button" class="bccf-volver" id="bccfVolver"><i class="ti ti-chevron-left"></i>Pendientes</button>';
@@ -340,11 +340,11 @@
             bf.innerHTML = txt;
             if (j && j.ok && j.enviado) { if (est === ESTADO) terminada(j, est); else aviso('Factura ' + (j.codfactura || '') + ' creada', 'success'); return; }
             if (j && j.confirmar === 'referencia') { bf.disabled = false; Promise.resolve(typeof confirmar === 'function' ? confirmar(j.error + '\n\n¿Es la misma transferencia?') : false).then(function (si) { if (si && est === ESTADO) enviar(true); }); return; }
-            aviso((j && j.error) || 'No se pudo enviar la factura.', j && j.apagado ? 'info' : 'error');
+            aviso((j && j.error) || 'No se confirmó. Revísela en Info Plus.', j && j.apagado ? 'info' : 'error');
             bf.disabled = !!(j && j.dudosa);
             if (!(j && j.dudosa)) bf.disabled = false;
           });
-        }, function () { bf.innerHTML = txt; bf.disabled = false; aviso('No se pudo conectar. Intente de nuevo.', 'error'); });
+        }, function () { bf.innerHTML = txt; bf.disabled = false; aviso('No se confirmó. Revísela en Info Plus.', 'error'); });
     }
   }
 
