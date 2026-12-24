@@ -54,7 +54,7 @@
       '.bccf-hoja{position:relative;width:100%;max-width:620px;margin:0 auto;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}',
       '.bccf-hoja,.bccf-hoja *{box-sizing:border-box}',
       '.bccf-izq{container:izq/inline-size}',
-      '.bccf-nav{padding:0}.bccf-izq{padding:0 0 4px}.bccf-hoja.con-pref :is(#bccfLista,#bccfTabs){display:none}#bccfTabs{margin:0 0 12px;flex:none}.bccf-der{padding:0 0 12px}#bccfLado:empty{display:none}',
+      '.bccf-nav{padding:0}.bccf-izq{padding:0 0 4px}.bccf-hoja.con-pref :is(#bccfLista,#bccfTabs){display:none}.bccf-hoja.ver-hechas .bccf-pie{display:none}#bccfTabs{margin:0 0 12px;flex:none}.bccf-der{padding:0 0 12px}#bccfLado:empty{display:none}',
       '.bccf-th+.bccf-it{border-top:0}.bccf-th{display:none}.bccf-it .q,.bccf-it .pu,.solo-pc,.bccf-kbd{display:none}',
       '.bccf-pasos{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}.bccf-pasos li{display:flex;gap:10px;align-items:center;font-size:14px;color:#475569}.bccf-pasos b{width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid rgba(15,23,42,.1);display:grid;place-items:center;font-size:13px;color:#0f172a;flex:none}',
       '.bccf-res{display:flex;gap:8px;flex-wrap:wrap;margin:10px 2px 0;color:#64748b;font-size:13px}',
@@ -226,6 +226,7 @@
   var _nLista = 0, _tab = 'pendientes', _hecha = '';
   function lista() {
     Array.prototype.forEach.call(document.querySelectorAll('#bccfTabs button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-l') === _tab)); });
+    var hj = document.querySelector('.bccf-hoja'); if (hj) hj.classList.toggle('ver-hechas', _tab === 'hechas');
     if (_tab === 'hechas') hechas(); else pendientes();
   }
   function pendientes() {
@@ -297,7 +298,7 @@
     Array.prototype.forEach.call(r.querySelectorAll('[data-n]'), function (b) { b.onclick = function () { var num = b.getAttribute('data-n');
       Promise.resolve(typeof confirmar === 'function' ? confirmar('Compruebe ' + num + ' en Info Plus.\n\n¿Es la de la prefactura ' + f.codprefactura + '?', { ok: 'Sí, es esta', peligro: false }) : false).then(function (si) { if (!si) return; b.disabled = true; pedirHechas({ accion: 'confirmar', id: f.id, factura: num }).then(function (x) { b.disabled = false; fin(x, 'Factura guardada'); if (x.ok) document.dispatchEvent(new CustomEvent('caja:facturada', { detail: { codprefactura: String(f.codprefactura) } })); }); }); }; });
     var lb = document.getElementById('bccfHLib');
-    if (lb) lb.onclick = function () { Promise.resolve(typeof pedirTexto === 'function' ? pedirTexto('Motivo para facturarla de nuevo', { placeholder: 'No salió en Info Plus' }) : null).then(function (m) { if (m == null) return; if (String(m).trim().length < 5) { aviso('Escriba el motivo.', 'error'); return; } lb.disabled = true; pedirHechas({ accion: 'liberar', id: f.id, motivo: m }).then(function (x) { lb.disabled = false; fin(x, 'Ya se puede facturar'); }); }); };
+    if (lb) lb.onclick = function () { Promise.resolve(typeof pedirTexto === 'function' ? pedirTexto('Compruebe en Info Plus que no salió.\n\nMotivo para facturarla de nuevo', { placeholder: 'No salió en Info Plus' }) : null).then(function (m) { if (m == null) return; if (String(m).trim().length < 5) { aviso('Escriba el motivo.', 'error'); return; } lb.disabled = true; pedirHechas({ accion: 'liberar', id: f.id, motivo: m }).then(function (x) { lb.disabled = false; fin(x, 'Ya se puede facturar'); }); }); };
   }
   // La copia sale de la foto guardada al facturar: mismos artículos, pagos e IMEI. Lo recibido y la devuelta no se guardan.
   function copia(f) {
@@ -321,7 +322,7 @@
     var v = String((document.getElementById('bccfPref') || {}).value || '').replace(/\D/g, '');
     if (!v) { pintarError('Escriba el número de la prefactura.'); return; }
     if (v !== ESTADO.pref) ESTADO = nuevo(v);
-    _hecha = '';
+    _hecha = ''; var hj = document.querySelector('.bccf-hoja'); if (hj) hj.classList.remove('ver-hechas');
     marcar(); filtrar();
     preparar();
   }
@@ -428,7 +429,7 @@
     var d = est.ultimo, s = d.resumen, im = (d.imeis || []).slice(), r = function (l, v, c) { return '<div class="r' + (c ? ' ' + c : '') + '"><span>' + l + '</span><span>' + v + '</span></div>'; };
     var yo = d.cajero || '';
     return '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(j.codfactura || 'Factura') + '</title><style>@page{size:80mm auto;margin:0}*{box-sizing:border-box}body{width:72mm;margin:0 auto;padding:3mm 0 8mm;font:12px/1.4 Arial,Helvetica,sans-serif;color:#000;font-variant-numeric:tabular-nums}.c{text-align:center}.t{font-size:15px;font-weight:800;margin:1mm 0}.hr{border-top:1px dashed #000;margin:2.5mm 0}.r{display:flex;justify-content:space-between;gap:3mm}.r span:last-child{white-space:nowrap}.b{font-weight:800;font-size:15px}.m{font-size:11px}</style></head><body>' +
-      '<div class="c"><b>BAYOL CELL</b><div class="m">RNC 132095685</div>' + esc(s.tienda) + '<div class="t">FACTURA ' + esc(j.codfactura || '') + '</div>' + (j.copia ? '<b>COPIA</b><br>' : '') + 'NCF ' + esc(j.ncf || 'pendiente') + '<div class="m">' + esc((j.fecha ? new Date(j.fecha) : new Date()).toLocaleString('es-DO', { timeZone: 'America/Santo_Domingo', dateStyle: 'short', timeStyle: 'short' })) + '</div></div><div class="hr"></div>' +
+      '<div class="c"><b>BAYOL CELL</b><div class="m">RNC 132095685</div>' + esc(s.tienda) + '<div class="t">FACTURA ' + esc(j.codfactura || '') + '</div>' + (j.copia ? '<b>COPIA</b><br>' : '') + 'NCF ' + esc(j.ncf || (j.copia ? 'ver en Info Plus' : 'pendiente')) + '<div class="m">' + esc((j.fecha ? new Date(j.fecha) : new Date()).toLocaleString('es-DO', { timeZone: 'America/Santo_Domingo', dateStyle: 'short', timeStyle: 'short' })) + '</div></div><div class="hr"></div>' +
       (String(s.cliente) !== '1' ? 'Cliente: ' + esc(titulo(s.cliente_nombre)) + '<br>' : '') + 'Vendedor: ' + esc(nombreCorto(s.vendedor_nombre) || s.vendedor) + '<br>' + esc(d.caja || 'Caja') + (yo ? ' · ' + esc(nombreCorto(yo)) : '') + '<div class="hr"></div>' +
       d.lineas.map(function (l) { var x = ''; if (l.serial) for (var k = 0; k < Number(l.cantidad || 1) && im.length; k++) x += '<div class="m">IMEI ' + esc(im.shift()) + '</div>'; return r(esc(l.cantidad) + ' × ' + esc(titulo(l.descripcion || l.codarticulo)), num2(Number(l.precio) * Number(l.cantidad))) + x; }).join('') + '<div class="hr"></div>' +
       (Number(s.descuento) > 0 ? r('Subtotal', num2(s.subtotal)) + r('Descuento', '−' + num2(s.descuento)) : '') + r('TOTAL RD$', num2(s.total), 'b') + est.pagos.map(function (x) { var f = FORMAS_T[x.forma] || x.forma, c = esBanco(x) ? (d.cuentas || []).filter(function (z) { return z.id === x.cuenta; })[0] : null; return r(f + (c ? ' ' + esc(c.etiqueta) : ''), num2(x.monto)); }).join('') +

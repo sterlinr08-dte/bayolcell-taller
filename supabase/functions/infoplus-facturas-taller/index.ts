@@ -50,7 +50,8 @@ Deno.serve(async (req: Request) => {
     pre = estadoPorCantidad(prefs, String(f.codprefactura));
   } catch (_e) { return json({ ok: false, error: "No se pudo leer Info Plus. Intente de nuevo." }, 502); }
   // «nada» no prueba que falte (122311): por eso además no debe haber ninguna venta igual, y decide un administrador.
-  const situacion = hay.length ? "encontrada" : pre === "nada" ? "no_aparece" : pre === "no_aparece" ? "sin_comprobar" : "facturada_sin_numero";
+  // Sin foto del ticket (enviada antes del 24-dic-2026) no hay con qué comparar: nunca se da por «no aparece».
+  const situacion = hay.length ? "encontrada" : !(f.ticket?.lineas || []).length ? "sin_comprobar" : pre === "nada" ? "no_aparece" : pre === "no_aparece" ? "sin_comprobar" : "facturada_sin_numero";
   const cambiar = async (c: Record<string, unknown>) => { const { data, error } = await sb.from("caja_facturas").update({ ...c, actualizado_en: new Date().toISOString() }).eq("id", f.id).in("estado", ABIERTAS).select("id"); return !error && !!data?.length; };
 
   if (accion === "buscar") return json({ ok: true, situacion, candidatas: hay, puede_liberar: admin && situacion === "no_aparece" });

@@ -17,15 +17,16 @@
 **Archivos:** migración `20261224010000_caja_auditoria.sql` (nueva); `infoplus-arqueo`, `infoplus-facturas-taller` (nueva), `infoplus-factura-enviar`, `_shared/factura-armar.ts`, `_shared/factura-buscar.ts` (nuevo); `taller-arqueo.js` (`arq10`), `taller-caja-factura.js` (`caja21`), `taller.html`.
 
 **Orden al publicar**
-1. Migraciones `20261201030000` y `20261224010000`.
-2. Funciones `infoplus-arqueo` (ahora lleva `_shared/factura-cajero.ts`), `infoplus-facturas-taller`, `infoplus-factura-enviar`, `infoplus-factura-preparar`.
+1. Migraciones `20261201030000` y `20261224010000`, en sentencias pequeñas. Tienen `revoke`, que el conector puede retener: comprobar en el catálogo que `anon` y `authenticated` no pueden ejecutar `caja_reabrir_cuadre` ni `caja_facturas_atrasadas` antes de seguir.
+2. Funciones `infoplus-arqueo` (ahora lleva `_shared/factura-cajero.ts`), `infoplus-facturas-taller`, `infoplus-factura-enviar`, `infoplus-factura-preparar` y `infoplus-prefacturas-pendientes` (llevan `factura-armar.ts`).
 3. La página.
 Si la función de enviar va antes que la migración, no guarda y no envía.
 
-**Pruebas:** servidor nuevo 52, pantalla nueva 64 (390, 1280 y 1600), Facturar servidor 118 y pantalla 145, cuadre 12, menús 36 y 51. Migraciones corridas dos veces en una base local desechable.
+**Pruebas:** servidor nuevo 55, pantalla nueva 67 (390, 1280 y 1600), Facturar servidor 118 y pantalla 145, cuadre 12, menús 36 y 51. Migraciones corridas dos veces en una base local desechable.
 
 **No comprobado**
 - Si la API devuelve hoy en AN116 el contado de 134,850.00 (como Info Plus Web) o el anterior. El aviso sirve para los dos casos y, si no puede saberlo, no lo dice.
 - Que Info Plus guarde el comentario en la factura, y que `contrato` venga al leer una prefactura.
+- La búsqueda, contra ventas reales de diciembre (solo lectura): 30 de 44 prefacturas del taller tienen una factura idéntica; las líneas en RD$ 0 sí vienen. Una factura sin foto del ticket nunca se libera.
 - Resolver una factura en duda real: todavía no hay ninguna.
 - La copia no lleva lo recibido ni la devuelta: no se guardan.
