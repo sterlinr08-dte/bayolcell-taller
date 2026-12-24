@@ -4,6 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 //
 // INTERRUPTOR: solo envía si el secreto del servidor INFOPLUS_FACTURA_ENVIO vale exactamente «encendido».
 // Si no existe o vale otra cosa, está APAGADO: contesta 423 y no escribe nada (ni bloqueo ni registro).
+// 23-dic-2026: INFOPLUS_FACTURA_PRUEBA_DUENO lo abre solo para la cuenta del dueño (envioAbierto).
 // Encenderlo requiere: (1) las respuestas de Dagoberto (cómo marca la prefactura facturada, NCF, campo de la cajera,
 // si entra al arqueo) y (2) el OK expreso del dueño para una primera factura de prueba. Cada factura gasta un NCF real.
 //
@@ -16,7 +17,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // - Aviso (no bloqueo) si la referencia de una transferencia ya se usó en otra factura del taller.
 // - 23-dic-2026: antes de enviar se vuelve a leer en Info Plus si la prefactura ya se facturó (_shared/prefactura-estado.ts).
 import { armarFactura, cors, json, SB_URL, SB_ANON, API, loginInfoPlus, hoyRD } from "../_shared/factura-armar.ts";
-import { quienCobra } from "../_shared/factura-cajero.ts";
+import { envioAbierto, quienCobra } from "../_shared/factura-cajero.ts";
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -28,17 +29,18 @@ Deno.serve(async (req: Request) => {
   const { data: per } = adm === true ? { data: true } : await caller.rpc("app_actor_tiene_permiso", { p_permiso: "ventas_facturar" });
   if (per !== true) return json({ ok: false, error: "No tiene permiso para facturar." }, 403);
 
-  // Interruptor (falla cerrado).
-  if ((Deno.env.get("INFOPLUS_FACTURA_ENVIO") || "").trim() !== "encendido") {
+  // Quién cobra: de la sesión. La factura sale con su código de Info Plus.
+  const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const yo = await quienCobra(caller, sb), nombre = yo.nombre;
+
+  // Interruptor (falla cerrado): el general, o el de pruebas solo para el dueño.
+  if (!envioAbierto(yo)) {
     return json({ ok: false, apagado: true, error: "Envío apagado. Facture en Info Plus." }, 423);
   }
 
   const body = await req.json().catch(() => ({}));
   const tk = await loginInfoPlus();
   const { data: perPrecio } = adm === true ? { data: true } : await caller.rpc("app_actor_tiene_permiso", { p_permiso: "ventas_facturar_precio" });
-  // Quién cobra: de la sesión. La factura sale con su código de Info Plus.
-  const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const yo = await quienCobra(caller, sb), nombre = yo.nombre;
   const arm = await armarFactura(body, tk, { fresca: true, cajero: yo, precio: perPrecio === true, admin: adm === true });
   if (arm.falla) return json(arm.falla, arm.status);
   if (!arm.listo) return json({ ok: false, error: "La factura no está lista.", errores: arm.vista.errores, faltan_imeis: arm.vista.faltan_imeis, falta_pago: arm.vista.falta_pago, falta: arm.vista.falta, revision: arm.vista.revision }, 422);

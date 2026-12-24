@@ -19,7 +19,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // 01-dic-2026: el armado vive en ../_shared/factura-armar.ts (lo comparte con infoplus-factura-enviar). Esta función sigue
 // siendo SOLO VISTA PREVIA: no tiene ningún POST a Factura.
 import { armarFactura, cors, json, SB_URL, SB_ANON } from "../_shared/factura-armar.ts";
-import { quienCobra } from "../_shared/factura-cajero.ts";
+import { envioAbierto, quienCobra } from "../_shared/factura-cajero.ts";
 
 async function permisos(auth: string): Promise<{ cobrar: boolean; precio: boolean; admin: boolean; caller?: any }> {
   if (!/^Bearer\s+\S+/i.test(auth)) return { cobrar: false, precio: false, admin: false };
@@ -39,5 +39,5 @@ Deno.serve(async (req: Request) => {
   const cajero = await quienCobra(per.caller, createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!));
   const r = await armarFactura(body, undefined, { precio: per.precio, admin: per.admin, cajero });
   if (r.falla) return json(r.falla, r.status);
-  return json(r.vista);
+  return json({ ...r.vista, envio: envioAbierto(cajero) });
 });
