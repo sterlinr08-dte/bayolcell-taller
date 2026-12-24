@@ -177,6 +177,7 @@ Antes de entregar, revisar los 3 puntos y anotarlo en la bitácora. Si algo no p
 7. **Mismo nombre para lo mismo** en todo el sistema (Prefactura, Delivery, Servicio, Custodia…).
 8. **Formal y en usted,** en minúscula normal (sin MAYÚSCULAS), RD$ con 2 decimales.
 9. **Contexto sin palabras de más:** el dato o el ícono dan el contexto (precio en el botón, nombre del nivel debajo, ícono de camioncito), no una frase.
+10. **Nombre corto, como lo decimos aquí (dueño, 24-dic-2026).** Cuando el dueño da una idea, su frase larga no se copia como título: la IA busca el nombre corto, como diseñador y programador dominicano, con las palabras que ya usa el negocio. Ej.: «historial de prefactura cobrada» → «Cobradas»; «pendientes» → «Por cobrar».
 
 Al entregar una pantalla se muestra al dueño la tabla **antes → después** de los textos que cambiaron.
 
