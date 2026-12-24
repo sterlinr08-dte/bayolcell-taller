@@ -236,29 +236,54 @@
     var hj = document.querySelector('.bccf-hoja'); if (hj) hj.classList.toggle('ver-hechas', _tab === 'hechas');
     if (_tab === 'hechas') hechas(); else pendientes();
   }
+  // La lectura completa de Info Plus tarda unos 5 s (medido 24-dic-2026: 4.9 s de mediana). Por eso se enseña al instante la última lista
+  // leída y se actualiza por detrás; además se lee una vez al entrar al taller. Solo en memoria: nunca se guarda en el equipo.
+  // Que una esté vieja no importa: al abrirla y al enviarla el servidor vuelve a comprobarla en Info Plus.
+  var _pend = null, _pide = null, VENCE = 600000, _yaFact = {};   // recién cobradas: 2 min fuera de la lista, por si una lectura venía atrasada
+  function sinHechas(d) { d.prefacturas = d.prefacturas.filter(function (x) { return !(Date.now() - (_yaFact[x.codprefactura] || 0) < 120000); }); return d; }
+  function guardada() { return _pend && Date.now() - _pend.t < VENCE ? _pend.d : null; }
+  function leerPendientes() {
+    if (_pide) return _pide;
+    var cli = cliente(); if (!cli) return Promise.resolve(null);
+    _pide = cli.functions.invoke('infoplus-prefacturas-pendientes', { body: {} }).then(leerResp).then(function (d) {
+      _pide = null; if (d && d.ok && Array.isArray(d.prefacturas)) _pend = { t: Date.now(), d: sinHechas(d) }; return d;
+    }, function () { _pide = null; return null; });
+    return _pide;
+  }
+  document.addEventListener('caja:facturada', function (e) { _yaFact[String((e.detail || {}).codprefactura || '')] = Date.now(); if (_pend) sinHechas(_pend.d); });
   function pendientes() {
-    var c = document.getElementById('bccfLista'), cli = cliente(), nl = ++_nLista; if (!c) return;
-    c.innerHTML = '<div class="bccf-cargando" role="status"><span class="bccf-spin"></span>Leyendo pendientes…</div>';
+    var c = document.getElementById('bccfLista'), nl = ++_nLista, antes = guardada(); if (!c) return;
     // Si se cerró o se pidió otra lista mientras tanto, esta ya no se pinta.
     var vigente = function () { return nl === _nLista && document.getElementById('bccfLista') === c; };
-    var fallo = function (m) { if (!vigente()) return; c.innerHTML = '<div class="bccf-msg er" role="alert"><i class="ti ti-alert-circle"></i><span>' + esc(m || 'No se pudieron leer las pendientes.') + '</span></div><button type="button" class="bccf-otro" id="bccfRe"><i class="ti ti-refresh"></i>Reintentar</button>'; document.getElementById('bccfRe').onclick = pendientes; };
-    if (!cli) { fallo('Sin conexión. Intente de nuevo.'); return; }
-    cli.functions.invoke('infoplus-prefacturas-pendientes', { body: {} }).then(leerResp).then(function (d) {
+    if (antes) pintarPendientes(c, antes, 'leyendo');
+    else c.innerHTML = '<div class="bccf-cargando" role="status"><span class="bccf-spin"></span>Leyendo pendientes…</div>';
+    leerPendientes().then(function (d) {
       if (!vigente()) return;
-      if (!d || !d.ok || !Array.isArray(d.prefacturas)) { fallo(d && d.error); return; }
-      var l = d.prefacturas;
-      var h = '<div class="bccf-lh"><span>Pendientes<small>' + esc(d.tienda) + ' · ' + l.length + (d.hay_mas ? '+' : '') + '</small></span><button type="button" id="bccfRe" aria-label="Actualizar pendientes"><i class="ti ti-refresh"></i></button></div>';
-      if (d.sin_leer) h += '<div class="bccf-msg av"><i class="ti ti-alert-triangle"></i><span>' + esc(d.sin_leer) + ' sin leer. Actualice.</span></div>';
-      if (!l.length) h += '<div class="bccf-vacio"><i class="ti ti-circle-check"></i>Sin pendientes</div>';
-      else h += '<div class="bccf-card" style="overflow:hidden;margin-bottom:16px">' + l.map(function (x) {
-        var pill = x.revisar ? '<span class="bccf-pill bccf-am">Revisar</span>' : (x.credito ? '<span class="bccf-pill bccf-mo">Crédito</span>' : '');
-        return '<button type="button" class="bccf-pe" data-p="' + esc(x.codprefactura) + '" data-t="' + esc([x.codprefactura, x.cliente, x.articulo, x.vendedor].join(' ')) + '"><span class="d"><b>' + esc(titulo(x.cliente || x.articulo)) + '</b><span class="l">#' + esc(x.codprefactura) + ' · ' + esc(cuando(x.fecha, x.hora)) + (x.vendedor ? ' · ' + esc(nombreCorto(x.vendedor)) : '') + '</span></span><span class="m">' + rd(x.total, true) + pill + '</span></button>';
-      }).join('') + '</div>';
-      c.innerHTML = h;
+      if (d && d.ok && Array.isArray(d.prefacturas)) {
+        // Si no cambió nada solo se apaga el giro: repintar las filas podría comerse un toque.
+        var re = document.getElementById('bccfRe');
+        if (antes && re && JSON.stringify(antes) === JSON.stringify(d)) { re.disabled = false; re.setAttribute('aria-label', 'Actualizar pendientes'); re.innerHTML = '<i class="ti ti-refresh"></i>'; } else pintarPendientes(c, d, '');
+        return;
+      }
+      if (antes) { pintarPendientes(c, antes, 'vieja'); return; }
+      c.innerHTML = '<div class="bccf-msg er" role="alert"><i class="ti ti-alert-circle"></i><span>' + esc((d && d.error) || 'Sin conexión. Intente de nuevo.') + '</span></div><button type="button" class="bccf-otro" id="bccfRe"><i class="ti ti-refresh"></i>Reintentar</button>';
       document.getElementById('bccfRe').onclick = pendientes;
-      Array.prototype.forEach.call(c.querySelectorAll('.bccf-pe'), function (b) { b.onclick = function () { var i = document.getElementById('bccfPref'); i.value = b.getAttribute('data-p'); buscar(); }; });
-      marcar(); filtrar();
-    }, function () { fallo('Sin conexión. Intente de nuevo.'); });
+    });
+  }
+  function pintarPendientes(c, d, como) {
+    var l = d.prefacturas;
+    var h = '<div class="bccf-lh"><span>Pendientes<small>' + esc(d.tienda) + ' · ' + l.length + (d.hay_mas ? '+' : '') + '</small></span><button type="button" id="bccfRe" aria-label="' + (como === 'leyendo' ? 'Actualizando' : 'Actualizar pendientes') + '"' + (como === 'leyendo' ? ' disabled' : '') + '>' + (como === 'leyendo' ? '<span class="bccf-spin"></span>' : '<i class="ti ti-refresh"></i>') + '</button></div>';
+    if (como === 'vieja') h += '<div class="bccf-msg av"><i class="ti ti-alert-triangle"></i><span>Sin actualizar. Intente de nuevo.</span></div>';
+    if (d.sin_leer) h += '<div class="bccf-msg av"><i class="ti ti-alert-triangle"></i><span>' + esc(d.sin_leer) + ' sin leer. Actualice.</span></div>';
+    if (!l.length) h += '<div class="bccf-vacio"><i class="ti ti-circle-check"></i>Sin pendientes</div>';
+    else h += '<div class="bccf-card" style="overflow:hidden;margin-bottom:16px">' + l.map(function (x) {
+      var pill = x.revisar ? '<span class="bccf-pill bccf-am">Revisar</span>' : (x.credito ? '<span class="bccf-pill bccf-mo">Crédito</span>' : '');
+      return '<button type="button" class="bccf-pe" data-p="' + esc(x.codprefactura) + '" data-t="' + esc([x.codprefactura, x.cliente, x.articulo, x.vendedor].join(' ')) + '"><span class="d"><b>' + esc(titulo(x.cliente || x.articulo)) + '</b><span class="l">#' + esc(x.codprefactura) + ' · ' + esc(cuando(x.fecha, x.hora)) + (x.vendedor ? ' · ' + esc(nombreCorto(x.vendedor)) : '') + '</span></span><span class="m">' + rd(x.total, true) + pill + '</span></button>';
+    }).join('') + '</div>';
+    c.innerHTML = h;
+    document.getElementById('bccfRe').onclick = pendientes;
+    Array.prototype.forEach.call(c.querySelectorAll('.bccf-pe'), function (b) { b.onclick = function () { var i = document.getElementById('bccfPref'); i.value = b.getAttribute('data-p'); buscar(); }; });
+    marcar(); filtrar();
   }
   // ---- Facturas hechas desde el taller (24-dic-2026): reimprimir y resolver las que quedaron en duda ----
   var EST_H = { enviada: ['ok', 'Hecha'], dudosa: ['am', 'Por revisar'], enviando: ['am', 'Comprobando'], anulada: ['er', 'Anulada'] };
@@ -430,12 +455,14 @@
   // Sin respuesta clara, el sistema la busca solo y termina como una factura normal. Nadie tiene que ir a buscarla (dueño, 24-dic-2026).
   // Si tampoco así aparece, se queda bloqueada y lo revisa el administrador. Solo se vuelve a permitir si el servidor nunca la recibió.
   var ESPERAS = [1500, 4000, 8000, 15000];
-  // «30 segundos es mucho» (dueño, 24-dic-2026): a los 6 s de tocar, la cajera puede seguir con otra. El sistema termina solo y avisa.
+  // «30 segundos es mucho» (dueño, 24-dic-2026): a los 6 s de tocar, la cajera puede seguir con otra.
+  // «10 segundos como máximo»: a los 10 s la pantalla se libera sola. El sistema termina solo y avisa; el bloqueo sigue en el servidor.
   function permitirSeguir(est) {
-    est.ocupada = 1; clearTimeout(est.tSeguir);
+    est.ocupada = 1; clearTimeout(est.tSeguir); clearTimeout(est.tTope);
+    est.tTope = setTimeout(function () { if (!est.ocupada || est !== ESTADO) return; volverALista(); aviso('Prefactura ' + est.pref + ': le avisamos al terminar', 'info'); }, window.__bccfTope || 10000);
     est.tSeguir = setTimeout(function () { if (est.ocupada) { est.seguir = 1; pintarSeguir(est); } }, window.__bccfSeguir || 6000);
   }
-  function quitarSeguir(est) { est.ocupada = est.seguir = 0; clearTimeout(est.tSeguir); var b = document.getElementById('bccfSeguir'); if (b && est === ESTADO) b.remove(); }
+  function quitarSeguir(est) { est.ocupada = est.seguir = 0; clearTimeout(est.tSeguir); clearTimeout(est.tTope); var b = document.getElementById('bccfSeguir'); if (b && est === ESTADO) b.remove(); }
   function pintarSeguir(est) {
     var p = document.getElementById('bccfPie'), n = p && p.querySelector('.bccf-nota'); if (!n || !est.seguir || est !== ESTADO || document.getElementById('bccfSeguir')) return;
     n.innerHTML = '<i class="ti ti-info-circle"></i>Le avisamos al terminar';
@@ -735,6 +762,12 @@
     };
   }
 
+  // Una lectura por adelantado al entrar, solo a quien puede facturar. Si se cierra la sesión, la lista se olvida.
+  var _adelanto = 0;
+  setInterval(function () {
+    if (!puede()) { _pend = null; _adelanto = 0; return; }
+    if (!_adelanto && document.visibilityState === 'visible') { _adelanto = 1; if (!guardada()) leerPendientes(); }
+  }, 3000);
   window.abrirCajaFactura = abrir; window.renderFacturar = entrar;
   // El atajo desde Prefactura sale cuando el envío real esté encendido: antes llevaría a un paso que no se puede terminar.
   window.puedeCajaFactura = function () { return ENCENDIDO && puede(); };
