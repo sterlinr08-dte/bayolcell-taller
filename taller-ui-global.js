@@ -112,10 +112,28 @@
     if (sb && sb.classList.contains('open') && typeof window.closeSidebar === 'function') { window.closeSidebar(); menuEstado(); }
   });
 
+  // iPhone (dueño, 23-dic-2026): con el menú abierto, arrastrar en el logo, el pie, el fondo o el tope de la lista movía la
+  // pantalla de atrás. Solo escucha en el menú y su fondo; la lista se desplaza igual y los toques siguen abriendo.
+  function fondoQuieto() {
+    var y0 = 0, x0 = 0;
+    ['sidebar', 'sidebarBackdrop'].forEach(function (id) {
+      var el = doc.getElementById(id); if (!el) return;
+      el.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; }, { passive: true });
+      el.addEventListener('touchmove', function (e) {
+        var sb = doc.getElementById('sidebar');
+        if (!e.cancelable || e.touches.length > 1 || !sb || !sb.classList.contains('open') || window.innerWidth > 1024) return;
+        var dy = e.touches[0].clientY - y0; if (Math.abs(dy) < 3 && Math.abs(e.touches[0].clientX - x0) < 3) return;
+        var n = e.target.closest && e.target.closest('.nav'), max = n ? n.scrollHeight - n.clientHeight : 0;
+        if (max > 1 && !(dy > 0 && n.scrollTop <= 0) && !(dy < 0 && n.scrollTop >= max - 1)) return;
+        e.preventDefault();
+      }, { passive: false });
+    });
+  }
+
   var pend = false;
   function programar() { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; try { aplicar(); menuEstado(); } catch (e) {} }); }
   function iniciar() {
-    aplicar(); menuEstado();
+    aplicar(); menuEstado(); fondoQuieto();
     var bt = doc.querySelector('.top-bar .menu-toggle'); if (bt) bt.setAttribute('aria-controls', 'sidebar');
     new MutationObserver(programar).observe(doc.body, { childList: true, subtree: true });
     var sb = doc.getElementById('sidebar'); if (sb) new MutationObserver(menuEstado).observe(sb, { attributes: true, attributeFilter: ['class'] });
