@@ -126,8 +126,8 @@ La bitácora dice cuándo y por qué se escribió cada una.
 - Agregar un artículo en RD$ 0 al facturar es solo de administrador (provisional, falta que el dueño lo decida). Los regalos que ya trae la prefactura pasan.
 - No se revisan servicio técnico (1121 y los que empiezan con SERVICIO), envío (1161), recarga (1186) ni activación (1187): no llevan inventario.
 - Los equipos con IMEI se comprueban con su serie en la tienda, no con la cantidad.
-- Un artículo que Info Plus no lleva en inventario también se frena (dueño, 23-dic-2026: «B»). No está comprobado que darle entrada lo haga aparecer: falta preguntarle a Dagoberto. Son las pegas 1357 y 1451 y, según parece, las pantallas «Clase A».
-  - **Corrección (23-dic-2026, visto en Info Plus Web):** las pegas 1357 y 1451 **sí llevan inventario** (tipo Producto, existencia 71 y 96; no se vio de cuál almacén). La API devuelve la lista vacía y no se sabe por qué. La «B» se decidió con el dato equivocado: hay que volver a preguntarle al dueño.
+- **Existencia sin confirmar (dueño, 23-dic-2026, reemplaza la «B»):** si Info Plus no devuelve la existencia de un artículo, la cajera confirma que lo tiene en la mano, uno por uno. Un 0 no se puede confirmar. Si Info Plus no contesta, tampoco.
+  - Pasa con las pegas 1357 y 1451: sí llevan inventario (71 y 96 en la ficha de Info Plus Web; no se vio si es el total o de una tienda), pero la API devuelve la lista vacía. No se sabe por qué.
 - Si Info Plus no contesta, no se toma como 0: pide intentar de nuevo.
 - **Yosmeiry sigue facturando en Navarrete** hasta que entre la cajera (dueño: «2- Si»). El permiso de Michelle sigue sin decidir.
 
@@ -181,7 +181,7 @@ La bitácora dice cuándo y por qué se escribió cada una.
 ### Info Plus Web, visto el 23-dic-2026 (solo lectura, por la sesión del proyecto)
 
 - **Arqueo:** incluye las facturas no cobradas y pide forma de pago. No descuenta devoluciones de facturas de días anteriores. Que sí descuente las del mismo día es deducido, no comprobado.
-- **Bancos:** la pantalla de la factura trae una sola línea de transferencia y un solo banco, sin campo de referencia. El taller hoy deja poner dos pagos por banco: falta que el dueño decida si se limita a uno.
+- **Bancos:** la pantalla de la factura trae una sola línea de transferencia y un solo banco, sin campo de referencia. **Un solo banco por factura** también en el taller (dueño, 23-dic-2026). Dos pagos al mismo banco van sumados, con las dos referencias.
 - **Rutas:** en el menú web no hay «Punto de Venta»; hay Factura, Factura Rápida y Factura Tablet. No se vio cuál usa Navarrete.
 - **Las dos facturas del 21 (RD$ 4,350.00):** CO00101495 se creó el 22 a las 4:31 p. m. y CO00101531 el 23 a las 9:43 a. m., con fecha del 21. Por eso el arqueo del 21 no las trae.
 - **Niveles:** el de Yosmeiry y Kenifer permite cambiar precios en Info Plus. El de cajera de Santiago no, pero no revisa los mínimos 1 y 2. La regla del taller no cambia: la cajera no cambia precios.

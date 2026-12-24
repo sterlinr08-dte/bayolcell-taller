@@ -19,7 +19,7 @@
   var ESTADO = nuevo('');
   var FORMAS = [['efectivo', 'Efectivo', 'ti-cash'], ['transferencia', 'Transf.', 'ti-building-bank'], ['deposito', 'Depósito', 'ti-cash-banknote'], ['equipo', 'Equipo', 'ti-device-mobile-down']];
 
-  function nuevo(pref) { return { pref: pref, imeis: null, pagos: [], recibido: null, revisada: false, cambios: { nivel: null, precios: {}, extra: [] }, editando: false, edicion: 0, enviada: 0, ultimo: null, ocupado: false, pendiente: false }; }
+  function nuevo(pref) { return { pref: pref, imeis: null, enMano: [], pagos: [], recibido: null, revisada: false, cambios: { nivel: null, precios: {}, extra: [] }, editando: false, edicion: 0, enviada: 0, ultimo: null, ocupado: false, pendiente: false }; }
   function cliente() { return window.supabaseClient || (typeof supabaseClient !== 'undefined' ? supabaseClient : null); }
   // Respuesta de una función del servidor: también lee el cuerpo cuando contesta con error.
   function leerResp(r) { return (r && r.data) ? Promise.resolve(r.data) : (r && r.error && r.error.context && typeof r.error.context.json === 'function' ? r.error.context.json().catch(function () { return null; }) : Promise.resolve(null)); }
@@ -146,7 +146,7 @@
       '.bccf-pe .d{flex:1;min-width:0}.bccf-pe .d b,.bccf-pe .d span.l{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bccf-pe .d b{font-size:15px}.bccf-pe .d span.l{font-size:13px;color:#64748b;margin-top:2px}',
       '.bccf-pe .m{text-align:right;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.bccf-pe .m .bccf-pill{display:flex;margin-top:4px;height:22px}',
       '.bccf-ya{text-align:center;margin:12px 0;padding:22px 16px;border-radius:16px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b}.bccf-ya i{font-size:34px}.bccf-ya b{display:block;font-size:18px;margin:4px 0}.bccf-ya span{font-size:14px}',
-      '.bccf-rev{margin-top:12px;padding:12px;border-radius:16px;background:#fef3c7;color:#92400e;font-size:14px}.bccf-rev b{display:block;font-size:15px}.bccf-rev button{width:100%;min-height:48px;margin-top:10px;border:0;border-radius:12px;background:#92400e;color:#fff;font-size:15px;font-weight:600;cursor:pointer}',
+      '.bccf-rev{margin-top:12px;padding:12px;border-radius:16px;background:#fef3c7;color:#92400e;font-size:14px}.bccf-rev b{display:block;font-size:15px}.bccf-rev button{width:100%;min-height:48px;margin-top:10px;border:0;border-radius:12px;background:#92400e;color:#fff;font-size:15px;font-weight:600;cursor:pointer}.bccf-rev .bccf-conf{background:#fff;color:#334155;border:1px solid rgba(15,23,42,.12);text-align:left;line-height:1.25;padding:8px 14px}.bccf-rev .bccf-conf i{flex:none}.bccf-rev .bccf-conf[aria-checked="true"]{background:#f0fdf4;color:#15803d;border-color:#86efac}',
       '.bccf-dev{display:flex;align-items:center;justify-content:space-between;margin:10px 4px 2px;font-size:14px;color:#475569}.bccf-dev b{font-size:20px;color:#0f172a;font-variant-numeric:tabular-nums}.bccf-dev.mal b{color:#b45309}',
       '.bccf-bill{display:flex;gap:6px;margin-top:8px}.bccf-bill button{flex:1;min-height:44px;border-radius:12px;border:1px solid rgba(15,23,42,.12);background:#fff;font-size:14px;font-weight:600;color:#334155;cursor:pointer}',
       '.bccf-fin{text-align:center;padding:26px 18px 30px}.bccf-fin>i{font-size:48px;color:#15803d}.bccf-fin b.n{display:block;font-size:22px;margin:6px 0 14px}.bccf-fin dl{display:grid;grid-template-columns:1fr auto;gap:10px 16px;text-align:left;margin:0 0 18px;font-size:15px}.bccf-fin dt{color:#64748b}.bccf-fin dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}',
@@ -274,7 +274,7 @@
     return { nivel: c.nivel, precios: pr, extra: c.extra.map(function (x) { return { codarticulo: x.cod, precio: x.precio, cantidad: 1 }; }) };
   }
   function cuerpoEnvio(est) {
-    return { codprefactura: est.pref, imeis: est.imeis ? est.imeis.slice() : null, pagos: est.pagos.map(function (x) { var b = esBanco(x); return { forma: b ? 'transferencia' : x.forma, tipo: b ? x.forma : undefined, confirmado: b ? !!x.confirmado : undefined, monto: x.monto, cuenta: x.cuenta, referencia: x.referencia, detalle: x.detalle }; }), confirmar_revision: !!est.revisada, cambios: cambiosEnvio(est) };
+    return { codprefactura: est.pref, imeis: est.imeis ? est.imeis.slice() : null, en_mano: est.enMano.slice(), pagos: est.pagos.map(function (x) { var b = esBanco(x); return { forma: b ? 'transferencia' : x.forma, tipo: b ? x.forma : undefined, confirmado: b ? !!x.confirmado : undefined, monto: x.monto, cuenta: x.cuenta, referencia: x.referencia, detalle: x.detalle }; }), confirmar_revision: !!est.revisada, cambios: cambiosEnvio(est) };
   }
 
   function preparar() {
@@ -409,7 +409,7 @@
         extra = puestos.map(function (im) { return '<span class="bccf-pill bccf-ok" style="height:22px">IMEI ···' + esc(String(im).slice(-4)) + '</span>'; }).join('');
         if (puestos.length < n) extra += '<span class="bccf-pill bccf-am" style="height:22px">Falta IMEI</span>';
       } else if (Number(l.precio) === 0) extra = 'Regalo';
-      if (l.corto) extra += '<span class="bccf-pill bccf-er" style="height:22px">' + (l.corto.fuera ? 'Fuera de inventario' : l.corto.hay > 0 ? 'Hay ' + esc(l.corto.hay) : 'Sin existencia') + (l.corto.otras > 0 ? ' · ' + esc(l.corto.otras) + ' en otras' : '') + '</span>';
+      if (l.corto) extra += '<span class="bccf-pill bccf-er" style="height:22px">' + (l.corto.hay > 0 ? 'Hay ' + esc(l.corto.hay) : 'Sin existencia') + (l.corto.otras > 0 ? ' · ' + esc(l.corto.otras) + ' en otras' : '') + '</span>';
       h += '<div class="bccf-it"><div class="ic"><i class="ti ' + icono(l) + '"></i></div>' +
         '<div class="d">' + (Number(l.cantidad) > 1 ? '<b class="qm">' + esc(l.cantidad) + ' × </b>' : '') + esc(titulo(l.descripcion || l.codarticulo)) + (extra ? '<small>' + extra + '</small>' : '') + '</div>' +
         '<div class="q">' + esc(l.cantidad) + '</div><div class="pu">' + rd(l.precio) + '</div>' +
@@ -425,6 +425,10 @@
     }
     if (rev.confirmar) h += '<div class="bccf-rev" role="alert"><b>' + (rev.estado === 'parecida' ? 'Posible repetida' : 'No se pudo comprobar') + '</b>' +
       (rev.estado === 'parecida' ? 'Mire la factura ' + esc(rev.factura) + ' en Info Plus' : 'Confirme en Info Plus que no está facturada') + '<button type="button" id="bccfRevisada">' + (rev.estado === 'parecida' ? 'Es otra venta' : 'No está facturada') + '</button></div>';
+
+    // Info Plus no devolvió la existencia: la cajera confirma cada artículo. El mismo botón pone y quita.
+    if ((d.sin_dato || []).length) h += '<div class="bccf-rev" role="group" aria-label="Existencia sin confirmar"><b>Existencia sin confirmar</b>' + d.sin_dato.map(function (x) {
+      return '<button type="button" class="bccf-conf" role="checkbox" aria-checked="' + !!x.confirmado + '" data-mano="' + esc(x.codarticulo) + '"><i class="ti ti-' + (x.confirmado ? 'square-check-filled' : 'square') + '"></i>Tengo ' + esc(x.cantidad) + ' × ' + esc(titulo(x.descripcion || x.codarticulo)) + '</button>'; }).join('') + '</div>';
 
     // IMEI: solo cuando hace falta o ya hay alguno puesto
     if (faltan.length || ESTADO.imeis.length) {
@@ -451,6 +455,11 @@
     pintarPie(d); enlazarVolver();
     c = document.getElementById('bcCajaFondo');
     var br = document.getElementById('bccfRevisada'); if (br) br.onclick = function () { ESTADO.revisada = true; preparar(); };
+
+    Array.prototype.forEach.call(c.querySelectorAll('[data-mano]'), function (b) { b.onclick = function () {
+      var k = b.getAttribute('data-mano'), i = ESTADO.enMano.indexOf(k); if (i < 0) ESTADO.enMano.push(k); else ESTADO.enMano.splice(i, 1);
+      (ESTADO.ultimo.sin_dato || []).forEach(function (x) { if (String(x.codarticulo) === k) x.confirmado = i < 0; }); validarPagos(true);
+    }; });
 
     var ii = document.getElementById('bccfImei');
     if (ii) {
@@ -538,11 +547,12 @@
       // Con un solo pago el monto es el total: el campo solo sale al dividir.
       if (pagos.length > 1) h += '<div class="bccf-fila2"><label class="bccf-campo bccf-monto"><span>RD$</span><input inputmode="decimal" autocomplete="off" aria-label="Monto del pago ' + (i + 1) + '" data-k="monto" value="' + (x.monto ? Number(x.monto).toFixed(2) : '') + '"></label>' +
         (pagos.length > 1 ? '<button type="button" class="bccf-x bccf-quitar" aria-label="Quitar pago ' + (i + 1) + '"><i class="ti ti-trash"></i></button>' : '') + '</div>';
+      // Un solo banco por factura: se elige en el primer pago por banco y vale para los demás.
       if (esBanco(x)) {
-        h += '<div class="bccf-bancos" role="group" aria-label="Banco donde entró">';
-        cuentas.forEach(function (c) { h += '<button type="button" data-c="' + esc(c.id) + '" aria-pressed="' + (x.cuenta === c.id) + '"><i class="ti ti-building-bank"></i>' + esc(c.etiqueta) + '</button>'; });
-        if (!cuentas.length) h += '<span class="bccf-nota">No se pudo leer la lista de bancos.</span>';
-        h += '</div><label class="bccf-campo"><i class="ti ti-hash"></i><input autocomplete="off" placeholder="Número de referencia" aria-label="Número de referencia" data-k="referencia" value="' + esc(x.referencia || '') + '"></label><button type="button" class="bccf-conf" role="checkbox" aria-checked="' + !!x.confirmado + '"><i class="ti ti-' + (x.confirmado ? 'square-check-filled' : 'square') + '"></i>Confirmado en el banco</button>';
+        if (pagos.filter(esBanco)[0] === x) h += '<div class="bccf-bancos" role="group" aria-label="Banco donde entró">';
+        if (pagos.filter(esBanco)[0] === x) cuentas.forEach(function (c) { h += '<button type="button" data-c="' + esc(c.id) + '" aria-pressed="' + (x.cuenta === c.id) + '"><i class="ti ti-building-bank"></i>' + esc(c.etiqueta) + '</button>'; });
+        if (pagos.filter(esBanco)[0] === x) h += (cuentas.length ? '' : '<span class="bccf-nota">No se pudieron leer los bancos</span>') + '</div>';
+        h += '<label class="bccf-campo"><i class="ti ti-hash"></i><input autocomplete="off" placeholder="Número de referencia" aria-label="Número de referencia" data-k="referencia" value="' + esc(x.referencia || '') + '"></label><button type="button" class="bccf-conf" role="checkbox" aria-checked="' + !!x.confirmado + '"><i class="ti ti-' + (x.confirmado ? 'square-check-filled' : 'square') + '"></i>Confirmado en el banco</button>';
       }
       if (x.forma === 'efectivo') h += '<label class="bccf-campo bccf-monto"><span>Recibido RD$</span><input inputmode="decimal" autocomplete="off" aria-label="Efectivo recibido" id="bccfRecibido" value="' + (ESTADO.recibido ? Number(ESTADO.recibido).toFixed(2) : '') + '"></label>' +
         '<div class="bccf-bill">' + billetes(efectivo()).map(function (v, k) { return '<button type="button" data-r="' + v + '">' + (k ? Number(v).toLocaleString('es-DO') : 'Exacto') + '</button>'; }).join('') + '</div><div class="bccf-dev" id="bccfDev"></div>';
@@ -550,7 +560,7 @@
       h += '</div>';
     });
     if (sin) return h;
-    var pide = (d.falta || []).map(function (k) { return { banco: 'banco', referencia: 'referencia', confirmar: 'confirmación', equipo: 'equipo recibido' }[k] || k; });
+    var pide = (d.falta || []).filter(function (k) { return k !== 'existencia'; }).map(function (k) { return { banco: 'banco', referencia: 'referencia', confirmar: 'confirmación', equipo: 'equipo recibido' }[k] || k; });
     if (pide.length) h += '<div class="bccf-pide" role="status"><i class="ti ti-arrow-up"></i>Falta ' + esc(pide.join(', ').replace(/, ([^,]*)$/, ' y $1')) + '</div>';
     var falta = Math.round((total - sumaPagos()) * 100) / 100;
     h += '<div class="bccf-cuadre"><span id="bccfFalta" class="' + (Math.abs(falta) < 0.01 ? 'ok' : 'mal') + '">' + (Math.abs(falta) < 0.01 ? '<i class="ti ti-circle-check"></i> Pago completo' : (falta > 0 ? 'Falta ' + rd(falta, true) : 'Sobra ' + rd(-falta, true))) + '</span>' +
@@ -578,11 +588,12 @@
     sucio(); clearTimeout(_tPagos); _tPagos = setTimeout(preparar, 350);
   }
   function validarLuego() { sucio(); clearTimeout(_tPagos); _tPagos = setTimeout(preparar, 900); }
+  function bancoUsado(menos) { var o = ESTADO.pagos.filter(function (y) { return y !== menos && esBanco(y) && y.cuenta; })[0]; return o ? o.cuenta : ''; }
   function enlazarPagos(raiz) {
     Array.prototype.forEach.call(raiz.querySelectorAll('.bccf-pago'), function (fila) {
       var i = Number(fila.getAttribute('data-i')), x = ESTADO.pagos[i];
-      Array.prototype.forEach.call(fila.querySelectorAll('.bccf-seg button'), function (b) { b.onclick = function () { var f = b.getAttribute('data-f'); if (!x) { x = { forma: f, monto: Number(ESTADO.ultimo.resumen.total || 0), cuenta: '', referencia: '', detalle: '' }; ESTADO.pagos.push(x); validarPagos(true); return; } if (x.forma === f) return; x.forma = f; x.confirmado = false; validarPagos(true); }; });
-      Array.prototype.forEach.call(fila.querySelectorAll('.bccf-bancos button'), function (b) { b.onclick = function () { x.cuenta = b.getAttribute('data-c'); x.confirmado = false; validarPagos(true); }; });
+      Array.prototype.forEach.call(fila.querySelectorAll('.bccf-seg button'), function (b) { b.onclick = function () { var f = b.getAttribute('data-f'); if (!x) { x = { forma: f, monto: Number(ESTADO.ultimo.resumen.total || 0), cuenta: '', referencia: '', detalle: '' }; ESTADO.pagos.push(x); validarPagos(true); return; } if (x.forma === f) return; x.forma = f; x.confirmado = false; if (esBanco(x)) x.cuenta = bancoUsado(x) || x.cuenta; validarPagos(true); }; });
+      Array.prototype.forEach.call(fila.querySelectorAll('.bccf-bancos button'), function (b) { b.onclick = function () { ESTADO.pagos.filter(esBanco).forEach(function (y) { y.cuenta = b.getAttribute('data-c'); y.confirmado = false; }); validarPagos(true); }; });
       var cf = fila.querySelector('.bccf-conf'); if (cf) cf.onclick = function () { x.confirmado = !x.confirmado; validarPagos(true); };
       Array.prototype.forEach.call(fila.querySelectorAll('input[data-k]'), function (inp) {
         var k = inp.getAttribute('data-k');
@@ -605,7 +616,7 @@
     if (otro) otro.onclick = function () {
       var tot = Number(ESTADO.ultimo.resumen.total || 0), fl = Math.round((tot - sumaPagos()) * 100) / 100;
       if (fl <= 0 && ESTADO.pagos.length) { var last = ESTADO.pagos[ESTADO.pagos.length - 1]; var mitad = Math.round(last.monto / 2 * 100) / 100; last.monto = Math.round((last.monto - mitad) * 100) / 100; fl = mitad; }
-      ESTADO.pagos.push({ forma: 'transferencia', monto: fl, cuenta: '', referencia: '', detalle: '' });
+      ESTADO.pagos.push({ forma: 'transferencia', monto: fl, cuenta: bancoUsado(), referencia: '', detalle: '' });
       validarPagos();
     };
   }

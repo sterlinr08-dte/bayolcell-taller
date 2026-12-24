@@ -21,7 +21,7 @@ globalThis.fetch = async (u, o = {}) => {
   if (u.includes('Empleado?')) return J({ Data: [{ codempleado: '833', nombre: 'JOSE PRUEBA' }] });
   if ((m = /listaarticulos\?.*codarticulo=(\d+)&codalmacen=7$/.exec(u))) { W.leeHay = (W.leeHay || 0) + 1; const x = (W.hay || {})[m[1]]; if (x === 'cae') throw new Error('red'); if (x === 'texto') return J({ status: 200, message: 'Input string was not in a correct format.', data: null }); return J({ data: x === 'no' ? [] : [{ codigo: m[1], cantidad: x ?? 99 }] }); }
   if (u.includes('ListaArticulos')) return J({ data: /codarticulo=20\b/.test(u) && /codalmacen=7/.test(u) ? W.serie.map((s) => ({ serie: s, localidad: 'NAVARRETE' })) : [] });
-  if (u.includes('cuentabanco')) return J({ data: [{ Cuenta: '1234567890', Banco: 'BANCO BHD', Moneda: 'DOP' }] });
+  if (u.includes('cuentabanco')) return J({ data: [{ Cuenta: '1234567890', Banco: 'BANCO BHD', Moneda: 'DOP' }, ...(W.bancos ? [{ Cuenta: '5554444', Banco: 'BANCO POPULAR', Moneda: 'DOP' }] : [])] });
   if ((m = /apicliente.*\/api\/(Prefactura|factura)\?/.exec(u))) { if (W.consulta === 'cae') throw new Error('red'); if (W.consulta === 'texto') return J({ status: 200, message: 'Input string was not in a correct format.', data: null }); return J({ status: 200, data: CONS[m[1]] }); }
   throw new Error('ruta no simulada ' + u);
 };
@@ -117,7 +117,16 @@ W.imei = ''; W.serie = [];
 W.hay = { 10: 0 }; r = await arma(1002, pago(300)); ok('existencia 0: no deja facturar y marca la línea', hayErr(r, /Sin existencia en Navarrete/) && r.vista.lineas[0].corto.hay === 0, r.vista);
 r = await arma(1002, pago(300), { confirmar_revision: true }, { fresca: true, admin: true, precio: true }); ok('existencia 0: el administrador tampoco la salta', hayErr(r, /Sin existencia/), r.vista);
 W.hay = { 10: -2 }; r = await arma(1002, pago(300)); ok('existencia negativa: igual que 0', hayErr(r, /Sin existencia/) && r.vista.lineas[0].corto.hay === 0, r.vista);
-W.hay = { 10: 'no' }; r = await arma(1002, pago(300)); ok('fuera del inventario: se frena con su propio aviso', hayErr(r, /fuera de inventario/) && r.vista.lineas[0].corto.fuera, r.vista); await arma(1002, pago(300), {}, {}); r = await arma(1002, pago(300), {}, {}); ok('fuera del inventario: el aviso se mantiene en la vista previa', hayErr(r, /fuera de inventario/), r.vista);
+W.hay = { 10: 'no' }; r = await arma(1002, pago(300)); ok('sin dato de existencia: pide confirmar, sin error', !r.listo && !r.vista.errores.length && r.vista.falta.join() === 'existencia' && r.vista.sin_dato.length === 1 && r.vista.sin_dato[0].cantidad === 1 && !r.vista.sin_dato[0].confirmado && !r.vista.lineas[0].corto, r.vista);
+r = await arma(1002, pago(300), { en_mano: ['10'] }); ok('en la mano: deja facturar', r.listo && r.vista.sin_dato[0].confirmado, r.vista);
+r = await arma(1002, pago(300), { en_mano: ['99'] }); ok('confirmar otro artículo no vale', !r.listo && r.vista.falta.includes('existencia'), r.vista);
+await arma(1002, pago(300), {}, {}); r = await arma(1002, pago(300), {}, {}); ok('sin dato: se mantiene en la vista previa', !r.listo && r.vista.falta.includes('existencia'), r.vista);
+W.posts = 0; [s, j] = await pedirA(enviar, { codprefactura: '1002', pagos: pago(300) }); ok('sin confirmar no se envía', s === 422 && !W.posts && j.falta.includes('existencia'), j);
+W.hay = { 10: 0 }; r = await arma(1002, pago(300), { en_mano: ['10'] }); ok('un 0 no se confirma: sigue frenado', hayErr(r, /Sin existencia/) && !r.vista.sin_dato.length, r.vista);
+W.hay = { 10: 'cae' }; r = await arma(1002, pago(300), { en_mano: ['10'] }); ok('si Info Plus no contesta tampoco se confirma', hayErr(r, /No se pudo comprobar la existencia/), r.vista); W.hay = {};
+W.bancos = true; const pb1 = { forma: 'transferencia', tipo: 'transferencia', monto: 100, cuenta: '7890', referencia: 'AAAA1', confirmado: true }, pb2 = { ...pb1, monto: 200, referencia: 'BBBB2' };
+r = await arma(1002, [pb1, { ...pb2, cuenta: '4444' }]); ok('dos bancos: se frena', hayErr(r, /Un solo banco por factura/), r.vista);
+r = await arma(1002, [pb1, pb2]); ok('dos pagos al mismo banco: una sola línea sumada', r.listo && r.factura.monto === 300 && r.factura.autorizacion === 'AAAA1 / BBBB2' && r.factura.banco2 === null && r.factura.monto2 === 0 && r.factura.formasPago.reduce((a, x) => a + x.monto, 0) === 300 && r.pagosVista.length === 2, r.factura); W.bancos = false;
 W.hay = { 10: 1 }; r = await arma(1010, pago(600)); ok('pide 2 y hay 1: no deja', hayErr(r, /Pide 2 y hay 1/), r.vista);
 r = await arma(1011, pago(300)); ok('vendido más regalo del mismo artículo: suma los dos', hayErr(r, /Pide 2 y hay 1/), r.vista);
 W.hay = { 10: 2 }; r = await arma(1010, pago(600)); ok('justo lo que hay: pasa', r.listo && !r.vista.lineas[0].corto, r.vista);
