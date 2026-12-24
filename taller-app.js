@@ -1193,11 +1193,11 @@ function applyAccessControls() {
     if(tienePermiso('solo_mi_trabajo')) {
         const verDiag = tienePermiso('diagnostico_ver');
         document.querySelectorAll('.nav button').forEach(b => {
-            b.style.display = (b.id === 'menu-miTrabajo' || b.id === 'menu-piezasSolicitadas' || (verDiag && b.id === 'menu-diagnostico')) ? '' : 'none';
+            b.style.display = (b.id === 'menu-miTrabajo' || b.id === 'menu-piezasSolicitadas' || (b.id === 'menu-facturar' && tienePermiso('ventas_facturar')) || (verDiag && b.id === 'menu-diagnostico')) ? '' : 'none';
         });
         // Si solo hay "Mi Trabajo", ocultar el botón de menú; si además tiene Diagnóstico IA, mantenerlo para poder cambiar
         const toggle = document.querySelector('.menu-toggle');
-        if(toggle) toggle.style.display = verDiag ? '' : 'none';
+        if(toggle) toggle.style.display = (verDiag || tienePermiso('ventas_facturar')) ? '' : 'none';
         if(typeof closeSidebar === 'function') closeSidebar();
         // Asegurar que el scroll quede libre (por si el backdrop trabó la página)
         document.body.style.overflow = '';
@@ -1205,7 +1205,8 @@ function applyAccessControls() {
         // Navegar a Mi Trabajo SOLO si no estamos ya en una de las pantallas permitidas (evita bucle de scroll)
         const yaEnMiTrabajo = document.getElementById('v-miTrabajo')?.classList.contains('active');
         const yaEnDiag = document.getElementById('v-diagnostico')?.classList.contains('active');
-        if(!yaEnMiTrabajo && !yaEnDiag) setTimeout(() => nav('miTrabajo'), 100);
+        const yaEnFacturar = document.getElementById('v-facturar')?.classList.contains('active') && tienePermiso('ventas_facturar');
+        if(!yaEnMiTrabajo && !yaEnDiag && !yaEnFacturar) setTimeout(() => nav('miTrabajo'), 100);
         return;
     }
     
@@ -1219,7 +1220,7 @@ function applyAccessControls() {
     // menu-ordenes/menu-financiamientos: se permite si tiene el permiso.
     if(tienePermiso('solo_atencion')) {
         document.querySelectorAll('.nav button').forEach(b => {
-            b.style.display = (b.id === 'menu-atencion' || b.id === 'menu-recepcion' || b.id === 'menu-piezasSolicitadas' || (b.id === 'menu-ordenes' && tienePermiso('ordenes_ver')) || (b.id === 'menu-financiamientos' && tienePermiso('financiamientos_ver')) || (b.id === 'menu-crm' && (tienePermiso('whatsapp_ver') || tienePermiso('leads_ver'))) || (b.id === 'menu-invfisico' && tienePermiso('inv_hoja_imprimir')) || (b.id === 'menu-etiquetas' && tienePermiso('imprimir_diag'))) ? '' : 'none';
+            b.style.display = (b.id === 'menu-atencion' || b.id === 'menu-recepcion' || (b.id === 'menu-facturar' && tienePermiso('ventas_facturar')) || b.id === 'menu-piezasSolicitadas' || (b.id === 'menu-ordenes' && tienePermiso('ordenes_ver')) || (b.id === 'menu-financiamientos' && tienePermiso('financiamientos_ver')) || (b.id === 'menu-crm' && (tienePermiso('whatsapp_ver') || tienePermiso('leads_ver'))) || (b.id === 'menu-invfisico' && tienePermiso('inv_hoja_imprimir')) || (b.id === 'menu-etiquetas' && tienePermiso('imprimir_diag'))) ? '' : 'none';
         });
         if(typeof closeSidebar === 'function') closeSidebar();
         document.body.style.overflow = '';
@@ -1229,7 +1230,8 @@ function applyAccessControls() {
         // 04-dic-2026: la hoja de conteo (permiso inv_hoja_imprimir) también se permite en este modo.
         const yaEnHoja = document.getElementById('v-invfisico')?.classList.contains('active') && tienePermiso('inv_hoja_imprimir');
         const yaEnEtiq = document.getElementById('v-etiquetas')?.classList.contains('active') && tienePermiso('imprimir_diag');
-        if(!yaEnAtencion && !yaEnRecepcion && !yaEnHoja && !yaEnEtiq) setTimeout(() => nav('atencion'), 100);
+        const yaEnFacturar = document.getElementById('v-facturar')?.classList.contains('active') && tienePermiso('ventas_facturar');
+        if(!yaEnAtencion && !yaEnRecepcion && !yaEnHoja && !yaEnEtiq && !yaEnFacturar) setTimeout(() => nav('atencion'), 100);
         return;
     }
 
@@ -1237,7 +1239,7 @@ function applyAccessControls() {
     // el CRM). Los chats que ve los sigue limitando la base (whatsapp_solo_sucursal en el rol = solo los de su sucursal).
     if(tienePermiso('solo_movil')) {
         document.querySelectorAll('.nav button').forEach(b => {
-            b.style.display = (b.id === 'menu-crm' || b.id === 'menu-recepcion' || (b.id === 'menu-invfisico' && tienePermiso('inv_hoja_imprimir')) || (b.id === 'menu-etiquetas' && tienePermiso('imprimir_diag'))) ? '' : 'none';
+            b.style.display = (b.id === 'menu-crm' || b.id === 'menu-recepcion' || (b.id === 'menu-facturar' && tienePermiso('ventas_facturar')) || (b.id === 'menu-invfisico' && tienePermiso('inv_hoja_imprimir')) || (b.id === 'menu-etiquetas' && tienePermiso('imprimir_diag'))) ? '' : 'none';
         });
         document.body.classList.add('bc-solo-movil');
         if(typeof closeSidebar === 'function') closeSidebar();
@@ -1245,7 +1247,8 @@ function applyAccessControls() {
         document.body.style.position = '';
         const yaEnCrm = document.getElementById('v-crmLinea')?.classList.contains('active');
         const yaEnPref = document.getElementById('v-recepcion')?.classList.contains('active');
-        if(!yaEnCrm && !yaEnPref) setTimeout(() => nav('crmLinea'), 100);
+        const yaEnFacturar = document.getElementById('v-facturar')?.classList.contains('active') && tienePermiso('ventas_facturar');
+        if(!yaEnCrm && !yaEnPref && !yaEnFacturar) setTimeout(() => nav('crmLinea'), 100);
         return;
     }
 
@@ -1265,6 +1268,7 @@ function applyAccessControls() {
         'menu-dashboard': 'ver_dashboard',
         'menu-miTrabajo': null,
         'menu-recepcion': 'recepcion_ver',
+        'menu-facturar': 'ventas_facturar',
         'menu-ordenes': 'ordenes_ver',
         'menu-inventario': 'inventario_ver',
         'menu-piezasSolicitadas': null,
@@ -2522,6 +2526,7 @@ function _iniciarVistaRestaurada(v) {
         else if(v === 'proveedores') { if(typeof volverListaProveedores === 'function') volverListaProveedores(); var sc = localStorage.getItem('bayol_subtab_compras'); if(sc && sc !== 'compras' && typeof cambiarTab === 'function') cambiarTab(sc); }
         else if(v === 'configuracion' && typeof cambiarMainTabConfig === 'function') cambiarMainTabConfig(localStorage.getItem('bayol_subtab_config') || 'tecnicos');
         else if(v === 'recepcion') { if(typeof _rpCargarPrefacturas === 'function') _rpCargarPrefacturas().then(function(){ if(typeof _rpInit === 'function') _rpInit(); if(typeof renderRecepcionesRealizadas === 'function') renderRecepcionesRealizadas(); }); }
+        else if(v === 'facturar' && typeof window.renderFacturar === 'function') window.renderFacturar();
         else if(v === 'despachos' && typeof renderDespachos === 'function') renderDespachos();
         else if(v === 'invfisico' && typeof renderInvFisico === 'function') renderInvFisico();
         else if(v === 'cuentasPorPagar' && typeof renderCuentasPorPagar === 'function') renderCuentasPorPagar();
@@ -2596,6 +2601,7 @@ const NAV_PERMISOS = {
     'miTrabajo': null,
     'atencion': null,
     'recepcion': 'recepcion_ver',
+    'facturar': 'ventas_facturar',
     'ordenes': 'ordenes_ver',
     'inventario': 'inventario_ver',
     'piezasSolicitadas': null,
@@ -2719,6 +2725,7 @@ function nav(v, btn) {
     if(v === 'contabilidad') { setTimeout(() => { cargarCatalogoCuentas(); contaTab(localStorage.getItem('bayol_subtab_conta') || 'mensual'); }, 50); }
     if(v === 'diagnostico') { _bcCargarDiagnostico().then(() => setTimeout(() => { cargarConocimiento(); }, 50)); }
     if(v === 'rifaFactura') { setTimeout(() => { if(typeof renderRifaFactura === 'function') renderRifaFactura(); }, 50); }
+    if(v === 'facturar') { setTimeout(() => { if(typeof window.renderFacturar === 'function') window.renderFacturar(); }, 50); }
     if(v === 'recepcion') { setTimeout(async () => {
         if(typeof _rpCargarPrefacturas === 'function') await _rpCargarPrefacturas();
         if(typeof _rpInit === 'function') _rpInit();

@@ -13,7 +13,7 @@ let mal = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n, 
     await p.goto(`http://127.0.0.1:${PUERTO}/taller.html?f=` + Date.now(), { waitUntil: 'load', timeout: 120000 }); await w(3500);
     await p.evaluate(async () => {
       sessionUser = { id: 't1', nombre: 'Yo Prueba', usuario: 'caja', rol: 'tecnico', _tipo: 'tecnico' }; isAdminUser = () => false; window.PUEDE = true;
-      const tp = window.tienePermiso; window.tienePermiso = tienePermiso = (x) => x === 'ventas_facturar' ? window.PUEDE : tp ? tp(x) : false;
+      const tp = window.tienePermiso; window.tienePermiso = tienePermiso = (x) => x === 'recepcion_ver' ? true : x === 'ventas_facturar' ? window.PUEDE : tp ? tp(x) : false;
       document.body.classList.add('logged-in'); document.getElementById('app').style.display = 'block'; document.getElementById('login').style.display = 'none'; document.getElementById('appLoader').style.display = 'none';
       document.querySelectorAll('.view.active').forEach((x) => x.classList.remove('active')); document.getElementById('v-recepcion').classList.add('active');
       _rpInit(); const a = document.getElementById('rxAlmacen'); if (![...a.options].some((o) => o.value === '7')) a.add(new Option('Navarrete', '7')); a.value = '7';
@@ -37,7 +37,7 @@ let mal = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n, 
     await p.click('#v-recepcion .bfac'); await w(400);
     ok(n('abre Facturar con esa prefactura cargada'), await p.inputValue('#bccfPref') === '122390' && await p.locator('.bccf-it').count() === 1 && await p.evaluate(() => LOG.some((x) => /preparar/.test(x[0]) && x[1].codprefactura === '122390')));
     await p.click('.bccf-seg button[data-f="efectivo"]'); await w(500); await p.fill('#bccfRecibido', '1000'); await p.click('#bccfFacturar'); await w(300);
-    ok(n('facturada: sale el número'), /CO00109999/.test(await p.locator('.bccf-fin').innerText())); await p.click('#bccfCerrar'); z = await barra();
+    ok(n('facturada: sale el número'), /CO00109999/.test(await p.locator('.bccf-fin').innerText())); await p.evaluate(() => nav('recepcion')); await w(300); z = await barra();
     ok(n('de vuelta: ya no ofrece Facturar y vuelve Guardar'), !z.bfac && z.bg, z);
     await poner(); await guardar('122391'); await poner(); z = await barra(); ok(n('empezar otra: vuelve Guardar'), z.bg && !z.bfac, z);
     await p.evaluate(() => { cache.recepcionPrefacturas = [{ id: 'x', codprefactura: '122392', estado: 'sincronizada', codlocalidad: '7', codnivelprecio: 1, items: [{ cod: '3301', desc: 'PROTECTOR CRISTAL', precio: 350, cant: 2 }] }]; _rpAplicarCargaPref(cache.recepcionPrefacturas[0]); }); await w(200);
@@ -45,8 +45,8 @@ let mal = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n, 
     await p.evaluate(() => { HAY = 0; }); await p.click('#v-recepcion .bfac'); await w(400); await p.click('.bccf-seg button[data-f="efectivo"]'); await w(500);
     ok(n('sin existencia: marca la línea y no factura'), /Sin existencia · 7 en otras/.test(await p.locator('.bccf-it').innerText()) && await p.locator('#bccfFacturar').isDisabled()); if (SHOTS) await p.screenshot({ path: `${SHOTS}/${W}-sin-existencia.png` });
     await p.evaluate(() => { FUERA = 1; }); await p.click('#bccfBuscar'); await w(300); ok(n('existencia sin confirmar: lo pregunta y no factura'), /Tengo 2/.test(await p.locator('.bccf-rev[aria-label="Existencia sin confirmar"]').innerText()) && await p.locator('#bccfFacturar').isDisabled());
-    await p.click('#bccfCerrar'); await p.evaluate(() => document.dispatchEvent(new CustomEvent('caja:facturada', { detail: { codprefactura: '122392' } }))); z = await barra();
-    ok(n('facturada: la prefactura abierta queda cerrada'), !z.bg && !z['bfac junto'] && await p.evaluate(() => _rpState.estado === 'facturada' && !document.querySelector('.bcpf-bar .bfin').hidden && cache.recepcionPrefacturas[0].estado === 'facturada'), z);
+    ok(n('facturada: la prefactura abierta queda cerrada'), await p.evaluate(() => { document.dispatchEvent(new CustomEvent('caja:facturada', { detail: { codprefactura: '122392' } })); return _rpState.estado === 'facturada' && !document.querySelector('.bcpf-bar .bfin').hidden && cache.recepcionPrefacturas[0].estado === 'facturada'; }));
+    await p.evaluate(() => nav('recepcion')); await w(300); z = await barra(); ok(n('al volver no ofrece facturarla otra vez'), !z['bfac junto'] && !z.bfac, z);
     await p.evaluate(() => { PUEDE = false; limpiarRecepcion(); _rpInit(); document.getElementById('rxAlmacen').value = '7'; }); await poner(); await guardar('122393'); z = await barra(); ok(n('sin permiso: no sale Facturar'), !z.bfac, z);
     await p.evaluate(() => { PUEDE = true; const a = document.getElementById('rxAlmacen'); if (![...a.options].some((o) => o.value === '1')) a.add(new Option('Santiago', '1')); a.value = '1'; }); await poner(); await guardar('122394'); z = await barra(); ok(n('otra tienda: no sale Facturar'), !z.bfac, z);
     ok(n('sin ancho de más ni errores'), await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && !E.length, E); await ctx.close();

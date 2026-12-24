@@ -1,8 +1,7 @@
 /* taller-caja-factura.js · 30-nov-2026
-   Botón «Facturar» de la cajera (opción A del dueño: «la cajera cobra lo que ya está»), Navarrete primero.
-   Estilo elegido por el dueño (30-nov-2026): «A · Hoja de vidrio» (DESIGN.md: vidrio, píldoras de estado, naranja Bayol).
-   VERSIÓN DE PRUEBA: arma la factura con la función del servidor infoplus-factura-preparar y la muestra,
-   pero NO la envía a Info Plus ni gasta NCF. La factura real se activará con el OK del dueño.
+   Pantalla «Facturar» de la barra lateral, igual que Prefactura (dueño, 23-dic-2026). Antes era un botón en Mi trabajo.
+   Para la cajera (opción A del dueño: «la cajera cobra lo que ya está»), Navarrete primero.
+   Arma la factura con infoplus-factura-preparar. Enviarla es infoplus-factura-enviar: apagado, salvo la prueba del dueño.
    Pasos: 1) pendiente de la lista o número  2) se lee de Info Plus  3) IMEI de cada equipo  4) forma de pago  5) facturar.
    23-dic-2026 (dueño): lista de pendientes, no deja seguir si ya está facturada, el pago empieza vacío, recibido y devuelta.
    Sin «Tarjeta»: el dueño no recibe pagos con tarjeta desde septiembre (el servidor la sigue aceptando).
@@ -50,41 +49,36 @@
     var st = document.createElement('style'); st.id = 'bcCajaCss';
     st.textContent = [
       '#modalConfirm{z-index:10001!important}',   // la confirmación va encima de esta pantalla
-      '.bccf-fondo{position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;animation:bccfF .18s ease-out}',
-      '@keyframes bccfF{from{opacity:0}}@keyframes bccfS{from{transform:translateY(24px);opacity:.6}}',
-      '.bccf-hoja{position:relative;overflow:hidden;width:100%;max-width:520px;max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgba(15,23,42,.18),0 1px 0 rgba(255,255,255,.7) inset;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;animation:bccfS .26s cubic-bezier(.2,.9,.3,1)}',
-      '@media (min-width:720px){.bccf-fondo{align-items:center}.bccf-hoja{border-radius:24px;max-height:calc(100dvh - 48px)}}',
-      '@media (prefers-reduced-motion:reduce){.bccf-fondo,.bccf-hoja{animation:none}}',
+      // Vista propia del taller (dueño, 23-dic-2026). Las medidas salen del ancho de la vista, no de la ventana: la barra lateral cuenta.
+      '.bccf-fondo{container:bccf/inline-size}',
+      '.bccf-hoja{position:relative;width:100%;max-width:620px;margin:0 auto;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}',
       '.bccf-hoja,.bccf-hoja *{box-sizing:border-box}',
-      '.bccf-main{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}',
-      '.bccf-nav{padding:8px 18px 0}.bccf-izq{padding:0 18px 4px}.bccf-hoja.con-pref #bccfLista{display:none}.bccf-der{padding:0 18px}#bccfLado:empty{display:none}',
+      '.bccf-izq{container:izq/inline-size}',
+      '.bccf-nav{padding:0}.bccf-izq{padding:0 0 4px}.bccf-hoja.con-pref #bccfLista{display:none}.bccf-der{padding:0 0 12px}#bccfLado:empty{display:none}',
       '.bccf-th+.bccf-it{border-top:0}.bccf-th{display:none}.bccf-it .q,.bccf-it .pu,.solo-pc,.bccf-kbd{display:none}',
       '.bccf-pasos{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}.bccf-pasos li{display:flex;gap:10px;align-items:center;font-size:14px;color:#475569}.bccf-pasos b{width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid rgba(15,23,42,.1);display:grid;place-items:center;font-size:13px;color:#0f172a;flex:none}',
       '.bccf-res{display:flex;gap:8px;flex-wrap:wrap;margin:10px 2px 0;color:#64748b;font-size:13px}',
-      '@media (min-width:1024px){',
-      ' .bccf-hoja{max-width:min(1480px,calc(100vw - 32px));height:min(900px,calc(100dvh - 32px))}',
-      ' .bccf-hoja .bccf-tb{padding:16px 24px 10px;border-bottom:1px solid rgba(15,23,42,.06)}',
-      ' .bccf-hoja .bccf-main{display:grid;grid-template-columns:clamp(280px,24vw,340px) minmax(0,1fr) 390px;overflow:hidden}',
+      '@container bccf (min-width:940px){',
+      ' .bccf-hoja{--lado:clamp(372px,30cqi,400px);max-width:none;display:flex;flex-direction:column;overflow:hidden;height:max(520px,calc(100dvh - var(--bccf-y,94px)));background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:24px}',
+      ' .bccf-hoja .bccf-main{display:grid;flex:1;min-height:0;grid-template-columns:clamp(236px,24cqi,340px) minmax(0,1fr) var(--lado);overflow:hidden}',
       ' .bccf-hoja .bccf-nav{display:flex;flex-direction:column;min-height:0;padding:14px 14px 0;border-right:1px solid rgba(15,23,42,.08);background:rgba(248,250,252,.75)}.bccf-hoja #bccfLista,.bccf-hoja.con-pref #bccfLista{display:block;flex:1;min-height:0;overflow:auto;margin:0 -4px;padding:0 4px}.bccf-hoja .bccf-nav .bccf-campo{margin-top:0;flex:none}.bccf-hoja .bccf-volver{display:none}.bccf-hoja .bccf-pe[aria-current="true"]{background:rgba(59,130,246,.12);box-shadow:inset 3px 0 0 #1d4ed8}.bccf-hoja .bccf-pe .d b,.bccf-hoja .bccf-pe .d span.l{white-space:normal}',
-      ' .bccf-hoja .bccf-izq{overflow:auto;padding:16px 24px 24px}',
+      ' .bccf-hoja .bccf-izq{overflow:auto;padding:16px}',
       ' .bccf-hoja .bccf-der{display:flex;flex-direction:column;min-height:0;border-left:1px solid rgba(15,23,42,.08);background:rgba(248,250,252,.75);padding:0;border-radius:0 0 24px 0}',
       ' .bccf-hoja #bccfLado{flex:1;overflow:auto;padding:16px 20px}.bccf-hoja #bccfLado:empty{display:block}',
-      ' .bccf-hoja .bccf-pie{position:absolute;right:0;bottom:0;width:390px;border-left:1px solid rgba(15,23,42,.08);border-radius:0 0 24px 0;padding:14px 20px 18px;box-shadow:none}',
+      ' .bccf-hoja .bccf-pie{position:absolute;right:0;bottom:0;width:var(--lado);border-left:1px solid rgba(15,23,42,.08);border-radius:0 0 24px 0;padding:14px 20px 18px;box-shadow:none}',
       ' .bccf-hoja .bccf-der{padding-bottom:190px}',
       ' .solo-pc{display:block}.bccf-kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:6px;background:rgba(15,23,42,.06);color:#64748b;font-size:11px;font-weight:600;margin-left:6px}',
       ' .bccf-hoja .bccf-pri .bccf-kbd{background:rgba(255,255,255,.22);color:#fff}',
+      ' .bccf-hoja .bccf-vend{padding:14px 16px}.bccf-hoja .bccf-campo{margin-top:0}',
+      '}',
+      '@container izq (min-width:560px){',
       ' .bccf-hoja .bccf-th{display:grid;grid-template-columns:36px minmax(0,1fr) 44px 104px 112px;gap:10px;padding:10px 14px;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#94a3b8;border-bottom:1px solid rgba(15,23,42,.06)}',
       ' .bccf-hoja .bccf-th span:nth-child(n+3){text-align:right}',
       ' .bccf-hoja .bccf-it{display:grid;grid-template-columns:36px minmax(0,1fr) 44px 104px 112px;gap:10px;padding:10px 14px;min-height:60px}',
-      '.bccf-it:hover{background:rgba(59,130,246,.05)}',
+      ' .bccf-it:hover{background:rgba(59,130,246,.05)}',
       ' .bccf-hoja .bccf-it .q,.bccf-hoja .bccf-it .pu{display:block;text-align:right;font-size:14px;color:#475569;font-variant-numeric:tabular-nums}.bccf-hoja .bccf-it .m{text-align:right;font-size:15px}',
       ' .bccf-hoja .bccf-it .qm{display:none}',
-      ' .bccf-hoja .bccf-vend{padding:14px 16px}.bccf-hoja .bccf-campo{margin-top:0}',
       '}',
-      '.bccf-asa{width:40px;height:5px;border-radius:3px;background:#cbd5e1;margin:8px auto 4px}@media (min-width:720px){.bccf-asa{display:none}}',
-      '.bccf-tb{display:flex;align-items:center;gap:10px;padding:8px 18px 4px}',
-      '.bccf-ico{width:36px;height:36px;border-radius:12px;background:rgba(59,130,246,.12);color:#1d4ed8;display:grid;place-items:center;font-size:20px;flex:none}',
-      '.bccf-tb h3{margin:0;font-size:17px;font-weight:700;flex:1}',
       '.bccf-x{width:44px;height:44px;border-radius:50%;border:0;background:#f1f5f9;color:#475569;display:grid;place-items:center;font-size:18px;cursor:pointer;flex:none}',
       '.bccf-x:active,.bccf-pri:active,.bccf-seg button:active,.bccf-scan:active{transform:scale(.96)}',
       '.bccf-pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}',
@@ -134,7 +128,7 @@
       '.bccf-cargando{display:flex;align-items:center;gap:10px;padding:18px 4px;color:#64748b;font-size:14px}',
       '.bccf-spin{width:18px;height:18px;border-radius:50%;border:2px solid #cbd5e1;border-top-color:#1d4ed8;animation:bccfR .8s linear infinite}@keyframes bccfR{to{transform:rotate(360deg)}}',
       '.bccf-vacio{text-align:center;color:#64748b;font-size:14px;padding:22px 8px 8px}.bccf-vacio i{display:block;font-size:40px;color:#cbd5e1;margin-bottom:6px}',
-      '.bccf-pie{flex:none;padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(15,23,42,.08);background:#fff;border-radius:0;box-shadow:0 -8px 20px rgba(15,23,42,.06)}',
+      '.bccf-pie{position:sticky;bottom:0;z-index:2;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));border:1px solid rgba(15,23,42,.08);background:#fff;border-radius:20px;box-shadow:0 -8px 20px rgba(15,23,42,.06)}',
       '.bccf-tot{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}.bccf-tot span{color:#475569;font-size:13px}.bccf-cobra{display:block;font-size:13px;font-weight:700;color:#0f172a}.bccf-tot span{min-width:0}.bccf-tot b{white-space:nowrap;flex:none;font-size:26px;font-variant-numeric:tabular-nums}',
       '.bccf-pri{width:100%;min-height:54px;border:0;border-radius:999px;background:#e4572e;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(228,87,46,.3);transition:opacity .15s}',
       '.bccf-pri[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}',
@@ -154,21 +148,22 @@
       '.bccf-ed{padding:12px;margin-top:10px}.bccf-ed .bccf-campo{margin:0}.bccf-edl{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(15,23,42,.06);font-size:14px}.bccf-edl:first-of-type{border-top:0}.bccf-edl .n{display:flex;align-items:center;gap:4px;min-width:0}.bccf-edl .n span{overflow:hidden;text-overflow:ellipsis}.bccf-edl .bccf-campo{padding:0 12px;min-height:50px}.bccf-edl .bccf-campo input{font-size:16px;width:100%}',
       '.bccf-res1{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(15,23,42,.06);font-size:14px}.bccf-res1 .d{flex:1;min-width:0}.bccf-res1 .d small{display:block;color:#64748b;font-size:13px}.bccf-res1 button{min-height:44px;min-width:44px;padding:0 10px;border-radius:12px;border:1px solid rgba(15,23,42,.12);background:#fff;font-size:13px;font-weight:600;color:#1d4ed8;cursor:pointer}',
       '.bccf-ed .bccf-seg{margin:0 0 6px}.bccf-ed .bccf-busca{margin-top:10px}.bccf-it s{color:#94a3b8;font-weight:500;font-size:13px;display:block}',
+      // Los estilos generales del taller cambian botones y campos dentro de #app: aquí mandan las medidas de esta pantalla.
+      '#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-pri{min-height:54px!important;font-size:16px!important}',
+      '#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-pe{min-height:64px!important}#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-pe[aria-current="true"]{box-shadow:inset 3px 0 0 #1d4ed8!important}',
+      '#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-campo{letter-spacing:0!important}#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-campo input{min-height:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:0!important;color:#0f172a!important;font-size:16px!important}',
+      '#app #v-facturar#v-facturar#v-facturar#v-facturar .bccf-pago .bccf-seg button{font-size:13px!important}#app #v-facturar#v-facturar#v-facturar#v-facturar :is(.bccf-bill button,.bccf-otro,.bccf-volver,.bccf-scan){font-size:14px!important}',
       '.bccf-info{border:0;background:transparent;color:#64748b;min-width:44px;min-height:44px;margin:-12px -10px;cursor:pointer;font-size:16px}'
     ].join('\n');
     document.head.appendChild(st);
   }
 
-  function cerrar() {
-    var f = document.getElementById('bcCajaFondo'); if (f) f.remove();
-    document.removeEventListener('keydown', escTecla);
-  }
-  // Teclado (PC): Esc cierra · F2 vuelve al número de prefactura · Alt+1–3 forma de pago · Ctrl+Enter factura.
+  // Teclado (PC): F2 vuelve al número de prefactura · Alt+1–3 forma de pago · Ctrl+Enter factura.
   function escTecla(e) {
-    if (!document.getElementById('bcCajaFondo')) return;
+    var vista = document.getElementById('v-facturar'); if (!vista || !vista.classList.contains('active') || !document.getElementById('bcCajaFondo')) return;
     var enCampo = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
     var mc = document.getElementById('modalConfirm'); if (mc) { if (e.key === 'Escape') { var no = mc.querySelector('#confCancel'); if (no) no.click(); } return; }
-    if (e.key === 'Escape') { if (enCampo) { e.target.blur(); return; } cerrar(); return; }
+    if (e.key === 'Escape') { if (enCampo && vista.contains(e.target)) e.target.blur(); return; }
     if (e.key === 'F2') { e.preventDefault(); var i = document.getElementById('bccfPref'); if (i) { i.focus(); i.select(); } return; }
     var dig = /^Digit([1-4])$/.exec(e.code || '');
     if (e.altKey && dig && !enCampo) { e.preventDefault(); var b = document.querySelector('.bccf-pago[data-i="0"] .bccf-seg button[data-f="' + FORMAS[Number(dig[1]) - 1][0] + '"]'); if (b) b.click(); return; }
@@ -181,36 +176,37 @@
       '<div class="bccf-nota" style="justify-content:flex-start;margin-top:16px"><i class="ti ti-keyboard"></i>F2 prefactura · Alt+1–4 forma de pago · Ctrl+Enter facturar</div></div>';
   }
 
-  // abrir(número): desde Prefactura llega con la recién guardada. Desde un botón llega el evento y se ignora.
+  // abrir(número): lleva a la vista Facturar; desde Prefactura llega con la recién guardada.
   function abrir(num) {
     if (!puede()) { if (typeof toast === 'function') toast('No tiene permiso para facturar.', 'error'); return; }
-    css(); cerrar();
-    ESTADO = nuevo('');
-    var f = document.createElement('div'); f.className = 'bccf-fondo'; f.id = 'bcCajaFondo';
-    f.addEventListener('click', function (e) { if (e.target === f) cerrar(); });
-    f.innerHTML = '<div class="bccf-hoja" role="dialog" aria-modal="true" aria-labelledby="bccfTitulo">' +
-      '<div class="bccf-asa"></div>' +
-      '<div class="bccf-tb"><div class="bccf-ico"><i class="ti ti-receipt"></i></div><h3 id="bccfTitulo">Facturar</h3>' +
-      '<span class="bccf-pill bccf-am" title="Versión de prueba: no envía nada a Info Plus ni gasta comprobante">Prueba</span>' +
-      '<button type="button" class="bccf-x" aria-label="Cerrar" id="bccfCerrar"><i class="ti ti-x"></i></button></div>' +
+    var vista = document.getElementById('v-facturar'), caja = document.getElementById('facturarContenido'); if (!vista || !caja) return;
+    if (!vista.classList.contains('active') && typeof nav === 'function') { nav('facturar'); if (!vista.classList.contains('active')) return; }
+    css(); ESTADO = nuevo('');
+    caja.innerHTML = '<div class="bccf-fondo" id="bcCajaFondo"><div class="bccf-hoja">' +
       '<div class="bccf-main"><div class="bccf-nav">' +
       '<label class="bccf-campo" for="bccfPref"><i class="ti ti-file-invoice"></i>' +
       '<input id="bccfPref" inputmode="numeric" autocomplete="off" placeholder="Número de prefactura" aria-label="Número de prefactura">' +
       '<button type="button" class="bccf-scan" id="bccfBuscar" aria-label="Buscar prefactura"><i class="ti ti-search"></i></button></label>' +
-      '<div id="bccfLista"></div></div><div class="bccf-izq"><div id="bccfCuerpo"></div></div><div class="bccf-der"><div id="bccfLado"></div></div></div><div id="bccfPie"></div></div>';
-    document.body.appendChild(f);
-    document.getElementById('bccfCerrar').onclick = cerrar;
+      '<div id="bccfLista"></div></div><div class="bccf-izq"><div id="bccfCuerpo"></div></div><div class="bccf-der"><div id="bccfLado"></div></div></div><div id="bccfPie"></div></div></div>';
+    medir();
     var inp = document.getElementById('bccfPref');
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); buscar(); } });
     inp.addEventListener('input', filtrar);
     document.getElementById('bccfBuscar').onclick = buscar;
-    document.addEventListener('keydown', escTecla);
     pintarLadoVacio();
     pintarPie(null); vacio();
     pendientes();
     if (typeof num === 'string' && /^\d+$/.test(num)) { inp.value = num; buscar(); return; }
     // En el teléfono no se abre el teclado encima de la lista.
     if (window.matchMedia('(min-width:1024px)').matches) setTimeout(function () { inp.focus(); }, 60);
+  }
+
+  // Alto en PC: hasta el borde de abajo, midiendo dónde empieza la vista.
+  function medir() { var f = document.getElementById('bcCajaFondo'), v = document.getElementById('v-facturar'); if (f && v && v.classList.contains('active')) f.style.setProperty('--bccf-y', Math.round(f.getBoundingClientRect().top + 16) + 'px'); }
+  // La llama la barra lateral. Una factura a medias se queda como estaba; si no hay, se actualiza la lista.
+  function entrar() {
+    if (!document.getElementById('bcCajaFondo')) { abrir(); return; }
+    medir(); if (!ESTADO.pref) pendientes();
   }
 
   // ---- Prefacturas pendientes (23-dic-2026) ----
@@ -629,20 +625,8 @@
     };
   }
 
-  // Botón en Mi Trabajo, al lado de «Actualizar» (solo cajeras con el permiso, o administrador).
-  function boton() {
-    if (!puede()) return;
-    var mt = document.querySelector('#v-miTrabajo > div > h2');
-    if (!mt || document.getElementById('bccfAbrir')) return;
-    var b = document.createElement('button'); b.type = 'button'; b.id = 'bccfAbrir'; b.className = 'bces-btn';
-    b.style.cssText = 'margin-left:8px;font-size:13px;text-transform:none;letter-spacing:normal;white-space:nowrap;min-height:44px';
-    b.innerHTML = '<i class="ti ti-receipt"></i> Facturar'; b.setAttribute('aria-label', 'Facturar una prefactura');
-    b.onclick = abrir;
-    mt.parentNode.insertBefore(b, mt.nextSibling);
-  }
-  window.abrirCajaFactura = abrir;
+  window.abrirCajaFactura = abrir; window.renderFacturar = entrar;
   // El atajo desde Prefactura sale cuando el envío real esté encendido: antes llevaría a un paso que no se puede terminar.
   window.puedeCajaFactura = function () { return ENCENDIDO && puede(); };
-  setInterval(boton, 1500);
-  document.addEventListener('DOMContentLoaded', boton);
+  document.addEventListener('keydown', escTecla); window.addEventListener('resize', medir);
 })();
