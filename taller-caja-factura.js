@@ -593,6 +593,8 @@
             bf.classList.remove('bccf-ocup'); bf.innerHTML = txt;
             if (j && j.ok && j.enviado) { acabada(j, est); return; }
             if (j && j.confirmar === 'referencia' && est === ESTADO) { quitarSeguir(est); apagar(false); Promise.resolve(typeof confirmar === 'function' ? confirmar(j.error + '\n\n¿Es la misma transferencia?') : false).then(function (si) { if (si && est === ESTADO) enviar(true); }); return; }
+            // Una directa reintentada cuyo primer envío sí llegó, tarde: su clave es solo suya, así que se busca esa factura en vez de dejar cobrarla con otra.
+            if (j && !est.pref && /^Ya se factur/.test(j.error || '')) { comprobar(est, ''); return; }
             if (!j || j.dudosa) { comprobar(est, !j ? 'perdida' : j.creada ? 'creada' : ''); return; }
             quitarSeguir(est); cambiarDevuelta(est); guardarVenta(est, j.error || 'No se envió'); aviso(j.error || 'No se envió. Intente de nuevo.', j.apagado ? 'info' : 'error');
             if (est === ESTADO) apagar(false);
