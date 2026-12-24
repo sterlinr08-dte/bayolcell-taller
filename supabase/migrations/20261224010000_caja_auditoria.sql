@@ -1,6 +1,5 @@
--- 24-dic-2026 · Auditoría de Facturar y Arqueo (dueño: «Pásalas todas»). SIN APLICAR hasta su «Publícalo».
--- Va junto con 20261201030000_caja_reabrir_cuadre.sql (reabrir un cuadre), que tampoco está aplicada.
--- Orden al publicar: primero estas dos migraciones, después las funciones (infoplus-factura-enviar ya guarda `ticket`).
+-- 24-dic-2026 · Auditoría de Facturar y Arqueo (dueño: «Pásalas todas»). APLICADA el 24-dic-2026 («Sí, publícalo»).
+-- Junto con 20261201030000_caja_reabrir_cuadre.sql (reabrir un cuadre), aplicada el mismo día.
 
 -- 1) Foto del ticket, para reimprimir y para resolver una factura en duda. Sin costos.
 alter table public.caja_facturas add column if not exists ticket jsonb;
