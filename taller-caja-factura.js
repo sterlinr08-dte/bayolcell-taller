@@ -194,7 +194,7 @@
       '<label class="bccf-campo" for="bccfPref"><i class="ti ti-file-invoice"></i>' +
       '<input id="bccfPref" inputmode="numeric" autocomplete="off" placeholder="Número de prefactura" aria-label="Número de prefactura">' +
       '<button type="button" class="bccf-scan" id="bccfBuscar" aria-label="Buscar prefactura"><i class="ti ti-search"></i></button></label>' +
-      '<div class="bccf-tabs" id="bccfTabs" role="group" aria-label="Facturas"><button type="button" data-l="pendientes">Pendientes</button><button type="button" data-l="hechas">Hechas</button></div>' +
+      '<div class="bccf-tabs" id="bccfTabs" role="group" aria-label="Facturas"><button type="button" data-l="pendientes">Por cobrar</button><button type="button" data-l="hechas">Cobradas</button></div>' +
       '<div id="bccfLista"></div></div><div class="bccf-izq"><div id="bccfCuerpo"></div></div><div class="bccf-der"><div id="bccfLado"></div></div></div><div id="bccfPie"></div></div></div>';
     medir();
     var inp = document.getElementById('bccfPref');
@@ -240,29 +240,29 @@
   // leída y se actualiza por detrás; además se lee una vez al entrar al taller. Solo en memoria: nunca se guarda en el equipo.
   // Que una esté vieja no importa: al abrirla y al enviarla el servidor vuelve a comprobarla en Info Plus.
   var _pend = null, _pide = null, VENCE = 600000, _yaFact = {};   // recién cobradas: 2 min fuera de la lista, por si una lectura venía atrasada
-  function sinHechas(d) { d.prefacturas = d.prefacturas.filter(function (x) { return !(Date.now() - (_yaFact[x.codprefactura] || 0) < 120000); }); return d; }
+  function sinCobradas(d) { d.prefacturas = d.prefacturas.filter(function (x) { return !(Date.now() - (_yaFact[x.codprefactura] || 0) < 120000); }); return d; }
   function guardada() { return _pend && Date.now() - _pend.t < VENCE ? _pend.d : null; }
   function leerPendientes() {
     if (_pide) return _pide;
     var cli = cliente(); if (!cli) return Promise.resolve(null);
     _pide = cli.functions.invoke('infoplus-prefacturas-pendientes', { body: {} }).then(leerResp).then(function (d) {
-      _pide = null; if (d && d.ok && Array.isArray(d.prefacturas)) _pend = { t: Date.now(), d: sinHechas(d) }; return d;
+      _pide = null; if (d && d.ok && Array.isArray(d.prefacturas)) _pend = { t: Date.now(), d: sinCobradas(d) }; return d;
     }, function () { _pide = null; return null; });
     return _pide;
   }
-  document.addEventListener('caja:facturada', function (e) { _yaFact[String((e.detail || {}).codprefactura || '')] = Date.now(); if (_pend) sinHechas(_pend.d); });
+  document.addEventListener('caja:facturada', function (e) { _yaFact[String((e.detail || {}).codprefactura || '')] = Date.now(); if (_pend) sinCobradas(_pend.d); });
   function pendientes() {
     var c = document.getElementById('bccfLista'), nl = ++_nLista, antes = guardada(); if (!c) return;
     // Si se cerró o se pidió otra lista mientras tanto, esta ya no se pinta.
     var vigente = function () { return nl === _nLista && document.getElementById('bccfLista') === c; };
     if (antes) pintarPendientes(c, antes, 'leyendo');
-    else c.innerHTML = '<div class="bccf-cargando" role="status"><span class="bccf-spin"></span>Leyendo pendientes…</div>';
+    else c.innerHTML = '<div class="bccf-cargando" role="status"><span class="bccf-spin"></span>Leyendo…</div>';
     leerPendientes().then(function (d) {
       if (!vigente()) return;
       if (d && d.ok && Array.isArray(d.prefacturas)) {
         // Si no cambió nada solo se apaga el giro: repintar las filas podría comerse un toque.
         var re = document.getElementById('bccfRe');
-        if (antes && re && JSON.stringify(antes) === JSON.stringify(d)) { re.disabled = false; re.setAttribute('aria-label', 'Actualizar pendientes'); re.innerHTML = '<i class="ti ti-refresh"></i>'; } else pintarPendientes(c, d, '');
+        if (antes && re && JSON.stringify(antes) === JSON.stringify(d)) { re.disabled = false; re.setAttribute('aria-label', 'Actualizar lista'); re.innerHTML = '<i class="ti ti-refresh"></i>'; } else pintarPendientes(c, d, '');
         return;
       }
       if (antes) { pintarPendientes(c, antes, 'vieja'); return; }
@@ -272,10 +272,10 @@
   }
   function pintarPendientes(c, d, como) {
     var l = d.prefacturas;
-    var h = '<div class="bccf-lh"><span>Pendientes<small>' + esc(d.tienda) + ' · ' + l.length + (d.hay_mas ? '+' : '') + '</small></span><button type="button" id="bccfRe" aria-label="' + (como === 'leyendo' ? 'Actualizando' : 'Actualizar pendientes') + '"' + (como === 'leyendo' ? ' disabled' : '') + '>' + (como === 'leyendo' ? '<span class="bccf-spin"></span>' : '<i class="ti ti-refresh"></i>') + '</button></div>';
+    var h = '<div class="bccf-lh"><span>Por cobrar<small>' + esc(d.tienda) + ' · ' + l.length + (d.hay_mas ? '+' : '') + '</small></span><button type="button" id="bccfRe" aria-label="' + (como === 'leyendo' ? 'Actualizando' : 'Actualizar lista') + '"' + (como === 'leyendo' ? ' disabled' : '') + '>' + (como === 'leyendo' ? '<span class="bccf-spin"></span>' : '<i class="ti ti-refresh"></i>') + '</button></div>';
     if (como === 'vieja') h += '<div class="bccf-msg av"><i class="ti ti-alert-triangle"></i><span>Sin actualizar. Intente de nuevo.</span></div>';
     if (d.sin_leer) h += '<div class="bccf-msg av"><i class="ti ti-alert-triangle"></i><span>' + esc(d.sin_leer) + ' sin leer. Actualice.</span></div>';
-    if (!l.length) h += '<div class="bccf-vacio"><i class="ti ti-circle-check"></i>Sin pendientes</div>';
+    if (!l.length) h += '<div class="bccf-vacio"><i class="ti ti-circle-check"></i>Nada por cobrar</div>';
     else h += '<div class="bccf-card" style="overflow:hidden;margin-bottom:16px">' + l.map(function (x) {
       var pill = x.revisar ? '<span class="bccf-pill bccf-am">Revisar</span>' : (x.credito ? '<span class="bccf-pill bccf-mo">Crédito</span>' : '');
       return '<button type="button" class="bccf-pe" data-p="' + esc(x.codprefactura) + '" data-t="' + esc([x.codprefactura, x.cliente, x.articulo, x.vendedor].join(' ')) + '"><span class="d"><b>' + esc(titulo(x.cliente || x.articulo)) + '</b><span class="l">#' + esc(x.codprefactura) + ' · ' + esc(cuando(x.fecha, x.hora)) + (x.vendedor ? ' · ' + esc(nombreCorto(x.vendedor)) : '') + '</span></span><span class="m">' + rd(x.total, true) + pill + '</span></button>';
@@ -288,31 +288,31 @@
   // ---- Facturas hechas desde el taller (24-dic-2026): reimprimir y resolver las que quedaron en duda ----
   var EST_H = { enviada: ['ok', 'Hecha'], dudosa: ['am', 'Por revisar'], enviando: ['am', 'Comprobando'], anulada: ['er', 'Anulada'] };
   function aviso(m, t) { if (typeof toast === 'function') toast(m, t); }
-  function pedirHechas(b) { var cli = cliente(); return cli ? cli.functions.invoke('infoplus-facturas-taller', { body: b }).then(leerResp).then(function (d) { return d || {}; }, function () { return {}; }) : Promise.resolve({}); }
+  function pedirCobradas(b) { var cli = cliente(); return cli ? cli.functions.invoke('infoplus-facturas-taller', { body: b }).then(leerResp).then(function (d) { return d || {}; }, function () { return {}; }) : Promise.resolve({}); }
   function horaRD(iso, op) { try { return new Date(iso).toLocaleString('es-DO', Object.assign({ timeZone: 'America/Santo_Domingo' }, op)); } catch (_e) { return ''; } }
   // Las que quedaron abiertas las resuelve el sistema al abrir la lista (24-dic-2026). La cajera no las ve; si alguna no se pudo, el administrador.
   function hechas(yaResuelta) {
     var c = document.getElementById('bccfLista'), nl = ++_nLista; if (!c) return;
-    c.innerHTML = '<div class="bccf-cargando" role="status"><span class="bccf-spin"></span>Leyendo facturas…</div>';
-    pedirHechas({ accion: 'lista' }).then(function (d) {
+    c.innerHTML = '<div class="bccf-cargando" role="status"><span class="bccf-spin"></span>Leyendo…</div>';
+    pedirCobradas({ accion: 'lista' }).then(function (d) {
       if (nl !== _nLista || document.getElementById('bccfLista') !== c) return;
       if (!d.ok) { c.innerHTML = '<div class="bccf-msg er" role="alert"><i class="ti ti-alert-circle"></i><span>' + esc(d.error || 'No se pudieron leer las facturas.') + '</span></div><button type="button" class="bccf-otro" id="bccfRe"><i class="ti ti-refresh"></i>Reintentar</button>'; document.getElementById('bccfRe').onclick = function () { hechas(); }; return; }
       var l = d.facturas || [], art = function (f) { return (((f.ticket || {}).lineas || [])[0] || {}).descripcion || 'Prefactura ' + f.codprefactura; };
-      c.innerHTML = '<div class="bccf-lh"><span>Hechas<small>15 días · ' + l.length + '</small></span><button type="button" id="bccfRe" aria-label="Actualizar facturas"><i class="ti ti-refresh"></i></button></div>' +
+      c.innerHTML = '<div class="bccf-lh"><span>Cobradas<small>15 días · ' + l.length + '</small></span><button type="button" id="bccfRe" aria-label="Actualizar facturas"><i class="ti ti-refresh"></i></button></div>' +
         (!l.length ? '<div class="bccf-vacio"><i class="ti ti-receipt-2"></i>Sin facturas</div>' : '<div class="bccf-card" style="overflow:hidden;margin-bottom:16px">' + l.map(function (f) { var e = EST_H[f.estado] || ['am', f.estado];
           return '<button type="button" class="bccf-pe" data-f="' + esc(f.id) + '" data-t="' + esc([f.codfactura, f.codprefactura, art(f), f.cajera_nombre].join(' ')) + '"><span class="d"><b>' + esc(f.codfactura || 'Prefactura ' + f.codprefactura) + '</b><span class="l">' + esc(titulo(art(f))) + ' · ' + esc(horaRD(f.creado_en, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) + '</span></span><span class="m">' + rd(f.total) + (f.estado === 'enviada' ? '' : '<span class="bccf-pill bccf-' + e[0] + '">' + e[1] + '</span>') + '</span></button>';
         }).join('') + '</div>');
       document.getElementById('bccfRe').onclick = function () { hechas(); };
       Array.prototype.forEach.call(c.querySelectorAll('.bccf-pe'), function (b) { b.onclick = function () { abrirHecha(l.filter(function (f) { return f.id === b.getAttribute('data-f'); })[0], d.admin); }; });
       marcar(); filtrar();
-      if (d.abiertas && yaResuelta !== 'ya') pedirHechas({ accion: 'resolver' }).then(function (r) { if (r.ok && (r.resueltas || []).length && nl === _nLista && !_hecha && document.getElementById('bccfLista') === c) hechas('ya'); });
+      if (d.abiertas && yaResuelta !== 'ya') pedirCobradas({ accion: 'resolver' }).then(function (r) { if (r.ok && (r.resueltas || []).length && nl === _nLista && !_hecha && document.getElementById('bccfLista') === c) hechas('ya'); });
     });
   }
   function abrirHecha(f, admin) {
     ESTADO = nuevo(''); _hecha = f.id; marcar();
     var c = document.getElementById('bccfCuerpo'), la = document.getElementById('bccfLado'), p = document.getElementById('bccfPie'), t = f.ticket || {}, e = EST_H[f.estado] || ['am', f.estado], duda = f.estado === 'dudosa' || f.estado === 'enviando';
     if (p) { p.className = ''; p.innerHTML = ''; }
-    c.innerHTML = VOLVER.replace('Pendientes', 'Hechas') + '<div class="bccf-card bccf-vend"><div class="bccf-av" aria-hidden="true"><i class="ti ti-receipt"></i></div><div class="t"><b>' + esc(f.codfactura || 'Sin número') + '</b><span>' + (f.ncf ? 'NCF ' + esc(f.ncf) + ' · ' : '') + 'Prefactura #' + esc(f.codprefactura) + '</span></div><span class="bccf-pill bccf-' + e[0] + '">' + e[1] + '</span></div>' +
+    c.innerHTML = VOLVER.replace('Por cobrar', 'Cobradas') + '<div class="bccf-card bccf-vend"><div class="bccf-av" aria-hidden="true"><i class="ti ti-receipt"></i></div><div class="t"><b>' + esc(f.codfactura || 'Sin número') + '</b><span>' + (f.ncf ? 'NCF ' + esc(f.ncf) + ' · ' : '') + 'Prefactura #' + esc(f.codprefactura) + '</span></div><span class="bccf-pill bccf-' + e[0] + '">' + e[1] + '</span></div>' +
       '<div class="bccf-card bccf-lst">' + (t.lineas || []).map(function (l) { return '<div class="bccf-it"><div class="ic"><i class="ti ' + icono(l) + '"></i></div><div class="d">' + esc(l.cantidad) + ' × ' + esc(titulo(l.descripcion || l.codarticulo)) + '</div><div class="m">' + rd(Number(l.precio) * Number(l.cantidad)) + '</div></div>'; }).join('') + '</div>' +
       '<div class="bccf-res"><span>' + esc(horaRD(f.creado_en, { dateStyle: 'medium', timeStyle: 'short' })) + '</span><span>· ' + esc(t.caja || 'Caja') + (f.cajera_nombre ? ' · ' + esc(nombreCorto(f.cajera_nombre)) : '') + '</span></div>';
     la.innerHTML = '<div class="bccf-tot" style="margin-top:12px"><span>Total</span><b>' + rd(f.total) + '</b></div>' +
@@ -321,7 +321,7 @@
     enlazarVolver();
     var im = document.getElementById('bccfHImp'), bu = document.getElementById('bccfHBus');
     if (im) im.onclick = function () { imprimir(copia(f)); };
-    if (bu) bu.onclick = function () { bu.disabled = true; bu.textContent = 'Buscando…'; pedirHechas({ accion: 'buscar', id: f.id }).then(function (d) { if (_hecha !== f.id) return; bu.disabled = false; bu.textContent = 'Buscar otra vez'; resultado(f, d); }); };
+    if (bu) bu.onclick = function () { bu.disabled = true; bu.textContent = 'Buscando…'; pedirCobradas({ accion: 'buscar', id: f.id }).then(function (d) { if (_hecha !== f.id) return; bu.disabled = false; bu.textContent = 'Buscar otra vez'; resultado(f, d); }); };
   }
   function resultado(f, d) {
     var r = document.getElementById('bccfHRes'); if (!r) return;
@@ -331,9 +331,9 @@
     else r.innerHTML = '<div class="bccf-msg av"><i class="ti ti-alert-triangle"></i><span>' + (d.situacion === 'no_aparece' ? 'No aparece en Info Plus.' + (d.puede_liberar ? '' : ' Avise al administrador.') : d.situacion === 'sin_comprobar' ? 'No se pudo comprobar. Revísela en Info Plus.' : 'Está facturada, pero no se encontró el número. Revísela en Info Plus.') + '</span></div>' + (d.puede_liberar ? '<button type="button" class="bccf-conf" id="bccfHLib" style="justify-content:center">Permitir facturarla</button>' : '');
     var fin = function (x, m) { if (!x.ok) { aviso(x.error || 'No se guardó. Intente de nuevo.', 'error'); return; } aviso(m, 'success'); if (_hecha === f.id) volverALista(); };
     Array.prototype.forEach.call(r.querySelectorAll('[data-n]'), function (b) { b.onclick = function () { var num = b.getAttribute('data-n');
-      Promise.resolve(typeof confirmar === 'function' ? confirmar('Compruebe ' + num + ' en Info Plus.\n\n¿Es la de la prefactura ' + f.codprefactura + '?', { ok: 'Sí, es esta', peligro: false }) : false).then(function (si) { if (!si) return; b.disabled = true; pedirHechas({ accion: 'confirmar', id: f.id, factura: num }).then(function (x) { b.disabled = false; fin(x, 'Factura guardada'); if (x.ok) document.dispatchEvent(new CustomEvent('caja:facturada', { detail: { codprefactura: String(f.codprefactura) } })); }); }); }; });
+      Promise.resolve(typeof confirmar === 'function' ? confirmar('Compruebe ' + num + ' en Info Plus.\n\n¿Es la de la prefactura ' + f.codprefactura + '?', { ok: 'Sí, es esta', peligro: false }) : false).then(function (si) { if (!si) return; b.disabled = true; pedirCobradas({ accion: 'confirmar', id: f.id, factura: num }).then(function (x) { b.disabled = false; fin(x, 'Factura guardada'); if (x.ok) document.dispatchEvent(new CustomEvent('caja:facturada', { detail: { codprefactura: String(f.codprefactura) } })); }); }); }; });
     var lb = document.getElementById('bccfHLib');
-    if (lb) lb.onclick = function () { Promise.resolve(typeof pedirTexto === 'function' ? pedirTexto('Compruebe en Info Plus que no salió.\n\nMotivo para facturarla de nuevo', { placeholder: 'No salió en Info Plus' }) : null).then(function (m) { if (m == null) return; if (String(m).trim().length < 5) { aviso('Escriba el motivo.', 'error'); return; } lb.disabled = true; pedirHechas({ accion: 'liberar', id: f.id, motivo: m }).then(function (x) { lb.disabled = false; fin(x, 'Ya se puede facturar'); }); }); };
+    if (lb) lb.onclick = function () { Promise.resolve(typeof pedirTexto === 'function' ? pedirTexto('Compruebe en Info Plus que no salió.\n\nMotivo para facturarla de nuevo', { placeholder: 'No salió en Info Plus' }) : null).then(function (m) { if (m == null) return; if (String(m).trim().length < 5) { aviso('Escriba el motivo.', 'error'); return; } lb.disabled = true; pedirCobradas({ accion: 'liberar', id: f.id, motivo: m }).then(function (x) { lb.disabled = false; fin(x, 'Ya se puede facturar'); }); }); };
   }
   // La copia sale de la foto guardada al facturar: mismos artículos, pagos e IMEI. Lo recibido y la devuelta no se guardan.
   function copia(f) {
@@ -400,7 +400,7 @@
       }, function () { if (!vigente()) return; pintarError('Sin conexión. Intente de nuevo.'); });
   }
 
-  var VOLVER = '<button type="button" class="bccf-volver" id="bccfVolver"><i class="ti ti-chevron-left"></i>Pendientes</button>';
+  var VOLVER = '<button type="button" class="bccf-volver" id="bccfVolver"><i class="ti ti-chevron-left"></i>Por cobrar</button>';
   function enlazarVolver() { var v = document.getElementById('bccfVolver'); if (v) v.onclick = volverALista; }
   function pintarError(msg) {
     ESTADO.ultimo = null;
@@ -470,7 +470,7 @@
   }
   function acabada(x, est) {
     quitarSeguir(est); if (est === ESTADO) { terminada(x, est); return; }
-    aviso('Factura ' + (x.codfactura || est.pref) + ' lista en Hechas', 'success');
+    aviso('Factura ' + (x.codfactura || est.pref) + ' lista', 'success');
     document.dispatchEvent(new CustomEvent('caja:facturada', { detail: { codprefactura: String(est.pref) } }));
   }
   function comprobar(est, como) {
@@ -478,7 +478,7 @@
     var k = 0, visto = false;
     (function otra() {
       setTimeout(function () {
-        pedirHechas({ accion: 'resolver', codprefactura: String(est.pref) }).then(function (d) {
+        pedirCobradas({ accion: 'resolver', codprefactura: String(est.pref) }).then(function (d) {
           var x = d.ok && (d.resueltas || [])[0]; if (d.ok && d.existe) visto = true;
           if (x) { acabada(x, est); return; }
           if (++k < ESPERAS.length) { otra(); return; }
