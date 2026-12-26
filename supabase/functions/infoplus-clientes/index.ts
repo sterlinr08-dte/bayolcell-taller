@@ -1,6 +1,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { API, loginInfoPlus } from "../_shared/infoplus-movil.ts";
 import { nivelCliente } from "../_shared/cliente-nivel.ts";
+import { leerConReintentos } from "../_shared/reintentar.ts";
 
 // Devuelve la lista de clientes de Info Plus (GET /cliente). Trim a base/clave; redacta la clave en errores.
 // Nota (19-oct-2026): Info Plus solo manda codcliente, nombre, cedula, rnc, telefono, fechacreacion y direccion;
@@ -14,8 +15,9 @@ Deno.serve(async (req: Request) => {
   if (!(Array.isArray(yo) ? yo[0] : yo)?.actor_type) return new Response(JSON.stringify({ ok: false, error: 'Inicie sesión.' }), { status: 401, headers: cors });
   const pide = String((await req.json().catch(() => ({})))?.nivel_de ?? '').replace(/\D/g, '');
   if (pide) {
-    try { const tk = await loginInfoPlus(); if (!tk) throw new Error('login'); return new Response(JSON.stringify({ ok: true, nivel: pide === '1' ? 1 : await nivelCliente(API, tk, pide) }), { headers: cors }); }
-    catch (_e) { return new Response(JSON.stringify({ ok: false, error: 'No se pudo leer el precio del cliente.' }), { headers: cors }); }
+    if (pide === '1') return new Response(JSON.stringify({ ok: true, nivel: 1 }), { headers: cors });
+    const nivel = await leerConReintentos(async () => { const tk = await loginInfoPlus(); if (!tk) throw new Error('login'); return nivelCliente(API, tk, pide); });
+    return new Response(JSON.stringify(nivel > 0 ? { ok: true, nivel } : { ok: false, sin_nivel: nivel < 0, error: nivel < 0 ? 'El cliente no tiene precio en Info Plus.' : 'No se pudo leer el precio del cliente.' }), { headers: cors });
   }
   const BASE = (Deno.env.get('INFOPLUS_BASE') || '').trim();
   const CLAVE = (Deno.env.get('INFOPLUS_CLAVE') || '').trim();

@@ -943,3 +943,4 @@ html.bc-pf #v-recepcion .bc-mkt-consent { display: none !important; }
 html.bc-pf #v-recepcion .bcpf-nivfalta { flex: 1 1 100%; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #f0b429; border-radius: 12px; background: #fff8e6; color: #5c3b00; font-size: 14px; }
 html.bc-pf #v-recepcion .bcpf-nivfalta b { flex: 1 1 200px; font-weight: 700; }
 html.bc-pf #v-recepcion .bcpf-nivfalta button { min-height: 44px; padding: 0 14px; border: 1px solid #d9b45b; border-radius: 10px; background: #fff; color: #5c3b00; font: inherit; font-weight: 600; cursor: pointer; }
+html.bc-pf #v-recepcion .bcpf-nivfalta button:disabled { opacity: .55; cursor: default; }
