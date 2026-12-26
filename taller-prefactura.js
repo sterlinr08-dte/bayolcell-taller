@@ -568,6 +568,7 @@
     var s = st(); if (!R.num) return;
     // El aviso «usuario no enlazado» lo crea _rpInit junto al vendedor: va debajo, a todo el ancho
     var av = doc.getElementById('rxVendAviso'); if (av && R.qrow && av.parentElement !== R.qrow) { av.classList.add('bcpf-vaviso'); R.qrow.appendChild(av); }
+    avisoNivel(s);
     var items = (s && s.items) || [];
     var tt = tot(items), total = tt.total;
     var unidades = items.reduce(function (a, it) { return a + Number(it.cant); }, 0);
@@ -697,16 +698,38 @@
   // Dueño (19-oct-2026): «en Info Plus el cliente con código viene asignado el código de al por mayor».
   // 24-dic-2026 (dueño): el cliente ya trae su nivel (final, por mayor o extremo). Se pone «Por mayor» mientras se lee y se corrige al
   // llegar; guardar espera esa lectura (_rpComprobando). Con el de contado (1), «Cliente final». Se puede cambiar a mano después.
+  // 26-dic-2026: si no se pudo leer (o tarda más de 12 s), no se guarda ni se imprime hasta leerlo o escogerlo (s.nivelFalta = código).
+  function avisoNivel(s) {
+    var a = q('#v-recepcion .bcpf-nivfalta'), hay = !!(s && s.nivelFalta && String(s.nivelFalta) === String(s.codcliente));
+    if (!hay) { if (a) a.remove(); return; }
+    if (a || !R.qrow) return;
+    a = el('div', 'bcpf-nivfalta', '<b>No se leyó el precio del cliente</b><button type="button" data-otra>Reintentar</button>' + NIV.map(function (n) { return '<button type="button" data-nv="' + n[0] + '">' + n[1] + '</button>'; }).join(''));
+    a.setAttribute('role', 'alert');
+    a.addEventListener('click', function (e) {
+      var b = e.target.closest('button'), s2 = st(), n = doc.getElementById('rxNivel'); if (!b || !s2 || !n) return;
+      if (b.hasAttribute('data-otra')) { nivelDesdeCliente(s2.nivelFalta); pintarDoc(); return; }
+      s2.nivelFalta = null; n.value = b.getAttribute('data-nv'); _rpNivelCambio(); tipoDesdeNivel(); pintarDoc();
+    });
+    R.qrow.appendChild(a);
+  }
+  async function nivelListo() {
+    while (_rpComprobando.size) { toast('Comprobando…'); await Promise.all(Array.from(_rpComprobando)); }
+    var s = st(); if (!s || !s.nivelFalta || String(s.nivelFalta) !== String(s.codcliente)) return true;
+    pintarDoc(); toast('Confirme el precio del cliente.', 'error');
+    var a = q('#v-recepcion .bcpf-nivfalta'); if (a) a.scrollIntoView({ block: 'center' });
+    return false;
+  }
+  doc.addEventListener('change', function (e) { var s = st(); if (e.target && e.target.id === 'rxNivel' && s && s.nivelFalta) { s.nivelFalta = null; pintarDoc(); } });
   function nivelDesdeCliente(cod) {
     var n = doc.getElementById('rxNivel'); if (!n) return;
-    var nv = String(cod) === '1' ? '1' : '2';
+    var nv = String(cod) === '1' ? '1' : '2', s = st(); if (s) s.nivelFalta = null;
     if (n.value !== nv) { n.value = nv; try { _rpNivelCambio(); } catch (e) {} }
     tipoDesdeNivel();
     if (nv === '1') return;
-    var s = st(), p = supabaseClient.functions.invoke('infoplus-clientes', { body: { nivel_de: String(cod) } }).then(function (r) { return r && r.data && r.data.ok ? Number(r.data.nivel) : 0; }, function () { return 0; }).then(function (k) {
+    var p = Promise.race([supabaseClient.functions.invoke('infoplus-clientes', { body: { nivel_de: String(cod) } }), new Promise(function (_r, no) { setTimeout(no, 12000); })]).then(function (r) { return r && r.data && r.data.ok ? Number(r.data.nivel) : 0; }, function () { return 0; }).then(function (k) {
       _rpComprobando.delete(p);
       if (st() !== s || String(s.codcliente) !== String(cod) || n.value !== '2') return;   // ya es otra prefactura, otro cliente o lo cambió a mano
-      if (!k) { toast('No se leyó el precio del cliente. Revíselo.', 'error'); return; }
+      if (!k) { s.nivelFalta = String(cod); toast('No se leyó el precio del cliente.', 'error'); pintarDoc(); return; }
       if (k !== 2) { n.value = String(k); _rpNivelCambio(); tipoDesdeNivel(); pintarDoc(); }
     });
     _rpComprobando.add(p);
@@ -747,6 +770,7 @@
       var envG = async function (imp) {
         var s0 = st(), antes = s0 && s0.codprefactura, conEquipo = !!(val('e_marca') || val('e_modelo') || val('e_imei'));
         var soloPref = !!(s0 && s0.soloPrefactura);
+        if (s0 && (s0.items || []).length && !await nivelListo()) return;
         var r = await origG.apply(this, arguments);
         try {
           var s = st();
