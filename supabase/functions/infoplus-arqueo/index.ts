@@ -1,5 +1,6 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { quienCobra, type Cajero } from "../_shared/factura-cajero.ts";
+import { comparar, leerBilletes } from "../_shared/caja-conteo.ts";
 // 30-nov-2026 · Arqueo ordenado (dueño: foto del arqueo AR1981, «organízala mejor»; eligió A pantalla + B ticket).
 // SOLO LECTURA de la API móvil de Info Plus: lista de arqueos (Arqueo?listar=true) y un arqueo (Arqueo?codarqueo=).
 // Permiso: administrador, «Cierre de caja» (ventas_cierre_caja) o «Facturar prefacturas (cajera)» (ventas_facturar).
@@ -10,6 +11,9 @@ import { quienCobra, type Cajero } from "../_shared/factura-cajero.ts";
 // 24-dic-2026 · Auditoría (dueño: «Pásalas todas»): cada empleado ve y cierra solo el arqueo de su sucursal (los administradores,
 // todas); accion «reabrir» (solo administrador, con motivo, queda en caja_cuadres_historial); aviso de facturas con fecha
 // atrasada, solo para administradores (caja_facturas_atrasadas, sobre la copia de ventas que se actualiza cada hora).
+// 26-dic-2026 · Contar billetes (dueño: opción A, y «no necesito que se guarde en Infoplus»): acciones «contar», «conteo» y
+// «conteo_motivo». Se guardan solo en caja_conteos. El conteo se guarda aunque Info Plus no conteste; el esperado sale del
+// arqueo de Info Plus de esa tienda y día, y solo se devuelve después de guardar.
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: cors });
 const API = "https://api.infoplusplatinum.com/api/";
@@ -66,6 +70,8 @@ Deno.serve(async (req: Request) => {
   // La tienda del empleado sale de su ficha, nunca de la petición. Sin sucursal no ve ninguna.
   const yo: Cajero = await quienCobra(per.c, sb), mia = per.admin ? "" : yo.loc || "";
   if (!per.admin && !mia) return json({ ok: false, error: "Su usuario no tiene sucursal." }, 403);
+  const accion = String(body.accion || "lista");
+  if (accion === "contar" || accion === "conteo" || accion === "conteo_motivo") return conteo(accion, body, sb, yo, mia, per.admin);
   const tk = await login();
   if (!tk) return json({ ok: false, error: "No se pudo entrar a Info Plus." }, 502);
   const H = { Authorization: "Bearer " + tk };
@@ -82,7 +88,13 @@ Deno.serve(async (req: Request) => {
     const { data: at, error: eAt } = per.admin ? await sb.rpc("caja_facturas_atrasadas", { p_desde: desde, p_hasta: new Date().toISOString().slice(0, 10), p_loc: null }) : { data: [], error: null };
     const cuantas: Record<string, number> = {};
     for (const x of (eAt ? [] : at || []) as any[]) { const k = `${x.codlocalidad}|${x.fecha}`; cuantas[k] = (cuantas[k] || 0) + 1; }
-    return json({ ok: true, lista: lista.map((x) => ({ ...x, atrasadas: cuantas[`${x.codtienda}|${x.fecha}`] || 0 })), tienda: mia });
+    // Conteos del taller, uno por tienda y día (el último). Si no se pueden leer, la lista de arqueos sale igual.
+    let qc = sb.from("caja_conteos").select("id, fecha, codlocalidad, total, creado_en").gte("fecha", desde);
+    if (!per.admin) qc = qc.eq("codlocalidad", Number(mia));
+    const { data: ct } = await qc.order("creado_en", { ascending: false }).limit(400), vistos = new Set<string>();
+    const conteos = ((ct || []) as any[]).filter((x) => { const k = `${x.codlocalidad}|${x.fecha}`; return vistos.has(k) ? false : !!vistos.add(k); })
+      .map((x) => ({ id: x.id, fecha: x.fecha, codtienda: String(x.codlocalidad), tienda: NOMBRE_TIENDA[String(x.codlocalidad)], total: n(x.total) }));
+    return json({ ok: true, conteos, puede_todas: per.admin, lista: lista.map((x) => ({ ...x, atrasadas: cuantas[`${x.codtienda}|${x.fecha}`] || 0 })), tienda: mia });
   }
 
   const cod = String(body.codarqueo || "").toUpperCase().trim();
@@ -146,8 +158,58 @@ Deno.serve(async (req: Request) => {
   }
   const { data: hist } = await sb.from("caja_cuadres_historial").select("motivo, reabierto_por_nombre, reabierto_en").eq("codarqueo", cod).order("reabierto_en", { ascending: false }).limit(10);
   const historial = ((hist || []) as any[]).map((x) => ({ motivo: x.motivo, por: x.reabierto_por_nombre, en: x.reabierto_en }));
-  return json({ ok: true, arqueo: arq, cuadre, historial, atrasadas: per.admin ? await atrasadasDe(sb, arq) : null, puede_reabrir: per.admin && !!cuadre, cuentas, taller_por_banco: porBanco, taller_banco_detalle: detalleBanco, taller_banco_error: !!eTf, puede_cerrar: per.cerrar });
+  const { data: cts } = await sb.from("caja_conteos").select("*").eq("fecha", arq.fecha).eq("codlocalidad", Number(arq.codtienda)).order("creado_en", { ascending: false }).limit(20);
+  const delTaller = cts?.length ? { conteo: vistaConteo(cts), infoplus: comparar(n((cts[0] as any).total), [arq]) } : null;
+  return json({ ok: true, conteo: delTaller, arqueo: arq, cuadre, historial, atrasadas: per.admin ? await atrasadasDe(sb, arq) : null, puede_reabrir: per.admin && !!cuadre, cuentas, taller_por_banco: porBanco, taller_banco_detalle: detalleBanco, taller_banco_error: !!eTf, puede_cerrar: per.cerrar });
 });
+
+const vistaConteo = (f: any[]) => ({ id: f[0].id, fecha: f[0].fecha, codtienda: String(f[0].codlocalidad), tienda: NOMBRE_TIENDA[String(f[0].codlocalidad)], billetes: f[0].billetes, total: n(f[0].total),
+  motivo: f[0].motivo || "", motivo_por: f[0].motivo_por || "", por: f[0].contado_por_nombre || "", en: f[0].creado_en, anteriores: f.slice(1).map((x) => ({ total: n(x.total), por: x.contado_por_nombre || "", en: x.creado_en })) });
+
+// Contar, ver un conteo o ponerle el motivo. Ninguna de las tres escribe en Info Plus.
+async function conteo(accion: string, body: any, sb: any, yo: Cajero, mia: string, admin: boolean): Promise<Response> {
+  let fila: any = null;
+  if (accion === "contar") {
+    const b = leerBilletes(body.billetes), clave = String(body.clave || ""), loc = admin ? String(body.tienda || "") : mia;
+    if (!b) return json({ ok: false, error: "Revise las cantidades." }, 422);
+    if (!/^[a-z0-9-]{16,40}$/i.test(clave)) return json({ ok: false, error: "Empiece el conteo de nuevo." }, 400);
+    if (!["1", "4", "7"].includes(loc)) return json({ ok: false, error: "Elija la tienda." }, 422);
+    const fecha = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santo_Domingo" }).format(new Date());
+    const { data, error } = await sb.from("caja_conteos").insert({ clave, fecha, codlocalidad: Number(loc), billetes: b.billetes, total: b.total, contado_por_tipo: yo.tipo || "desconocido", contado_por_id: yo.id, contado_por_nombre: yo.nombre || "Empleado" }).select("*").single();
+    fila = data;
+    // Mismo envío repetido: vale el que ya se guardó.
+    if (error?.code === "23505") fila = (await sb.from("caja_conteos").select("*").eq("clave", clave).maybeSingle()).data;
+    if (!fila) return json({ ok: false, error: "No se guardó. Intente de nuevo." }, 500);
+  } else {
+    fila = (await sb.from("caja_conteos").select("*").eq("id", String(body.id || "")).maybeSingle()).data;
+    if (!fila) return json({ ok: false, error: "No se encontró el conteo." }, 404);
+  }
+  if (!admin && String(fila.codlocalidad) !== mia) return json({ ok: false, error: "Este conteo es de otra tienda." }, 403);
+  if (accion === "conteo_motivo") {
+    const motivo = String(body.motivo ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
+    if (motivo.length < 5) return json({ ok: false, error: "Escriba el motivo." }, 422);
+    const { data: g, error } = await sb.from("caja_conteos").update({ motivo, motivo_por: yo.nombre || "Empleado" }).eq("id", fila.id).is("motivo", null).select("id");
+    if (error) return json({ ok: false, error: "No se guardó. Intente de nuevo." }, 500);
+    if (!g?.length) return json({ ok: false, error: "Ya tiene motivo." }, 409);
+  }
+  const { data: todos } = await sb.from("caja_conteos").select("*").eq("fecha", fila.fecha).eq("codlocalidad", fila.codlocalidad).order("creado_en", { ascending: false }).limit(20);
+  const filas = todos?.length ? todos as any[] : [fila];
+  return json({ ok: true, conteo: vistaConteo(filas), infoplus: comparar(n(filas[0].total), await arqueosDe(String(filas[0].fecha).slice(0, 10), String(filas[0].codlocalidad))) });
+}
+
+// Arqueos de Info Plus de una tienda y día, con su detalle. null = no se pudo leer. Tope de 12 s: el conteo ya está guardado.
+async function arqueosDe(fecha: string, loc: string): Promise<any[] | null> {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const leer = (async () => {
+    const tk = await login(); if (!tk) return null;
+    const H = { Authorization: "Bearer " + tk }, j: any = await (await fetch(API + "Arqueo?listar=true", { headers: H })).json();
+    if (!Array.isArray(j?.Data)) return null;
+    const cods = j.Data.filter((x: any) => String(x.fecha || "").slice(0, 10) === fecha && TIENDA_DE(String(x.localidad || "")).cod === loc).map((x: any) => String(x.codarqueo));
+    const l = await Promise.all(cods.map((c: string) => leerArqueo(c, H)));
+    return l.some((x) => !x) ? null : l;
+  })();
+  return await Promise.race([leer, new Promise<null>((ok) => { t = setTimeout(() => ok(null), 12000); })]).catch(() => null).finally(() => clearTimeout(t));
+}
 
 // Facturas hechas después de ese día con esa fecha. `en_arqueo`: true si el contado de Info Plus ya las trae, false si no, y
 // null si no se puede saber (la copia de ventas y el arqueo no cuadran de ninguna de las dos formas).
