@@ -568,6 +568,7 @@
     var s = st(); if (!R.num) return;
     // El aviso «usuario no enlazado» lo crea _rpInit junto al vendedor: va debajo, a todo el ancho
     var av = doc.getElementById('rxVendAviso'); if (av && R.qrow && av.parentElement !== R.qrow) { av.classList.add('bcpf-vaviso'); R.qrow.appendChild(av); }
+    avisoNivel(s);
     var items = (s && s.items) || [];
     var tt = tot(items), total = tt.total;
     var unidades = items.reduce(function (a, it) { return a + Number(it.cant); }, 0);
@@ -697,19 +698,75 @@
   // Dueño (19-oct-2026): «en Info Plus el cliente con código viene asignado el código de al por mayor».
   // 24-dic-2026 (dueño): el cliente ya trae su nivel (final, por mayor o extremo). Se pone «Por mayor» mientras se lee y se corrige al
   // llegar; guardar espera esa lectura (_rpComprobando). Con el de contado (1), «Cliente final». Se puede cambiar a mano después.
+  // 26-dic-2026 (dueño: «La B es mejor pero prepara una técnica para que sí se tenga que leer»): sin leerlo no se guarda ni se imprime.
+  // El sistema lo vuelve a leer solo (5, 10, 20 y luego cada 30 s) y al tocar Guardar. Escogerlo a mano, solo un administrador.
+  // s.nivelLee = código que se está leyendo; s.nivelFalta = código que no se pudo leer.
+  var tNivel = 0;
+  function nivelAdmin() { try { return !!isAdminUser(); } catch (e) { return false; } }
+  function nivelFalta(s) { return !!(s && s.nivelFalta && String(s.nivelFalta) === String(s.codcliente)); }
+  function avisoNivel(s) {
+    var n = doc.getElementById('rxNivel'), a = q('#v-recepcion .bcpf-nivfalta'), hay = nivelFalta(s), adm = nivelAdmin();
+    if (n) { var tranca = !adm && !!s && (hay || (!!s.nivelLee && String(s.nivelLee) === String(s.codcliente))); if (tranca) { n.disabled = true; n.setAttribute('data-nivlee', '1'); } else if (n.hasAttribute('data-nivlee')) { n.disabled = false; n.removeAttribute('data-nivlee'); } }
+    if (!hay) { if (a) a.remove(); return; }
+    if (!a && R.qrow) {
+      a = el('div', 'bcpf-nivfalta', '<b></b><button type="button" data-otra>Reintentar</button>' + (adm ? NIV.map(function (n) { return '<button type="button" data-nv="' + n[0] + '">' + n[1] + '</button>'; }).join('') : ''));
+      a.setAttribute('role', 'status');
+      a.addEventListener('click', function (e) {
+        var b = e.target.closest('button'), s2 = st(), n2 = doc.getElementById('rxNivel'); if (!b || !s2 || !n2 || !s2.nivelFalta) return;
+        if (b.hasAttribute('data-otra')) { leerNivel(s2.nivelFalta, 0); return; }
+        if (!nivelAdmin()) return;
+        clearTimeout(tNivel); s2.nivelFalta = null; n2.value = b.getAttribute('data-nv'); _rpNivelCambio(); tipoDesdeNivel(); pintarDoc();
+      });
+      R.qrow.appendChild(a);
+    }
+    if (a) { var t = s.nivelLee ? 'Leyendo el precio del cliente…' : s.nivelSin ? (adm ? 'Este cliente no tiene precio en Info Plus. Escójalo' : 'Este cliente no tiene precio en Info Plus. Avise al administrador') : 'No se leyó el precio del cliente', b = q('b', a); if (b.textContent !== t) b.textContent = t; q('[data-otra]', a).disabled = !!s.nivelLee; }
+  }
+  function leerNivel(cod, vez) {
+    clearTimeout(tNivel); cod = String(cod);
+    var s = st(), n = doc.getElementById('rxNivel'); if (!s || !n || (s.nivelLee === cod && vez !== 'nuevo')) return;
+    var turno = s.nivelTurno = (s.nivelTurno || 0) + 1; s.nivelLee = cod;
+    var corte, p = Promise.race([supabaseClient.functions.invoke('infoplus-clientes', { body: { nivel_de: cod } }), new Promise(function (_r, no) { corte = setTimeout(no, 12000); })]).then(function (r) { return r && r.data ? (r.data.ok ? Number(r.data.nivel) || 0 : r.data.sin_nivel ? -1 : 0) : 0; }, function () { return 0; }).then(function (k) {
+      clearTimeout(corte); n = doc.getElementById('rxNivel') || n; _rpComprobando.delete(p);
+      if (s.nivelTurno !== turno) return;
+      s.nivelLee = null;
+      if (st() !== s || String(s.codcliente) !== cod) return;   // ya es otra prefactura u otro cliente
+      if (nivelAdmin() && !s.nivelFalta && n.value !== '2') { pintarDoc(); return; }   // un administrador lo escogió a mano
+      if (!(k > 0)) {
+        var i = typeof vez === 'number' ? vez : 0;
+        if (!s.nivelFalta) toast('No se leyó el precio del cliente.', 'error');
+        s.nivelFalta = cod; s.nivelSin = k < 0; pintarDoc();
+        if (s.nivelSin) return;   // Info Plus contestó: repetir no lo cambia. Queda «Reintentar» por si lo corrigen en la ficha.
+        tNivel = setTimeout(function otra() {
+          if (st() !== s || !nivelFalta(s) || s.nivelFalta !== cod) return;
+          if (doc.hidden || !q('#v-recepcion') || !q('#v-recepcion').offsetParent) { tNivel = setTimeout(otra, 5000); return; }   // solo con la pantalla a la vista
+          leerNivel(cod, i + 1);
+        }, [5000, 10000, 20000][i] || 30000);
+        return;
+      }
+      s.nivelFalta = null;
+      if (String(s.nivel) !== String(k) || n.value !== String(k)) { n.value = String(k); _rpNivelCambio(); }
+      tipoDesdeNivel(); pintarDoc();
+    });
+    _rpComprobando.add(p); pintarDoc();
+  }
+  // Antes de guardar: espera la lectura, o la intenta otra vez. Si el precio cambió, no guarda: se revisa el total nuevo.
+  async function nivelListo() {
+    var s = st(), antes = s && s.nivel;
+    if (nivelFalta(s) && !s.nivelLee) leerNivel(s.nivelFalta, 0);
+    while (_rpComprobando.size) { toast('Comprobando…'); await Promise.all(Array.from(_rpComprobando)); }
+    if (st() !== s) return false;
+    if (nivelFalta(s)) { pintarDoc(); toast(s.nivelSin ? 'Cliente sin precio. No se guardó.' : 'No se leyó el precio. No se guardó.', 'error'); var a = q('#v-recepcion .bcpf-nivfalta'); if (a) a.scrollIntoView({ block: 'center' }); return false; }
+    if (s && s.nivel !== antes) { toast('Cambió el precio. Revise y guarde.', 'error'); return false; }
+    return true;
+  }
+  doc.addEventListener('change', function (e) { var s = st(); if (e.target && e.target.id === 'rxNivel' && s && s.nivelFalta && nivelAdmin()) { clearTimeout(tNivel); s.nivelFalta = null; pintarDoc(); } });
   function nivelDesdeCliente(cod) {
-    var n = doc.getElementById('rxNivel'); if (!n) return;
+    var n = doc.getElementById('rxNivel'), s = st(); if (!n || !s) return;
+    clearTimeout(tNivel); s.nivelFalta = null; s.nivelSin = false; s.nivelLee = null; s.nivelTurno = (s.nivelTurno || 0) + 1;
     var nv = String(cod) === '1' ? '1' : '2';
     if (n.value !== nv) { n.value = nv; try { _rpNivelCambio(); } catch (e) {} }
     tipoDesdeNivel();
-    if (nv === '1') return;
-    var s = st(), p = supabaseClient.functions.invoke('infoplus-clientes', { body: { nivel_de: String(cod) } }).then(function (r) { return r && r.data && r.data.ok ? Number(r.data.nivel) : 0; }, function () { return 0; }).then(function (k) {
-      _rpComprobando.delete(p);
-      if (st() !== s || String(s.codcliente) !== String(cod) || n.value !== '2') return;   // ya es otra prefactura, otro cliente o lo cambió a mano
-      if (!k) { toast('No se leyó el precio del cliente. Revíselo.', 'error'); return; }
-      if (k !== 2) { n.value = String(k); _rpNivelCambio(); tipoDesdeNivel(); pintarDoc(); }
-    });
-    _rpComprobando.add(p);
+    if (nv === '2') leerNivel(cod, 'nuevo'); else pintarDoc();
   }
 
   // Envolver las funciones que pintan para que el documento se actualice solo
@@ -747,6 +804,7 @@
       var envG = async function (imp) {
         var s0 = st(), antes = s0 && s0.codprefactura, conEquipo = !!(val('e_marca') || val('e_modelo') || val('e_imei'));
         var soloPref = !!(s0 && s0.soloPrefactura);
+        if (s0 && (s0.items || []).length && !await nivelListo()) return;
         var r = await origG.apply(this, arguments);
         try {
           var s = st();

@@ -7,6 +7,6 @@ export async function nivelCliente(api: string, tk: string, cod: string): Promis
   const j: any = await r.json(), c = (Array.isArray(j?.Data) ? j.Data : []).find((x: any) => String(x?.codcliente ?? "").trim() === cod);
   const n = Number(c?.codnivelprecio);
   if (r.ok && n === 5) return 2;
-  if (!r.ok || !(n === 1 || n === 2 || n === 3)) throw new Error("nivel del cliente");
+  if (!r.ok || !(n === 1 || n === 2 || n === 3)) throw new Error(r.ok && Array.isArray(j?.Data) && Number(j?.Status) === 200 ? "sin nivel" : "nivel del cliente");   // «sin nivel»: contestó bien y la ficha no lo trae
   return n;
 }
