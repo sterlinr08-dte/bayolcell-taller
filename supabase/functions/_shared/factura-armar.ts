@@ -3,6 +3,8 @@ import { aplicarCambios, codigosExtra, hayCambios, NIVELES } from "./factura-cam
 import { aplicarCarro, codigosCarro, leerDirecta, reglaDe } from "./factura-carro.ts";
 import { leerExistencia, llevaInventario, sinEntrada, sinExistencia } from "./factura-existencia.ts";
 import type { Cajero } from "./factura-cajero.ts";
+import { nivelCliente } from "./cliente-nivel.ts";
+import { API, loginInfoPlus } from "./infoplus-movil.ts";
 import { lectorConsulta, revisarPrefactura, type Detalle, type Revision } from "./prefactura-estado.ts";
 // 01-dic-2026 · Armado de la factura, compartido por «infoplus-factura-preparar» (vista previa) y «infoplus-factura-enviar»
 // (envío real, apagado por defecto). Un solo armado para que la vista previa y el envío nunca digan cosas distintas.
@@ -11,22 +13,13 @@ import { lectorConsulta, revisarPrefactura, type Detalle, type Revision } from "
 // Reglas: ver la cabecera de infoplus-factura-preparar/index.ts.
 export const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
 export const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: cors });
-export const API = "https://api.infoplusplatinum.com/api/";
+export { API, loginInfoPlus };
 const TIENDAS: Record<string, string> = { "7": "Navarrete" };
 export const FORMAS: Record<string, number> = { efectivo: 1, tarjeta: 3, transferencia: 6, equipo: 7 };
 const NOMBRE_FORMA: Record<string, string> = { efectivo: "Efectivo", tarjeta: "Tarjeta", transferencia: "Transferencia", equipo: "Equipo recibido" };
 const ORDEN_FORMAS = [1, 2, 3, 11, 6, 7];
 export const SB_URL = Deno.env.get("SUPABASE_URL") || "";
 export const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") || "";
-
-export async function loginInfoPlus(): Promise<string> {
-  const U = (Deno.env.get("INFOPLUS_MOVIL_USUARIO") || "").trim(), P = (Deno.env.get("INFOPLUS_MOVIL_CLAVE") || "").trim();
-  if (!U || !P) return "";
-  const [user, dom] = U.split("@");
-  const r = await fetch(API + "Login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ Username: user, Password: P, Domain: dom || "" }) });
-  const j: any = await r.json().catch(() => null);
-  return String((Array.isArray(j?.Data) ? j.Data[0] : j?.Data)?.jwt || "");
-}
 
 export const hoyRD = () => {
   const p = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santo_Domingo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).formatToParts(new Date());
@@ -80,14 +73,15 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   const BASE = (Deno.env.get("INFOPLUS_BASE") || "bayol").trim(), CLAVE = (Deno.env.get("INFOPLUS_CLAVE") || "").trim();
   let p: any;
   if (directa) {
-    let c: any = null;
+    let c: any = null, suNivel = 1;
     if (directa.codcliente !== "1") {
       try { c = await clienteInfo(BASE, CLAVE, directa.codcliente); } catch (_e) { return { falla: { ok: false, error: "No se pudo leer el cliente. Intente de nuevo." }, status: 502 }; }
       if (!c) return { falla: { ok: false, error: "Ese cliente no está en Info Plus." }, status: 404 };
+      try { suNivel = await nivelCliente(API, tk, directa.codcliente); } catch (_e) { return { falla: { ok: false, error: "No se pudo leer el precio del cliente. Intente de nuevo." }, status: 502 }; }
     }
-    // El administrador sin sucursal cobra en Navarrete, la única tienda que factura aquí. Con código = por mayor, como en Prefactura.
+    // El administrador sin sucursal cobra en Navarrete, la única tienda que factura aquí. El nivel de precio sale de la ficha del cliente.
     p = { codlocalidad: opc.cajero?.loc || (opc.admin ? "7" : ""), codempleado: opc.cajero?.cod || "", codcliente: directa.codcliente, nombre: c ? String(c.nombre || "").trim() : directa.nombre || "CONTADO",
-      telefono: c ? String(c.telefono || "").replace(/\D/g, "") : directa.telefono, cedula: c ? String(c.cedula || "").replace(/\D/g, "") : directa.cedula, codnivelprecio: c ? 2 : 1, fecha: hoyRD().fecha, detallesPreFactura: [] };
+      telefono: c ? String(c.telefono || "").replace(/\D/g, "") : directa.telefono, cedula: c ? String(c.cedula || "").replace(/\D/g, "") : directa.cedula, codnivelprecio: suNivel, fecha: hoyRD().fecha, detallesPreFactura: [] };
   } else {
     const r = await fetch(API + "PreFactura?buscaruno=true&codprefactura=" + encodeURIComponent(codprefactura), { headers: { Authorization: "Bearer " + tk } });
     const j: any = await r.json().catch(() => null);

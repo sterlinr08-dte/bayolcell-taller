@@ -695,13 +695,21 @@
     if (t.value !== tipo) { t.value = tipo; try { toggleRncRecepcion(); } catch (e) {} }
   }
   // Dueño (19-oct-2026): «en Info Plus el cliente con código viene asignado el código de al por mayor».
-  // Al elegir un cliente con código propio, el precio pasa a «Por mayor»; con el de contado (1), a «Cliente final».
-  // Se puede cambiar a mano después. (La API de clientes de Info Plus no trae el nivel de cada cliente.)
+  // 24-dic-2026 (dueño): el cliente ya trae su nivel (final, por mayor o extremo). Se pone «Por mayor» mientras se lee y se corrige al
+  // llegar; guardar espera esa lectura (_rpComprobando). Con el de contado (1), «Cliente final». Se puede cambiar a mano después.
   function nivelDesdeCliente(cod) {
     var n = doc.getElementById('rxNivel'); if (!n) return;
     var nv = String(cod) === '1' ? '1' : '2';
     if (n.value !== nv) { n.value = nv; try { _rpNivelCambio(); } catch (e) {} }
     tipoDesdeNivel();
+    if (nv === '1') return;
+    var s = st(), p = supabaseClient.functions.invoke('infoplus-clientes', { body: { nivel_de: String(cod) } }).then(function (r) { return r && r.data && r.data.ok ? Number(r.data.nivel) : 0; }, function () { return 0; }).then(function (k) {
+      _rpComprobando.delete(p);
+      if (st() !== s || String(s.codcliente) !== String(cod) || n.value !== '2') return;   // ya es otra prefactura, otro cliente o lo cambió a mano
+      if (!k) { toast('No se leyó el precio del cliente. Revíselo.', 'error'); return; }
+      if (k !== 2) { n.value = String(k); _rpNivelCambio(); tipoDesdeNivel(); pintarDoc(); }
+    });
+    _rpComprobando.add(p);
   }
 
   // Envolver las funciones que pintan para que el documento se actualice solo

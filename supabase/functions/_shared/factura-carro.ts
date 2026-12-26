@@ -61,6 +61,20 @@ export function aplicarCarro(base: any[], nivelBase: number, c: any, q: { regla:
       out.push({ codarticulo: k, precio, cantidad: cant, codunidad: 1, descripcion: d || nombre(k), extra: true });
     }
   }
+  // Quitar un artículo y agregarlo otra vez (o subirle la cantidad a otra línea suya más barata) no puede bajar lo que traía la prefactura.
+  // No importa el recorrido, solo cómo queda: por artículo, las unidades más caras de ahora contra las que traía, precio con precio.
+  // Llevar menos sí se puede: si ahora hay menos unidades, se perdonan las más caras. Los regalos (0) no cuentan.
+  if (q.regla === "subir" || (q.regla === "minimo" && nivel === nivelBase)) for (const k of new Set(base.map((b) => String(b.codarticulo)))) {
+    if (q.regla === "minimo" && Number(q.arts.get(k)?.niveles_min?.[String(nivel)] || 0) > 0) continue;
+    const grupos = (l: any[]) => l.filter((x) => String(x.codarticulo) === k && Number(x.precio) > 0 && Number(x.cantidad) > 0).map((x) => ({ p: r2(Number(x.precio)), c: Number(x.cantidad) })).sort((a, b) => b.p - a.p);
+    const antes = grupos(base), ahora = grupos(out), cuantas = (l: { c: number }[]) => l.reduce((s, x) => s + x.c, 0);
+    let menos = cuantas(antes) - cuantas(ahora);
+    while (menos > 1e-9 && antes.length) { const c = Math.min(menos, antes[0].c); antes[0].c -= c; menos -= c; if (antes[0].c <= 1e-9) antes.shift(); }
+    while (antes.length && ahora.length) {
+      if (ahora[0].p < antes[0].p) { const m = `${nombre(k)} no puede bajar de ${rd(antes[0].p)}.`; if (!errores.includes(m)) errores.push(m); break; }
+      const c = Math.min(antes[0].c, ahora[0].c); antes[0].c -= c; ahora[0].c -= c; if (antes[0].c <= 1e-9) antes.shift(); if (ahora[0].c <= 1e-9) ahora.shift();
+    }
+  }
   base.forEach((b, i) => { if (!usadas.has(i)) registro.push({ campo: "quitado", codarticulo: String(b.codarticulo), antes: r2(Number(b.precio || 0)), despues: 0, cantidad: Number(b.cantidad || 0) }); });
   if (out.length && !(out.reduce((s, l) => s + l.precio * l.cantidad, 0) > 0)) errores.push("El total no puede ser RD$ 0.00.");
   return { lineas: out, nivel, registro, errores, avisos };
