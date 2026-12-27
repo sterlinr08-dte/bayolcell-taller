@@ -478,6 +478,18 @@
   document.addEventListener('mousedown', function () { _abajo = true; clearTimeout(_tSuelta); _tSuelta = setTimeout(soltar, 500); }, true);
   document.addEventListener('click', function () { if (_abajo) soltar(); }, true);   // el recorrido del toque ya está fijado: el botón lo recibe igual
   function alSoltar(f) { if (_abajo) _cola = f; else f(); }
+  // Existencia en 0 no se factura (dueño, 27-dic-2026): no entra por ningún lado. Si la copia del taller dice 0 se pregunta en vivo, por si
+  // acaba de llegar. El servidor lo revisa igual antes de cobrar.
+  function hayAqui(a) { return !!LIBRE[String(a.codigo)] || /^\s*SERVICIO\b/i.test(a.descripcion || '') || Number((a.existencias || {})['7']) > 0; }
+  function meter(a, imei) {
+    var est = ESTADO, cli = cliente();
+    var listo = function (si) { if (est !== ESTADO || est.fin || est.ocupada) return false; if (!si) { aviso('Sin existencia en Navarrete', 'error'); return false; } agregar(a, imei || ''); return true; };
+    if (hayAqui(a) || quitada(String(a.codigo))) return Promise.resolve(listo(true));
+    if (!cli) return Promise.resolve(listo(false));
+    return Promise.race([Promise.resolve(cli.functions.invoke('infoplus-existencia-art', { body: { codarticulo: String(a.codigo) } })), new Promise(function (r) { setTimeout(r, 6000); })]).then(function (r) {
+      var d = r && r.data, si = !!(d && d.ok && Number((d.existencias || {})['7']) > 0), c = deCatalogo(a.codigo); if (si && c) c.existencias = d.existencias; return listo(si);
+    }, function () { return listo(false); });
+  }
   function agregar(a, imei) {
     if (!ESTADO.carro || ESTADO.fin || ESTADO.ocupada) return;
     var cod = String(a.codigo), ya = ESTADO.carro.filter(function (x) { return x.cod === cod && x.precio > 0 && cod !== '1121'; })[0];
@@ -934,8 +946,8 @@
       almacen: '7', nivel: function () { return ESTADO.nivel; }, precio: precioEntra, libre: function (a) { return !!LIBRE[String(a.codigo)]; },
       van: function (a) { return (ESTADO.carro || []).reduce(function (n, x) { return n + (x.cod === String(a.codigo) ? x.cant : 0); }, 0); },
       cliente: function () { var s = (ESTADO.ultimo || {}).resumen || {}, c = ESTADO.pref ? { cod: String(s.cliente || '1'), nombre: s.cliente_nombre } : ESTADO.cli; return c.cod === '1' ? '' : titulo(c.nombre); },
-      agregar: function (a, imei) { var est = ESTADO; return alDia(a).then(function (x) { if (est !== ESTADO || est.fin || est.ocupada) return false; agregar(x, imei || ''); return true; }); },
-      catalogo: function () { if (typeof abrirBuscadorArticulos === 'function') abrirBuscadorArticulos(null, function (a) { agregar(a, ''); }); },
+      agregar: function (a, imei) { var est = ESTADO; return alDia(a).then(function (x) { return est === ESTADO && meter(x, imei); }); },
+      catalogo: function () { if (typeof abrirBuscadorArticulos === 'function') abrirBuscadorArticulos(null, function (a) { meter(a, ''); }); },
       sugeridos: sugeridos, fama: function (a) { var p = _sug && _sug.puesto[String(a.codigo)]; return p == null ? 999 : p; },
       sinCatalogo: function (t) { _sinCat = true; var i = document.getElementById('bccfArt'), r = document.getElementById('bccfArtRes'); if (!i || !r) return; i.value = t; i.focus(); if (t) buscarArt(i, r); },
       alCerrar: function () { var i = document.getElementById('bccfArt'); if (i && i.offsetParent && window.matchMedia('(min-width:1024px)').matches) i.focus(); }
@@ -954,7 +966,7 @@
     var pide = esImei ? cli.from('infoplus_seriales').select('codproducto').eq('imei', dig).limit(1).then(function (r) { if (!r || r.error) throw 0; var c = r.data && r.data[0] && r.data[0].codproducto; return c == null ? [] : leer(function (x) { return x.eq('codigo', c).limit(1); }); })
       : esCod ? leer(function (x) { return x.eq('codigo', v).limit(1); }).then(function (l) { return l.length ? l : leer(function (x) { return x.ilike('descripcion', '%' + v + '%').limit(12); }); })
       : leer(function (x) { return x.ilike('descripcion', '%' + pal.join('%') + '%').limit(12); });
-    var poner = function (a) { res.innerHTML = ''; q.value = ''; agregar(a, esImei ? dig : ''); var x = document.getElementById('bccfArt'); if (x && window.matchMedia('(min-width:1024px)').matches) x.focus(); };
+    var poner = function (a) { res.innerHTML = ''; q.value = ''; meter(a, esImei ? dig : ''); var x = document.getElementById('bccfArt'); if (x && window.matchMedia('(min-width:1024px)').matches) x.focus(); };
     pide.then(function (l) {
       if (n !== _nArt || !document.body.contains(res)) return;
       if (solo && l.length === 1) { poner(l[0]); return; }
