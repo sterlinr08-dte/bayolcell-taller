@@ -182,12 +182,14 @@
   // Teclado (PC): F2 buscar artículo · F9 cobrar · F10 nueva · Alt+1–4 forma de pago · Ctrl+Enter cobra e imprime.
   function escTecla(e) {
     var vista = document.getElementById('v-facturar'); if (!vista || !vista.classList.contains('active') || !document.getElementById('bcCajaFondo')) return;
+    if (document.getElementById('modalBuscadorArt')) return;
+    if (_busca && _busca.abierta()) { if (e.key === 'Escape') _busca.cerrar(); if (/^F(2|9|10)$/.test(e.key)) e.preventDefault(); return; }   // con la ventana de artículos abierta no se cobra ni se limpia
     var enCampo = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
     var mc = document.getElementById('modalConfirm'); if (mc) { if (e.key === 'Escape') { var no = mc.querySelector('#confCancel'); if (no) no.click(); } return; }
     var velo = document.querySelector('#facturarContenido .fx-velo:not([hidden])');
     if (e.key === 'Escape') { if (velo) { cerrarVent(velo); return; } var rs = document.getElementById('bccfArtRes'); if (rs) rs.innerHTML = ''; if (enCampo && vista.contains(e.target)) e.target.blur(); return; }
     if (velo) return;
-    if (e.key === 'F2') { e.preventDefault(); var i = document.getElementById('bccfArt'); if (i && i.offsetParent) { i.focus(); i.select(); } return; }
+    if (e.key === 'F2') { e.preventDefault(); var i = document.getElementById('bccfArt'); if (i && i.offsetParent && !abrirBusca('')) { i.focus(); i.select(); } return; }
     if (e.key === 'F10') { e.preventDefault(); nueva(); return; }
     if (e.key === 'F9') { e.preventDefault(); var s = document.getElementById('bccfCobrar'); if (s && !s.disabled) s.click(); return; }
     var dig = /^Digit([1-4])$/.exec(e.code || '');
@@ -231,7 +233,7 @@
     document.getElementById('bccfVerH').onclick = function () { abrirLista('hechas'); };
     document.getElementById('bccfNueva').onclick = nueva;
     if (typeof num === 'string' && /^\d+$/.test(num)) { jalar(num); return; }
-    enBlanco(); contar(); leerPendientes().then(contar);
+    enBlanco(); contar(); leerPendientes().then(contar); pedirSugeridos();
   }
   // ---- Ventanas ----
   var _antes = null;
@@ -267,6 +269,7 @@
     if (window.matchMedia('(min-width:1024px)').matches) setTimeout(function () { var a = document.getElementById('bccfArt'), v = document.querySelector('#facturarContenido .fx-velo:not([hidden])'); if (a && !v && a.offsetParent) a.focus(); }, 60);
   }
   function marcar() {
+    if (_busca) _busca.cerrar();
     var h = document.querySelector('.bccf-hoja'); if (h) { h.classList.toggle('modo-hecha', !!_hecha); h.classList.remove('modo-fin', 'modo-ya'); }
     Array.prototype.forEach.call(document.querySelectorAll('.bccf-pe'), function (b) { b.setAttribute('aria-current', String(b.hasAttribute('data-f') ? b.getAttribute('data-f') === _hecha : b.getAttribute('data-p') === ESTADO.pref)); });
     var s = document.getElementById('bccfSub'); if (s) s.textContent = _hecha ? '' : (ESTADO.pref ? 'Prefactura #' + ESTADO.pref : 'Sin prefactura') + ' · ' + new Date().toLocaleDateString('es-DO', { timeZone: 'America/Santo_Domingo', day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -475,6 +478,18 @@
   document.addEventListener('mousedown', function () { _abajo = true; clearTimeout(_tSuelta); _tSuelta = setTimeout(soltar, 500); }, true);
   document.addEventListener('click', function () { if (_abajo) soltar(); }, true);   // el recorrido del toque ya está fijado: el botón lo recibe igual
   function alSoltar(f) { if (_abajo) _cola = f; else f(); }
+  // Existencia en 0 no se factura (dueño, 27-dic-2026): no entra por ningún lado. Si la copia del taller dice 0 se pregunta en vivo, por si
+  // acaba de llegar. El servidor lo revisa igual antes de cobrar.
+  function hayAqui(a) { return !!LIBRE[String(a.codigo)] || /^\s*SERVICIO\b/i.test(a.descripcion || '') || Number((a.existencias || {})['7']) > 0; }
+  function meter(a, imei) {
+    var est = ESTADO, cli = cliente();
+    var listo = function (si) { if (est !== ESTADO || est.fin || est.ocupada) return false; if (!si) { aviso('Sin existencia en Navarrete', 'error'); return false; } agregar(a, imei || ''); return true; };
+    if (hayAqui(a) || quitada(String(a.codigo))) return Promise.resolve(listo(true));
+    if (!cli) return Promise.resolve(listo(false));
+    return Promise.race([Promise.resolve(cli.functions.invoke('infoplus-existencia-art', { body: { codarticulo: String(a.codigo) } })), new Promise(function (r) { setTimeout(r, 6000); })]).then(function (r) {
+      var d = r && r.data, si = !!(d && d.ok && Number((d.existencias || {})['7']) > 0), c = deCatalogo(a.codigo); if (si && c) c.existencias = d.existencias; return listo(si);
+    }, function () { return listo(false); });
+  }
   function agregar(a, imei) {
     if (!ESTADO.carro || ESTADO.fin || ESTADO.ocupada) return;
     var cod = String(a.codigo), ya = ESTADO.carro.filter(function (x) { return x.cod === cod && x.precio > 0 && cod !== '1121'; })[0];
@@ -838,13 +853,16 @@
     if (!fijo && cli.cod === '1') h += '<div class="fx-datos">' + [['tel', 'WhatsApp', '809-123-4567', 'tel'], ['nombre', 'Nombre', 'Ej. Juan Pérez', 'text'], ['ced', 'Cédula', '001-0000000-0', 'numeric']].map(function (c) { return '<label>' + c[1] + '<input data-c="' + c[0] + '" autocomplete="off" inputmode="' + c[3] + '" placeholder="' + c[2] + '" value="' + esc(cli[c[0]]) + '"></label>'; }).join('') + '</div>';
     h += '<div class="fx-rap" role="group" aria-label="Accesos rápidos">' + RAPIDOS.map(function (r) { var a = deCatalogo(r[0]); return '<button type="button" data-rap="' + r[0] + '" aria-pressed="' + (puestos.indexOf(r[0]) >= 0) + '"><i class="ti ' + r[1] + '"></i><span class="tx"><b>' + r[2] + '</b><small style="display:block">' + (r[3] ? rd(precioDe((a && a.niveles) || r[3], e.nivel)).replace(/\.00$/, '') : 'Precio libre') + '</small></span></button>'; }).join('') + '</div>' +
       '<div class="fx-busca" data-bcbp-no><label class="bccf-campo" for="bccfArt"><i class="ti ti-scan"></i><input id="bccfArt" autocomplete="off" placeholder="Buscar o escanear artículo" aria-label="Buscar o escanear artículo"></label><div id="bccfArtRes"></div></div>';
+    var ac = document.activeElement, foco = ac && ac.id === 'bccfArt' ? ac.value : null;   // el lector no pierde el campo si esto se repinta
     t.innerHTML = h;
+    if (foco !== null) { var na = document.getElementById('bccfArt'); na.value = foco; na.focus(); }
     var cb = document.getElementById('bccfCliB'); if (cb) cb.onclick = elegirCliente;
     Array.prototype.forEach.call(t.querySelectorAll('[data-niv]'), function (b) { b.onclick = function () { ponerNivel(Number(b.getAttribute('data-niv'))); }; });
     Array.prototype.forEach.call(t.querySelectorAll('[data-rap]'), function (b) { b.onclick = function () { rapido(b.getAttribute('data-rap')); }; });
     Array.prototype.forEach.call(t.querySelectorAll('[data-c]'), function (i) { i.addEventListener('input', function () { e.cli[i.getAttribute('data-c')] = i.value; sucio(); clearTimeout(_tPagos); if (e.carro.length) _tPagos = setTimeout(preparar, 900); else e.enviada = e.edicion; }); });
     var q = document.getElementById('bccfArt'), res = document.getElementById('bccfArtRes');
-    q.addEventListener('input', function () { clearTimeout(_tArt); _tArt = setTimeout(function () { buscarArt(q, res); }, 280); });
+    q.addEventListener('click', function () { if (!q.value) abrirBusca(''); });
+    q.addEventListener('input', function () { clearTimeout(_tArt); if (/[a-záéíóúñ]/i.test(q.value) && abrirBusca(q.value)) { q.value = ''; res.innerHTML = ''; _nArt++; return; } _tArt = setTimeout(function () { buscarArt(q, res); }, 280); });
     q.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter') { ev.preventDefault(); clearTimeout(_tArt); buscarArt(q, res, true); }
       if (ev.key === 'ArrowDown') { var p = res.querySelector('button'); if (p) { ev.preventDefault(); p.focus(); } }
@@ -865,6 +883,81 @@
       ESTADO.desc = v; tocar();
     });
   }
+  // ---- Ventana «Buscar artículo» (dueño, 27-dic-2026: «ponlo así en factura también»): la de Prefactura (taller-recepcion.js) con las
+  // reglas de Factura: Navarrete, nivel de esta venta y agregar(). Se abre al tocar el campo, con F2 o al escribir una letra; el lector
+  // y los números siguen entrando por el campo.
+  var _busca = null, _sinCat = false;
+  function lineaDe(cod) { return (ESTADO.carro || []).filter(function (x) { return x.cod === cod && x.precio > 0 && cod !== '1121'; })[0]; }
+  // El precio con el que va a entrar: el que traía, el de su línea o el de lista (mismo orden que agregar()).
+  function precioEntra(a) {
+    var cod = String(a.codigo), b = ESTADO.carro ? quitada(cod) : null, ya = ESTADO.carro && lineaDe(cod);
+    if (b) return (ESTADO.carro.filter(function (x) { return x.i === b.i; })[0] || b).precio;
+    return ya ? ya.precio : precioDe(a.niveles, ESTADO.nivel);
+  }
+  // Se relee al agregar: el catálogo de la pantalla puede tener horas. Si tarda o falla, va con lo que se ve y el servidor lo revisa.
+  function alDia(a) {
+    var cli = cliente(); if (!cli) return Promise.resolve(a);
+    var lee = Promise.resolve(cli.from('infoplus_articulos').select('codigo,descripcion,niveles,niveles_min,existencias').eq('codigo', String(a.codigo)).limit(1)).then(function (r) { return (r && !r.error && r.data && r.data[0]) || a; }, function () { return a; });
+    return Promise.race([lee, new Promise(function (r) { setTimeout(function () { r(a); }, 1500); })]);
+  }
+  // Qué se vende y qué va con qué en Navarrete (función factura_sugeridos: solo códigos). Sin ella la ventana abre con el catálogo normal.
+  var _sug = null, _sugPide = false;
+  function pedirSugeridos() {
+    var cli = cliente(); if (_sug || _sugPide || !cli || typeof cli.rpc !== 'function') return; _sugPide = true;
+    Promise.resolve(cli.rpc('factura_sugeridos', { p_tienda: 7 })).then(function (r) {
+      var d = r && !r.error && r.data; if (!d || !Array.isArray(d.top)) return;
+      var puesto = {}; d.top.forEach(function (c, i) { puesto[c] = i; }); _sug = { top: d.top, con: d.con || {}, grupo: d.grupo || {}, puesto: puesto }; if (_busca) _busca.repintar();
+    }, function () { });   // si no se puede, no se insiste hasta recargar la página
+  }
+  function grupoDe(d) { return String(d || '').trim().split(/\s+/)[0].toUpperCase(); }
+  window.__bccfSug = function (d) { if (d) { var p = {}; d.top.forEach(function (c, i) { p[c] = i; }); d.puesto = p; _sug = d; } else { _sug = null; _sugPide = false; pedirSugeridos(); } };   // solo para las pruebas
+  function deEquipo(d) { return /^\s*(CELULAR|IPHONE|PANTALLA|BATERIA)|ANDROID/i.test(d || ''); }
+  // ¿Le sirve a ese equipo? iPhone hasta el 14 lleva Lightning; del 15 en adelante y los demás, Tipo C. Lo que es solo de una marca no va con la otra.
+  function sirve(equipo, sug) {
+    var v = String(equipo || '').toUpperCase(), x = String(sug || '').toUpperCase(), ip = /IPHONE/.test(v), n = /IPHONE\s+(\d+)/.exec(v), soloIp = /IPHONE/.test(x) && !/SAMSUNG|ANDROID/.test(x);
+    if (/ DIAL /.test(v)) return false;   // de teclas: ni cover ni lámina
+    if (/^\s*(CARGADOR|CABLE)/.test(x)) return ip && !(n && Number(n[1]) >= 15) ? soloIp : !soloIp && /TIPO C/.test(x);
+    return ip ? !/ANDROID/.test(x) : !soloIp;
+  }
+  function sugeridos() {
+    var g = { va: [], top: [] }; if (!_sug) return g;
+    var en = {}, pts = {}, hay = function (a) { return !!a && !en[a.codigo] && Number((a.existencias || {})['7']) > 0; };
+    var venta = (ESTADO.carro || []).filter(function (x) { en[x.cod] = 1; return !LIBRE[x.cod]; }).map(function (x) { return { cod: x.cod, d: (deCatalogo(x.cod) || {}).descripcion || x.desc || '' }; });
+    var equipos = venta.filter(function (x) { return deEquipo(x.d); }), va = function (a) { return hay(a) && (!equipos.length || equipos.some(function (e) { return sirve(e.d, a.descripcion); })); };
+    venta.forEach(function (x) {
+      var suma = function (l, peso) { (l || []).forEach(function (c, i) { var a = deCatalogo(c); if (va(a) && (peso === 1 || !/^(PANTALLA|BATERIA)$/.test(grupoDe(a.descripcion)))) pts[c] = Math.max(pts[c] || 0, peso * (10 - i)); }); };   // por grupo nunca una pantalla o batería: sería de otro modelo
+      suma(_sug.con[x.cod], 1); suma(_sug.grupo[grupoDe(x.d)], 0.5);
+    });
+    var esCarg = function (a) { return grupoDe(a.descripcion) === 'CARGADOR'; }, arts = _sug.top.map(deCatalogo).filter(hay);
+    // Un celular sin cargador entre lo sugerido (el de siempre se agotó o no le sirve): el más vendido que sí le sirve.
+    if (equipos.some(function (e) { return grupoDe(e.d) === 'CELULAR'; }) && !venta.some(function (x) { return grupoDe(x.d) === 'CARGADOR'; }) && !Object.keys(pts).some(function (c) { return esCarg(deCatalogo(c)); })) { var cg = arts.filter(function (a) { return esCarg(a) && va(a); })[0]; if (cg) pts[cg.codigo] = 11; }
+    var cu = {}; g.va = Object.keys(pts).sort(function (a, b) { return pts[b] - pts[a]; }).map(deCatalogo).filter(function (a) { var k = grupoDe(a.descripcion); return (cu[k] = (cu[k] || 0) + 1) <= 2; }).slice(0, 4);   // máximo dos por tipo
+    g.top = arts.filter(function (a) { return g.va.indexOf(a) < 0; }).slice(0, 10);
+    return g;
+  }
+  function abrirBusca(txt) {
+    var vista = document.getElementById('v-facturar');
+    if (!vista || typeof window.bcRxBuscador !== 'function' || !document.documentElement.classList.contains('bc-pf') || !ESTADO.carro || ESTADO.fin || ESTADO.ocupada || ESTADO.duda) return false;
+    if (_sinCat) {   // el catálogo no cargó: se busca directo por el campo, y mientras tanto se intenta otra vez
+      if (deCatalogo('1161') || (typeof cache !== 'undefined' && (cache.infoplusArticulos || []).length)) _sinCat = false;
+      else { try { if (typeof _infoplusCargando === 'undefined' || !_infoplusCargando) _ensureInfoplusArticulos(); } catch (_e) { } return false; }
+    }
+    if (!_busca) _busca = window.bcRxBuscador(vista, null, {
+      almacen: '7', nivel: function () { return ESTADO.nivel; }, precio: precioEntra, libre: function (a) { return !!LIBRE[String(a.codigo)]; },
+      van: function (a) { return (ESTADO.carro || []).reduce(function (n, x) { return n + (x.cod === String(a.codigo) ? x.cant : 0); }, 0); },
+      cliente: function () { var s = (ESTADO.ultimo || {}).resumen || {}, c = ESTADO.pref ? { cod: String(s.cliente || '1'), nombre: s.cliente_nombre } : ESTADO.cli; return c.cod === '1' ? '' : titulo(c.nombre); },
+      agregar: function (a, imei) { var est = ESTADO; return alDia(a).then(function (x) { return est === ESTADO && meter(x, imei); }); },
+      catalogo: function () { if (typeof abrirBuscadorArticulos === 'function') abrirBuscadorArticulos(null, function (a) { meter(a, ''); }); },
+      sugeridos: sugeridos, fama: function (a) { var p = _sug && _sug.puesto[String(a.codigo)]; return p == null ? 999 : p; },
+      sinCatalogo: function (t) { _sinCat = true; var i = document.getElementById('bccfArt'), r = document.getElementById('bccfArtRes'); if (!i || !r) return; i.value = t; i.focus(); if (t) buscarArt(i, r); },
+      alCerrar: function () { var i = document.getElementById('bccfArt'); if (i && i.offsetParent && window.matchMedia('(min-width:1024px)').matches) i.focus(); }
+    });
+    if (!_busca) return false;
+    pedirSugeridos();
+    var r = document.getElementById('bccfArtRes'); if (r) r.innerHTML = '';
+    if (!_busca.abierta()) _busca.abrir(txt);
+    return true;
+  }
   // «solo»: Enter o el lector; con un resultado se agrega sin tocar nada más.
   function buscarArt(q, res, solo) {
     var v = String(q.value || '').trim(), cli = cliente(), n = ++_nArt, dig = v.replace(/\D/g, ''), esImei = /^\d{14,17}$/.test(v), esCod = /^\d{1,7}$/.test(v), pal = v.replace(/[^\wáéíóúñÁÉÍÓÚÑ ]/g, ' ').trim().split(/\s+/).filter(Boolean);
@@ -873,7 +966,7 @@
     var pide = esImei ? cli.from('infoplus_seriales').select('codproducto').eq('imei', dig).limit(1).then(function (r) { if (!r || r.error) throw 0; var c = r.data && r.data[0] && r.data[0].codproducto; return c == null ? [] : leer(function (x) { return x.eq('codigo', c).limit(1); }); })
       : esCod ? leer(function (x) { return x.eq('codigo', v).limit(1); }).then(function (l) { return l.length ? l : leer(function (x) { return x.ilike('descripcion', '%' + v + '%').limit(12); }); })
       : leer(function (x) { return x.ilike('descripcion', '%' + pal.join('%') + '%').limit(12); });
-    var poner = function (a) { res.innerHTML = ''; q.value = ''; agregar(a, esImei ? dig : ''); var x = document.getElementById('bccfArt'); if (x && window.matchMedia('(min-width:1024px)').matches) x.focus(); };
+    var poner = function (a) { res.innerHTML = ''; q.value = ''; meter(a, esImei ? dig : ''); var x = document.getElementById('bccfArt'); if (x && window.matchMedia('(min-width:1024px)').matches) x.focus(); };
     pide.then(function (l) {
       if (n !== _nArt || !document.body.contains(res)) return;
       if (solo && l.length === 1) { poner(l[0]); return; }

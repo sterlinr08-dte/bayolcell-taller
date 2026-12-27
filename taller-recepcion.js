@@ -98,14 +98,19 @@
   function norm(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function plata(n) { try { return money(n); } catch (e) { return 'RD$ ' + Number(n || 0).toFixed(2); } }
-  function buscadorArticulos(v, art) {
-    var zona = q('.rx-art-search', art); if (!zona || typeof _rpAgregarArticulo !== 'function') return;
-    var bArt = zona.querySelector('button[onclick^="_rpAgregar()"]');
-    var bSrv = zona.querySelector('button[onclick^="_rpAgregarServicio"]');
-    if (bArt) bArt.classList.add('bcrx-oculto');
-    if (bSrv) { bSrv.classList.add('bcrx-srv'); bSrv.innerHTML = '<i class="ti ti-tool"></i> Servicio / falla'; }
+  // «fx» (dueño, 27-dic-2026: «ponlo así en factura también»): la misma ventana en Factura. taller-caja-factura.js pasa sus reglas
+  // (almacén, nivel, precio, cuántos van y cómo se agrega); sin «fx» es la Prefactura de siempre. Devuelve { abrir, cerrar, abierta }.
+  function buscadorArticulos(v, art, fx) {
     var slot = doc.createElement('div'); slot.className = 'bcrx-ppk-slot';
-    zona.parentNode.insertBefore(slot, zona);
+    if (fx) v.appendChild(slot);
+    else {
+      var zona = q('.rx-art-search', art); if (!zona || typeof _rpAgregarArticulo !== 'function') return;
+      var bArt = zona.querySelector('button[onclick^="_rpAgregar()"]');
+      var bSrv = zona.querySelector('button[onclick^="_rpAgregarServicio"]');
+      if (bArt) bArt.classList.add('bcrx-oculto');
+      if (bSrv) { bSrv.classList.add('bcrx-srv'); bSrv.innerHTML = '<i class="ti ti-tool"></i> Servicio / falla'; }
+      zona.parentNode.insertBefore(slot, zona);
+    }
     var estado = { q: '', chip: '', hl: 0, lista: [], det: -1, imei: '', imeiBusq: null, imeiMsg: '', enterPend: false };
     // 22-oct-2026 (dueño): «si pongo el IMEI completo también funcione el artículo». Con 14–17 dígitos seguidos se
     // pregunta a infoplus-imei-almacen {imei, codalmacen}: compras sincronizadas o listaserie de Info Plus. Si lo
@@ -146,11 +151,11 @@
         '<span>Buscar o escanear por nombre, código o IMEI</span><kbd>F2</kbd></button>';
     }
     // 23-oct-2026 (dueño, video: «que se limpie la barra cuando la cierro y la abro de nuevo»): al cerrar se olvida lo buscado.
-    function cerrarPanel() { estado.q = ''; estado.chip = ''; estado.hl = 0; estado.lista = []; estado.det = -1; estado.imei = ''; estado.imeiBusq = null; estado.imeiMsg = ''; estado.enterPend = false; estado.entendido = ''; slot.innerHTML = barraHTML(); q('.bcrx-scan', slot).addEventListener('click', abrirPanel); }
-    function nivel() { try { return String((_rpState && _rpState.nivel) || 1); } catch (e) { return '1'; } }
-    function almacen() { var s = doc.getElementById('rxAlmacen'); return (s && s.value) || '1'; }
-    function precioDe(a) { var nv = nivel(); if (a.niveles && a.niveles[nv] != null) return Number(a.niveles[nv]); if (a.niveles && a.niveles['1'] != null) return Number(a.niveles['1']); return Number(a.precio || 0); }
-    function esServ(a) { return String(a.codigo) === '1121' || /^SERVICIO\b/i.test(String(a.descripcion || '').trim()); }
+    function cerrarPanel() { estado.q = ''; estado.chip = ''; estado.hl = 0; estado.lista = []; estado.det = -1; estado.imei = ''; estado.imeiBusq = null; estado.imeiMsg = ''; estado.enterPend = false; estado.entendido = ''; estado.flecha = false; if (fx) { slot.innerHTML = ''; fx.alCerrar(); return; } slot.innerHTML = barraHTML(); q('.bcrx-scan', slot).addEventListener('click', abrirPanel); }
+    function nivel() { if (fx) return String(fx.nivel()); try { return String((_rpState && _rpState.nivel) || 1); } catch (e) { return '1'; } }
+    function almacen() { if (fx) return fx.almacen; var s = doc.getElementById('rxAlmacen'); return (s && s.value) || '1'; }
+    function precioDe(a) { if (fx) return fx.precio(a); var nv = nivel(); if (a.niveles && a.niveles[nv] != null) return Number(a.niveles[nv]); if (a.niveles && a.niveles['1'] != null) return Number(a.niveles['1']); return Number(a.precio || 0); }
+    function esServ(a) { return !!(fx && fx.libre(a)) || String(a.codigo) === '1121' || /^SERVICIO\b/i.test(String(a.descripcion || '').trim()); }
     function existe(a) { if (esServ(a)) return null; var ex = (a.existencias && typeof a.existencias === 'object') ? a.existencias : null; return ex ? (Number(ex[almacen()]) || 0) : null; }
     // 31-oct-2026 (dueño, opción A): cuando el almacén elegido está en 0, la fila dice dónde falta y cuántos hay en las
     // demás tiendas («Navarrete: 0 · 5 en otras»), en vez de un «Sin stock» que parecía «no hay ninguno». El bloqueo sigue.
@@ -173,17 +178,17 @@
       var nv = a.niveles || {}, cli = nivel(), admin = esAdminPk(), serv = esServ(a), serial = esCel(a);
       var mins = a.niveles_min || {}, lib = libres(a), ya = enLista(a), cant = cantDe(a), costo = Number(a.costo) || 0;
       var sinEx = lib !== null && lib <= 0;
-      var estadoHTML = ya ? '<span class="pk-ya-det"><i class="ti ti-check" aria-hidden="true"></i> En prefactura ×' + ya + '</span>' : '';
+      var estadoHTML = ya ? '<span class="pk-ya-det"><i class="ti ti-check" aria-hidden="true"></i> En ' + (fx ? 'factura' : 'prefactura') + ' ×' + ya + '</span>' : '';
       // Microcopy compacto (dueño, 08-nov-2026): el anillo ya dice cuál es del cliente; rebaja y ganancia en cifras cortas;
       // los niveles sin precio no se muestran.
       var corto = function (n) { return Math.round(n).toLocaleString('es-DO'); };
       var cajas = NIV.filter(function (n) { return (Number(nv[n[0]]) || 0) > 0 || n[0] === cli; }).map(function (n) {
-        var v = Number(nv[n[0]]) || 0, esCli = n[0] === cli, puede = v > 0 && !sinEx && (esCli || admin);
+        var esCli = n[0] === cli, v = (fx && esCli ? precioDe(a) : Number(nv[n[0]])) || 0, puede = v > 0 && !sinEx && (esCli || (admin && !fx));
         var m = Number(mins[n[0]]) || 0, sub = v > 0 && m > 0 && m < v ? 'Mín ' + corto(m) : '';
         var gana = admin && costo > 0 && v > 0 ? '<em>+' + corto(v - costo) + ' · ' + Math.round((v - costo) / v * 100) + '%</em>' : '';
         return '<button type="button" class="pk-nv pk-nv-' + n[0] + (esCli ? ' act' : '') + (v > 0 ? '' : ' no') + '"' + (puede ? ' data-add="' + n[0] + '" data-i="' + i + '"' : ' disabled') +
-          ' aria-label="' + (puede ? 'Agregar ' + cant + ' a ' + n[1] + ' ' + (v > 0 ? plata(v) : '') : n[1] + (v > 0 ? ' (solo el administrador)' : ' sin precio')) + '">' +
-          '<small>' + n[1] + (!esCli && v > 0 && !admin ? ' <i class="ti ti-lock" aria-hidden="true"></i>' : '') + '</small><b>' + (v > 0 ? plata(v) : '—') + '</b>' +
+          ' aria-label="' + (puede ? 'Agregar ' + cant + ' a ' + n[1] + ' ' + (v > 0 ? plata(v) : '') : n[1] + (v > 0 ? (fx ? ' (cambie el precio arriba)' : ' (solo el administrador)') : ' sin precio')) + '">' +
+          '<small>' + n[1] + (!esCli && v > 0 && (!admin || fx) ? ' <i class="ti ti-lock" aria-hidden="true"></i>' : '') + '</small><b>' + (v > 0 ? plata(v) : '—') + '</b>' +
           (sub ? '<span class="pk-sub">' + sub + '</span>' : '') + gana + '</button>';
       }).join('');
       var costoHTML = admin && costo > 0 ? '<div class="pk-costo" title="Solo lo ve el administrador"><i class="ti ti-lock" aria-hidden="true"></i> Costo ' + plata(costo).replace(/\.00$/, '') + '</div>' : '';
@@ -217,9 +222,11 @@
     function esAdminPk() { try { return typeof isAdminUser === 'function' && isAdminUser(); } catch (e) { return false; } }
     // Cuántos de este artículo ya están en la prefactura (para el botón)
     function enLista(a) {
+      if (fx) return fx.van(a);
       try { var n = 0; (_rpState && _rpState.items || []).forEach(function (x) { if (String(x.cod) === String(a.codigo) && !x.servicio) n += x.serial ? (x.imeis || []).length || 1 : Number(x.cant || 0); }); return n; } catch (e) { return 0; }
     }
     function clienteHTML() {
+      if (fx) { var c = fx.cliente(), nf = NIV.filter(function (x) { return x[0] === nivel(); })[0]; return c ? '<div class="bcrx-ppk-cli"><i class="ti ti-user" aria-hidden="true"></i> ' + esc(c) + (nf ? ' — ' + esc(nf[1]) : '') + '</div>' : ''; }
       try {
         if (!_rpState || !_rpState.codcliente || String(_rpState.codcliente) === '1') return '';
         var nom = (doc.getElementById('c_nombre') || {}).value || _rpState.infoNombre || ('Cliente ' + _rpState.codcliente);
@@ -308,8 +315,15 @@
         if (qq) { var cx = String(x.codigo) === qq, cy = String(y.codigo) === qq; if (cx !== cy) return cx ? -1 : 1; }
         var ex = (existe(x) || 0) > 0, ey = (existe(y) || 0) > 0; if (ex !== ey) return ex ? -1 : 1;
         var px = punt.get(x) || 0, py = punt.get(y) || 0; if (px !== py) return py - px;
+        if (fx) { var fa = fx.fama(x), fb = fx.fama(y); if (fa !== fb) return fa - fb; }   // empate: primero lo que más se vende
         return String(x.descripcion || '').localeCompare(String(y.descripcion || ''));
       });
+      // Factura sin escribir nada: lo que va con la venta, lo más vendido y después el catálogo.
+      estado.sec = null;
+      if (fx && !pal.length) {
+        var g = fx.sugeridos(), usados = new Set(g.va.concat(g.top));
+        if (usados.size) { estado.sec = {}; if (g.va.length) estado.sec[0] = 'Va con esto'; if (g.top.length) estado.sec[g.va.length] = 'Más vendidos'; estado.sec[usados.size] = 'Todos'; l = g.va.concat(g.top, l.filter(function (a) { return !usados.has(a); })); }
+      }
       estado.entendido = pal.length ? entendido(pal, arts) : ''; if (estado.entendido === qq) estado.entendido = '';
       estado.lista = l; estado.hl = 0; estado.det = -1;
     }
@@ -335,10 +349,10 @@
         // sin existencia, gris con rojo.
         var btn = '<button type="button" class="pk-add pk-btn pk-n' + nivelFila(a) + (otroNv ? ' otro' : '') + '" data-i="' + i + '"' + (sinEx ? ' disabled' : '') +
           ' aria-label="' + (sinEx ? (otras > 0 ? 'Sin existencia en ' + esc(almNombre()) + ', ' + otras + ' en otras tiendas: ' : 'Sin existencia: ') : 'Agregar ') + esc((a.descripcion || '').trim()) + (pr > 0 ? ' a ' + plata(pr) : '') + '">' +
-          (ya ? '<span class="pk-ya" title="Ya en la prefactura">×' + ya + '</span>' : '') +
+          (ya ? '<span class="pk-ya" title="Ya en la ' + (fx ? 'factura' : 'prefactura') + '">×' + ya + '</span>' : '') +
           '<span class="pk-bp">' + (sinEx ? (otras > 0 ? otras + ' en otras' : 'Sin stock') : pr > 0 ? plata(pr) : 'Agregar') + (otroNv ? '<small>' + esc(nomNv) + '</small>' : '') + '</span>' +
           (sinEx ? '' : '<i class="ti ti-plus" aria-hidden="true"></i>') + '</button>';
-        return '<div class="bcrx-ppk-row' + (i === estado.hl ? ' hl' : '') + (estado.det === i ? ' abierta' : '') + (sinEx ? ' sin' : '') + '" role="option" data-fila="' + i + '" aria-expanded="' + (estado.det === i) + '" title="Ver precios y existencia">' +
+        return (estado.sec && estado.sec[i] ? '<div class="bcrx-ppk-sec">' + estado.sec[i] + '</div>' : '') + '<div class="bcrx-ppk-row' + (i === estado.hl ? ' hl' : '') + (estado.det === i ? ' abierta' : '') + (sinEx ? ' sin' : '') + '" role="option" data-fila="' + i + '" aria-expanded="' + (estado.det === i) + '" title="Ver precios y existencia">' +
           '<span class="pk-cod">' + esc(a.codigo) + '</span>' +
           '<span class="pk-nom"><span class="pk-dtx">' + pkLogo(mk) + esc((a.descripcion || '').trim()) + pkRef(a) + (esCel(a) ? ' <span class="pk-tag">IMEI</span>' : '') + '</span>' + (a.marca && !(mk && marcaIgual(mk, a.marca)) ? '<small>' + esc(a.marca) + '</small>' : '') + '</span>' +
           '<span class="pk-stk">' + chip + '</span>' + btn + '</div>' +
@@ -346,7 +360,7 @@
       }).join('');
       // 23-oct-2026: aviso discreto si el nivel de precio no es el que suele llevar este cliente
       var avisoNv = '';
-      try {
+      if (!fx) try {
         var cod = String((_rpState && _rpState.codcliente) || '1'), nv = nivel();
         if (cod === '1' && nv !== '1') avisoNv = 'Cliente de contado con precio ' + (nv === '2' ? 'Por mayor' : 'Extremo') + '. Compruébelo antes de agregar.';
         else if (cod !== '1' && nv === '1') avisoNv = 'Este cliente tiene código en Info Plus y suele llevar precio Por mayor. Aquí está en Cliente final.';
@@ -362,6 +376,7 @@
       var a = estado.lista[i]; if (!a || agregando) return;
       agregando = true;
       var imei = estado.imei;
+      if (fx) { Promise.resolve(fx.agregar(a, imei)).then(function (ok) { agregando = false; if (ok) cerrarPanel(); }, function () { agregando = false; }); return; }
       var kNv = nivelFila(a), prNv = precioFila(a), cuantosAntes = enLista(a);
       Promise.resolve(_rpAgregarArticulo(a)).then(function (ok) {
         agregando = false; if (!ok) return;
@@ -381,8 +396,11 @@
         cerrarPanel();
       }, function () { agregando = false; });
     }
+    // Enter en Factura agrega solo si no hay duda: el código exacto, el único resultado o la fila elegida con las flechas.
+    function dudoso(i) { var t = estado.q.trim(); return !estado.imei && !estado.flecha && String((estado.lista[i] || {}).codigo) !== t && (estado.lista.length > 1 || /^\d+$/.test(t)); }
     var CHIPS = [['pantalla', 'Pantallas'], ['bateria', 'Baterías'], ['cargador', 'Cargadores'], ['auricular', 'Auriculares'], ['protector', 'Protectores'], ['celular', 'Celulares']];
-    function abrirPanel() {
+    function abrirPanel(txt) {
+      if (fx) estado.q = typeof txt === 'string' ? txt : '';
       // 24-oct-2026 (auditoría visual): fondo oscurecido detrás de la ventana (solo cuando flota, html.bc-pf) y el foco
       // encerrado con Tab mientras esté abierta. Tocar el fondo la cierra.
       slot.innerHTML = '<div class="bcrx-ppk-fondo" aria-hidden="true"></div><div class="bcrx-ppk" role="dialog" aria-modal="true" aria-label="Buscar artículo">' +
@@ -406,12 +424,12 @@
         if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
         else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
       });
-      inp.addEventListener('input', function () { estado.q = inp.value; filtrar(); if (estado.imei) { estado.lista = []; estado.imeiMsg = ''; } pintar(); });
+      inp.addEventListener('input', function () { estado.q = inp.value; estado.flecha = false; filtrar(); if (estado.imei) { estado.lista = []; estado.imeiMsg = ''; } pintar(); });
       inp.addEventListener('keydown', function (e) {
         var n = Math.min(estado.lista.length, MAXF);
-        if (e.key === 'ArrowDown') { e.preventDefault(); estado.hl = Math.min(estado.hl + 1, n - 1); pintar(); }
-        else if (e.key === 'ArrowUp') { e.preventDefault(); estado.hl = Math.max(estado.hl - 1, 0); pintar(); }
-        else if (e.key === 'Enter') { e.preventDefault(); if (n) agregar(estado.hl); else if (estado.imei && !estado.imeiMsg) estado.enterPend = true; }
+        if (e.key === 'ArrowDown') { e.preventDefault(); estado.flecha = true; estado.hl = Math.min(estado.hl + 1, n - 1); pintar(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); estado.flecha = true; estado.hl = Math.max(estado.hl - 1, 0); pintar(); }
+        else if (e.key === 'Enter') { e.preventDefault(); if (n && fx && dudoso(estado.hl)) return; if (n) agregar(estado.hl); else if (estado.imei && !estado.imeiMsg) estado.enterPend = true; }
         else if (e.key === 'Escape') { e.preventDefault(); cerrarPanel(); }
       });
       q('.bcrx-ppk-chips', slot).addEventListener('click', function (e) {
@@ -421,7 +439,7 @@
         filtrar(); pintar(); inp.focus();
       });
       q('.bcrx-ppk-x', slot).addEventListener('click', cerrarPanel);
-      q('.bcrx-ppk-cat', slot).addEventListener('click', function () { cerrarPanel(); try { _rpAgregar(); } catch (e) {} });
+      q('.bcrx-ppk-cat', slot).addEventListener('click', function () { cerrarPanel(); try { if (fx) fx.catalogo(); else _rpAgregar(); } catch (e) {} });
       q('.bcrx-ppk-list', slot).addEventListener('click', function (e) {
         // Precio de un nivel: agrega con ese nivel y la cantidad elegida (el admin puede usar cualquier nivel; los demás, el del cliente)
         var nvb = e.target.closest('.pk-nv[data-add]');
@@ -431,16 +449,19 @@
         var i = Number(f.getAttribute('data-fila')); estado.det = estado.det === i ? -1 : i; estado.hl = i; pintar();
       });
       filtrar(); pintar();
-      setTimeout(function () { inp.focus(); }, 40);
-      if (typeof _ensureInfoplusArticulos === 'function') Promise.resolve(_ensureInfoplusArticulos()).then(function () { if (q('.bcrx-ppk', slot)) { filtrar(); pintar(); } });
+      if (fx) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }   // en el mismo toque: el iPhone abre el teclado y no se pierde ninguna letra
+      else setTimeout(function () { inp.focus(); }, 40);
+      if (typeof _ensureInfoplusArticulos === 'function') Promise.resolve(_ensureInfoplusArticulos()).then(function (l) { if (q('.bcrx-ppk', slot)) { if (fx && !(l && l.length)) { var t = estado.q; cerrarPanel(); fx.sinCatalogo(t); return; } filtrar(); pintar(); } });
     }
-    cerrarPanel();
+    var abierta = function () { return !!q('.bcrx-ppk', slot); };
+    if (!fx) cerrarPanel();
     // Si cambia el precio del cliente con el panel abierto, se repinta (precio y nivel resaltado)
     doc.addEventListener('change', function (e) { if (e.target && e.target.id === 'rxNivel' && q('.bcrx-ppk', slot)) setTimeout(pintar, 0); });
     // Si cambia el almacén con un IMEI escrito, se vuelve a buscar en ese almacén.
     doc.addEventListener('change', function (e) { if (e.target && e.target.id === 'rxAlmacen' && q('.bcrx-ppk', slot) && estado.imei) { filtrar(); } });
     // Tocar fuera del panel lo cierra (el texto buscado se recuerda)
     doc.addEventListener('click', function (e) { if (q('.bcrx-ppk', slot) && !slot.contains(e.target) && doc.contains(e.target)) cerrarPanel(); }, true);
+    if (fx) return { abrir: abrirPanel, cerrar: function () { if (abierta()) cerrarPanel(); }, abierta: abierta, repintar: function () { if (abierta() && !estado.q && !estado.chip && estado.det < 0 && !estado.flecha) { filtrar(); pintar(); } } };
     // F2 abre la búsqueda (como en STUDIO), solo con Recepción en pantalla
     doc.addEventListener('keydown', function (e) { if (e.key === 'F2' && v.classList.contains('active')) { e.preventDefault(); if (!q('.bcrx-ppk', slot)) abrirPanel(); else q('input', slot).focus(); } });
   }

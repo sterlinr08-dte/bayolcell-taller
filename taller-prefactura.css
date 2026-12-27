@@ -605,102 +605,102 @@ html.bc-pf #v-recepcion .bcpf-qrow .bcpf-vaviso { flex: 1 1 100%; margin-top: 0 
 /* 20-oct-2026 (j): el buscador de la Prefactura como VENTANA EMERGENTE (dueño: «sí», igual que la consulta del CRM y la de
    Info Plus): barra de título oscura con ✕, centrada sobre la pantalla, fondo apenas oscurecido; en la PC se mueve arrastrando
    la barra (taller-prefactura.js). En el celular, pantalla completa. Por dentro es el mismo panel (taller-recepcion.js). */
-html.bc-pf #v-recepcion .bcrx-ppk-slot:has(> .bcrx-ppk)::before {
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot:has(> .bcrx-ppk)::before {
   content: ""; position: fixed; inset: 0; z-index: 9400; background: rgba(15,23,42,.18);
 }
-html.bc-pf #v-recepcion .bcrx-ppk-slot > .bcrx-ppk {
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk {
   position: fixed; z-index: 9401; left: 50%; top: 50%; width: min(1120px, calc(100vw - 48px)); height: min(860px, calc(100dvh - 48px)); /* 31-oct-2026 (dueño): más grande en PC (antes 860×640) */
   margin: 0; translate: -50% -50%; display: flex; flex-direction: column;
   border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 30px 70px -20px rgba(15,23,42,.55), 0 0 0 1px rgba(15,23,42,.04);
   animation-fill-mode: backwards;
 }
-html.bc-pf #v-recepcion .bcrx-ppk-slot > .bcrx-ppk .bcrx-ppk-list { flex: 1; min-height: 0; max-height: none; }
-html.bc-pf #v-recepcion .bcrx-ppk-top {
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk .bcrx-ppk-list { flex: 1; min-height: 0; max-height: none; }
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-top {
   background: linear-gradient(180deg, #1e293b, #0f172a); border-bottom: 0; min-height: 44px; padding: 0 4px 0 14px;
   cursor: grab; user-select: none; touch-action: none;
 }
-html.bc-pf #v-recepcion .bcrx-ppk-top.arr { cursor: grabbing; }
-html.bc-pf #v-recepcion .bcrx-ppk-top .t { color: #fff; }
-html.bc-pf #v-recepcion .bcrx-ppk-top .t i { color: #fb923c; }
-html.bc-pf body #v-recepcion#v-recepcion .bcrx-ppk-top .bcrx-ppk-cat { color: #bfdbfe !important; background: rgba(255,255,255,.1) !important; border: 0 !important; min-height: 32px; border-radius: 999px !important; font-size: 12px !important; }
-html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcrx-ppk-top .bcrx-ppk-x {
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-top.arr { cursor: grabbing; }
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-top .t { color: #fff; }
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-top .t i { color: #fb923c; }
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-top .bcrx-ppk-cat { color: #bfdbfe !important; background: rgba(255,255,255,.1) !important; border: 0 !important; min-height: 32px; border-radius: 999px !important; font-size: 12px !important; }
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-top .bcrx-ppk-x {
   width: 44px !important; height: 44px; padding: 0 !important; font-size: 0 !important; border: 0 !important; border-radius: 8px !important;
   background: transparent !important; color: #e2e8f0 !important; justify-content: center;
 }
-html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcrx-ppk-top .bcrx-ppk-x i { font-size: 18px; }
-html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcrx-ppk-top .bcrx-ppk-x:hover { background: #dc2626 !important; color: #fff !important; }
-html.bc-pf #v-recepcion .bcrx-ppk-inp { margin-top: 12px; }
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-top .bcrx-ppk-x i { font-size: 18px; }
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-top .bcrx-ppk-x:hover { background: #dc2626 !important; color: #fff !important; }
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-inp { margin-top: 12px; }
 @media (max-width: 760px) {
-  html.bc-pf #v-recepcion .bcrx-ppk-slot > .bcrx-ppk { left: 0; top: 0; translate: none; width: 100vw; height: 100dvh; border: 0; border-radius: 0; padding-top: env(safe-area-inset-top); box-sizing: border-box; }
-  html.bc-pf #v-recepcion .bcrx-ppk-top { cursor: default; }
+  html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk { left: 0; top: 0; translate: none; width: 100vw; height: 100dvh; border: 0; border-radius: 0; padding-top: env(safe-area-inset-top); box-sizing: border-box; }
+  html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-top { cursor: default; }
 }
-html.bc-pf #v-recepcion .bcrx-ppk-slot:has(> .bcrx-ppk)::before { z-index: 99990; }
-html.bc-pf #v-recepcion .bcrx-ppk-slot > .bcrx-ppk { z-index: 99991; }
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot:has(> .bcrx-ppk)::before { z-index: 99990; }
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk { z-index: 99991; }
 /* La vista tiene z-index 1 (su propio nivel): mientras la ventana está abierta se sube por encima de la barra de arriba */
-html.bc-pf #v-recepcion:has(.bcrx-ppk-slot > .bcrx-ppk) { z-index: 1000; }
+html.bc-pf :is(#v-recepcion,#v-facturar):has(.bcrx-ppk-slot > .bcrx-ppk) { z-index: 1000; }
 @media (max-width: 760px) {
   /* En el celular la barra de arriba de la app (54 px) queda por encima: la ventana empieza debajo de ella */
-  html.bc-pf #v-recepcion .bcrx-ppk-slot > .bcrx-ppk { top: 54px; height: calc(100dvh - 54px); padding-top: 0; }
+  html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk { top: 54px; height: calc(100dvh - 54px); padding-top: 0; }
 }
 
 /* 20-oct-2026 (k): TEMÁTICA NEXUS para la ventana emergente del buscador (dueño: «hazlo con la misma temática de NEXUS,
    con las animaciones, fluidez y rapidez»). Igual que la consulta «Precios» del CRM: fondo con desenfoque, vidrio claro,
    radio 20, entrada con resorte (nxPopIn .26s), filas en cascada (8 px), barra de título clara con ✕ redonda, acento azul. */
-html.bc-pf #v-recepcion .bcrx-ppk-slot:has(> .bcrx-ppk)::before {
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot:has(> .bcrx-ppk)::before {
   background: rgba(15,23,42,.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: bcpfFondo 160ms ease both;
 }
 @keyframes bcpfFondo { from { opacity: 0; } to { opacity: 1; } }
-html.bc-pf body #v-recepcion#v-recepcion .bcrx-ppk-slot > .bcrx-ppk {
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk {
   background: rgba(255,255,255,.94); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
   border: 1px solid rgba(255,255,255,.7); border-radius: 20px; overflow: hidden;
   box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 0 0 1px rgba(15,23,42,.06), 0 30px 70px -24px rgba(15,23,42,.45), 0 12px 24px -12px rgba(15,23,42,.18);
   animation: bcpfPop .26s cubic-bezier(.34,1.56,.64,1) backwards;
 }
 @keyframes bcpfPop { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
-html.bc-pf body #v-recepcion#v-recepcion .bcrx-ppk-top {
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-top {
   background: transparent; border-bottom: 1px solid rgba(15,23,42,.06); min-height: 52px; padding: 0 8px 0 18px;
 }
-html.bc-pf body #v-recepcion#v-recepcion .bcrx-ppk-top .t { color: #0f172a; font-size: 17px; font-weight: 600; letter-spacing: -.012em; }
-html.bc-pf body #v-recepcion#v-recepcion .bcrx-ppk-top .t i { color: #2563eb; }
-html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcrx-ppk-top .bcrx-ppk-cat { color: #1d4ed8 !important; background: rgba(59,130,246,.1) !important; }
-html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcrx-ppk-top .bcrx-ppk-x {
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-top .t { color: #0f172a; font-size: 17px; font-weight: 600; letter-spacing: -.012em; }
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-top .t i { color: #2563eb; }
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-top .bcrx-ppk-cat { color: #1d4ed8 !important; background: rgba(59,130,246,.1) !important; }
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-top .bcrx-ppk-x {
   width: 36px !important; height: 36px; min-height: 36px; margin: 4px; border-radius: 50% !important;
   background: rgba(15,23,42,.06) !important; color: #475569 !important;
   transition: background 120ms ease, color 120ms ease, transform 100ms cubic-bezier(.22,1,.36,1);
 }
-html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcrx-ppk-top .bcrx-ppk-x i { font-size: 16px; }
-html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcrx-ppk-top .bcrx-ppk-x:hover { background: rgba(15,23,42,.12) !important; color: #0f172a !important; }
-html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcrx-ppk-top .bcrx-ppk-x:active { transform: scale(.9); }
-html.bc-pf body #v-recepcion#v-recepcion .bcrx-ppk-inp > i { color: #2563eb; }
-html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcrx-ppk-inp > input {
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-top .bcrx-ppk-x i { font-size: 16px; }
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-top .bcrx-ppk-x:hover { background: rgba(15,23,42,.12) !important; color: #0f172a !important; }
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-top .bcrx-ppk-x:active { transform: scale(.9); }
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-inp > i { color: #2563eb; }
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-inp > input {
   border: 1px solid rgba(15,23,42,.1) !important; background: rgba(255,255,255,.9) !important; border-radius: 14px !important;
   box-shadow: 0 1px 2px rgba(15,23,42,.04) inset !important; caret-color: #2563eb; transition: border-color 160ms ease, box-shadow 160ms ease;
 }
-html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcrx-ppk-inp > input:focus { border-color: rgba(59,130,246,.6) !important; box-shadow: 0 0 0 4px rgba(59,130,246,.16) !important; outline: 0; }
-html.bc-pf #v-recepcion .bcrx-ppk-slot > .bcrx-ppk .bcrx-ppk-row {
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-inp > input:focus { border-color: rgba(59,130,246,.6) !important; box-shadow: 0 0 0 4px rgba(59,130,246,.16) !important; outline: 0; }
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk .bcrx-ppk-row {
   transition: background-color 120ms ease, transform 120ms cubic-bezier(.22,1,.36,1); animation: bcpfFila 220ms cubic-bezier(.22,1,.36,1) backwards;
 }
-html.bc-pf #v-recepcion .bcrx-ppk-slot > .bcrx-ppk .bcrx-ppk-row:nth-child(3) { animation-delay: 18ms; }
-html.bc-pf #v-recepcion .bcrx-ppk-slot > .bcrx-ppk .bcrx-ppk-row:nth-child(4) { animation-delay: 36ms; }
-html.bc-pf #v-recepcion .bcrx-ppk-slot > .bcrx-ppk .bcrx-ppk-row:nth-child(5) { animation-delay: 54ms; }
-html.bc-pf #v-recepcion .bcrx-ppk-slot > .bcrx-ppk .bcrx-ppk-row:nth-child(6) { animation-delay: 72ms; }
-html.bc-pf #v-recepcion .bcrx-ppk-slot > .bcrx-ppk .bcrx-ppk-row:nth-child(n+7) { animation-delay: 90ms; }
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk .bcrx-ppk-row:nth-child(3) { animation-delay: 18ms; }
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk .bcrx-ppk-row:nth-child(4) { animation-delay: 36ms; }
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk .bcrx-ppk-row:nth-child(5) { animation-delay: 54ms; }
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk .bcrx-ppk-row:nth-child(6) { animation-delay: 72ms; }
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk .bcrx-ppk-row:nth-child(n+7) { animation-delay: 90ms; }
 @keyframes bcpfFila { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-html.bc-pf body #v-recepcion#v-recepcion .bcrx-ppk-row:hover, html.bc-pf body #v-recepcion#v-recepcion .bcrx-ppk-row.hl { background: rgba(59,130,246,.07); }
-html.bc-pf body #v-recepcion#v-recepcion .bcrx-ppk-row.abierta { background: rgba(59,130,246,.09); }
-html.bc-pf #v-recepcion .bcrx-ppk-row:active { transform: scale(.995); }
-html.bc-pf body #v-recepcion#v-recepcion .bcrx-ppk-det { animation: bcpfDet 200ms cubic-bezier(.22,1,.36,1) both; }
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-row:hover, html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-row.hl { background: rgba(59,130,246,.07); }
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-row.abierta { background: rgba(59,130,246,.09); }
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-row:active { transform: scale(.995); }
+html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-det { animation: bcpfDet 200ms cubic-bezier(.22,1,.36,1) both; }
 @keyframes bcpfDet { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 /* Al moverse con flechas o tocar una fila, la lista no vuelve a entrar en cascada (solo al escribir) */
-html.bc-pf #v-recepcion .bcrx-ppk.quieto .bcrx-ppk-row { animation: none; }
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk.quieto .bcrx-ppk-row { animation: none; }
 @media (max-width: 760px) {
-  html.bc-pf body #v-recepcion#v-recepcion .bcrx-ppk-slot > .bcrx-ppk { border-radius: 0; border: 0; animation-name: bcpfSube; }
+  html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk { border-radius: 0; border: 0; animation-name: bcpfSube; }
   @keyframes bcpfSube { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 }
 @media (prefers-reduced-motion: reduce) {
-  html.bc-pf #v-recepcion .bcrx-ppk-slot:has(> .bcrx-ppk)::before, html.bc-pf body #v-recepcion#v-recepcion .bcrx-ppk-slot > .bcrx-ppk,
-  html.bc-pf #v-recepcion .bcrx-ppk-row, html.bc-pf body #v-recepcion#v-recepcion .bcrx-ppk-det { animation-duration: .01ms !important; animation-delay: 0ms !important; }
-  html.bc-pf #v-recepcion .bcrx-ppk-row, html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcrx-ppk-top .bcrx-ppk-x { transition: none; }
+  html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot:has(> .bcrx-ppk)::before, html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk,
+  html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-row, html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-det { animation-duration: .01ms !important; animation-delay: 0ms !important; }
+  html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-row, html.bc-pf body :is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar):is(#v-recepcion,#v-facturar) .bcrx-ppk-top .bcrx-ppk-x { transition: none; }
 }
 
 /* 20-oct-2026 (l): dueño (captura del iPhone): «indaga más para corregir, y el botón».
@@ -862,12 +862,12 @@ html.bc-pf #v-recepcion .bcpf-it .n .nc { display: none; }
 }
 
 /* 24-oct-2026 (auditoría visual): fondo oscurecido y desenfocado detrás del buscador flotante (DESIGN.md: rgba(15,23,42,.35) + blur 6). */
-html.bc-pf #v-recepcion .bcrx-ppk-slot > .bcrx-ppk-fondo { display: block; position: fixed; inset: 0; z-index: 9400; background: rgba(15,23,42,.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: bcpfFondo .18s ease-out; }
+html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk-fondo { display: block; position: fixed; inset: 0; z-index: 9400; background: rgba(15,23,42,.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: bcpfFondo .18s ease-out; }
 @keyframes bcpfFondo { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { html.bc-pf #v-recepcion .bcrx-ppk-slot > .bcrx-ppk-fondo { animation: none; } }
-@media (prefers-reduced-transparency: reduce) { html.bc-pf #v-recepcion .bcrx-ppk-slot > .bcrx-ppk-fondo { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(15,23,42,.55); } }
+@media (prefers-reduced-motion: reduce) { html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk-fondo { animation: none; } }
+@media (prefers-reduced-transparency: reduce) { html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk-fondo { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(15,23,42,.55); } }
 /* 24-oct-2026 (auditoría visual: «se mezclan textos de atrás»): la ventana del buscador va blanca sólida, sin transparencia. */
-html.bc-pf body #v-recepcion .bcrx-ppk-slot > .bcrx-ppk { background: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.bc-pf body :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk { background: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
 /* 24-oct-2026: precio de otro nivel solo como referencia (empleado) */
 html.bc-pf #v-recepcion .bcpf-pop .ppro { color: #64748b; font-variant-numeric: tabular-nums; }
