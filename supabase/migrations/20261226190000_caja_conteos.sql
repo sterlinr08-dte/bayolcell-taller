@@ -1,5 +1,5 @@
 -- 26-dic-2026 · Conteo de billetes de la caja, guardado solo en el taller (dueño: «En el taller no necesito que se guarde en Infoplus»).
--- SIN APLICAR. Cada conteo es una fila nueva: contar otra vez no borra el anterior. Lo único que se agrega después es el motivo.
+-- APLICADA el 26-dic-2026 («Si»). Cada conteo es una fila nueva: contar otra vez no borra el anterior. Lo único que se agrega después es el motivo.
 -- Sin políticas: solo la función infoplus-arqueo (service role) lee y escribe.
 create table if not exists public.caja_conteos (
   id uuid primary key default gen_random_uuid(),

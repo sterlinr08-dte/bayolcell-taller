@@ -112,6 +112,7 @@
       '.bcaq-ctp{position:sticky;bottom:0;display:flex;align-items:center;gap:14px;margin-top:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;border:1px solid rgba(15,23,42,.1);border-radius:18px;box-shadow:0 -8px 24px -12px rgba(15,23,42,.25)}.bcaq-ctp p{flex:1;margin:0;font-size:13px;color:#475569}.bcaq-ctp p b{display:block;font-size:22px;color:#0f172a}.bcaq-ctp .bcaq-contar{width:auto;margin:0;padding:0 26px}',
       // Celular: fija abajo. Va fuera de .bcaq-fondo, porque dentro de un contenedor medido «fixed» no sale igual en todos los Safari.
       '.bcaq-ctp.fija{position:fixed;left:0;right:0;z-index:60;margin:0;border-radius:0;border-width:1px 0 0}.bcaq-ct.conpie{padding-bottom:100px}',
+      'html:has(#v-arqueo.active .bcaq-ctp.fija) #toast.toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}',   // el aviso no tapa «Guardar»
       '.bcaq-dic{border-radius:18px;padding:18px;text-align:center;font-size:15px;font-weight:600}.bcaq-dic b{display:block;font-size:32px;font-variant-numeric:tabular-nums}.bcaq-dic.ok{background:#dcfce7;color:#14602f}.bcaq-dic.am{background:#fef3c7;color:#8a3d06}.bcaq-dic.mal{background:#fee2e2;color:#991b1b}.bcaq-dic.gr{background:#eaf0f8;color:#1e3a5f}',
       '.bcaq-mot{display:grid;gap:8px}.bcaq-mot label{font-size:14px;color:#475569}.bcaq-pila{display:grid;gap:12px;max-width:620px}'
     ].join('\n');
@@ -130,7 +131,7 @@
     css();
     var nuevo = !document.getElementById('bcArqFondo');
     if (nuevo) {
-      EST.sel = null;
+      EST.sel = null; EST.leida = false; EST.todas = false; EST.fija = '';
       caja.innerHTML = '<div class="bcaq-fondo" id="bcArqFondo"><div class="bcaq-hoja">' +
         '<div class="bcaq-main" id="bcaqMain"><div class="bcaq-lado" id="bcaqLado"><div class="bcaq-vacio"><span class="bcaq-spin"></span>Cargando arqueos…</div></div>' +
         '<div class="bcaq-det" id="bcaqDet"><div class="bcaq-vacio"><i class="ti ti-coins"></i>Elija un arqueo de la lista.</div></div></div></div></div>';
@@ -194,11 +195,13 @@
   function contar() {
     if (!EST.cta) EST.cta = { clave: clave(), c: {}, tienda: EST.fija || EST.tienda || '' };
     EST.sel = null; EST.contando = true; if (EST.leida) pintarLista();
+    // Si la lista no cargó, el administrador escoge la tienda igual; el servidor decide si puede.
+    var todas = EST.todas; if (!EST.leida) { try { todas = !!isAdminUser(); } catch (_e) { todas = false; } }
     var d = abrirDet(), T = [['1', 'Santiago'], ['7', 'Navarrete'], ['4', 'Moca']]; if (!d) return;
     var f = function (x) { var c = EST.cta.c[x] || 0; return '<div class="bcaq-ctf"><b>' + num(x, 0) + '</b><div class="bcaq-ctn"><button type="button" data-paso="-1" data-den="' + x + '" aria-label="Quitar uno de ' + num(x, 0) + '">−</button><input inputmode="numeric" autocomplete="off" placeholder="0" data-cant="' + x + '" value="' + (c || '') + '" aria-label="Cantidad de ' + num(x, 0) + '"><button type="button" data-paso="1" data-den="' + x + '" aria-label="Agregar uno de ' + num(x, 0) + '">+</button></div><span data-sub="' + x + '"></span></div>'; };
     var nt = T.filter(function (t) { return t[0] === EST.cta.tienda; })[0];
     d.innerHTML = cabeza('Contar caja', (EST.fija && nt ? nt[1] + ' · ' : '') + esc(diaLargo(hoyRD()))) +
-      (EST.todas ? '<div class="bcaq-chips" role="group" aria-label="Tienda">' + T.map(function (t) { return '<button type="button" class="bcaq-chip" data-tct="' + t[0] + '" aria-pressed="' + (EST.cta.tienda === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' : '') +
+      (todas ? '<div class="bcaq-chips" role="group" aria-label="Tienda">' + T.map(function (t) { return '<button type="button" class="bcaq-chip" data-tct="' + t[0] + '" aria-pressed="' + (EST.cta.tienda === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' : '') +
       '<div class="bcaq-ct"><section class="bcaq-card"><h4>Billetes</h4>' + BILL.map(f).join('') + '</section><section class="bcaq-card"><h4>Monedas</h4>' + MON.map(f).join('') + '</section></div>' +
       '<div class="bcaq-ctp"><p>Contado<b id="bcaqCtTot"></b></p><button type="button" class="bcaq-contar" id="bcaqCtOk">Guardar</button></div>';
     d.scrollTop = 0;
@@ -214,8 +217,10 @@
     d.querySelectorAll('[data-tct]').forEach(function (b) { b.onclick = function () { EST.cta.tienda = b.getAttribute('data-tct'); d.querySelectorAll('[data-tct]').forEach(function (o) { o.setAttribute('aria-pressed', o === b); }); }; });
     document.getElementById('bcaqVolver').onclick = function () { EST.contando = false; volverLista(); };
     ok.onclick = function () {
-      if (EST.todas && !EST.cta.tienda) { aviso('Elija la tienda.', 'error'); return; }
+      if (todas && !EST.cta.tienda) { aviso('Elija la tienda.', 'error'); return; }
       var cta = EST.cta, trabar = function (on) { ok.disabled = on; d.querySelectorAll('button,input').forEach(function (x) { x.disabled = on; }); };
+      // Si un envío quedó sin respuesta y después cambió algo, es otro conteo: con la misma clave volvería el viejo.
+      var va = JSON.stringify([cta.tienda, BILL.concat(MON).map(function (x) { return cta.c[x] || 0; })]); if (cta.envio && cta.envio !== va) cta.clave = clave(); cta.envio = va;
       trabar(true); ok.textContent = 'Guardando…';
       llamar({ accion: 'contar', clave: cta.clave, tienda: cta.tienda, billetes: cta.c }).then(function (r) {
         aviso('Conteo guardado', 'success'); if (EST.cta === cta) EST.cta = null; guardado(r);

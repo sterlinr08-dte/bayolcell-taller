@@ -1,4 +1,4 @@
-# Contar caja en el taller (`arq11`), SIN PUBLICAR
+# Contar caja en el taller (`arq11`)
 
 - **Dueño, 26-dic-2026:** opción A (lista) y «En el taller no necesito que se guarde en Infoplus». Por eso no se construye el envío y no hace falta preguntarle a Duet ni a Dagoberto.
 - **Rama:** `claude/arqueo-contar`. Imagen: `docs/bitacora/img/2026-12-26-arqueo-contar.png`.
@@ -8,4 +8,6 @@
 - **Motivo:** se pide si sobra o falta; se escribe una vez y no se cambia.
 - **Decidido por Claude, por confirmar con el dueño:** la cajera ve el esperado después de guardar, y el motivo se pide pero no impide guardar el conteo.
 - **Pruebas simuladas:** `conteo-servidor.mjs` y `conteo-pantalla.cjs` (390, 1280 y 1600) nuevas, `arqueo-menu.cjs` y `auditoria-servidor.mjs`: pasan. Sin probar en Safari ni con sesión real.
-- **Al publicar, en orden:** migración `20261226190000_caja_conteos.sql`, función `infoplus-arqueo`, pantalla. Cada paso necesita el OK del dueño.
+- **Autorizado por el dueño («Si») el 26-dic-2026:** migración `20261226190000_caja_conteos.sql` (aplicada), función `infoplus-arqueo` y pantalla, en ese orden.
+- **Corregido después del «Si», antes de publicar:** si un envío falla y se cambia una cantidad, es un conteo nuevo; el administrador escoge la tienda aunque no cargue la lista; el aviso de error ya no tapa «Guardar» en el celular.
+- **Ojo:** el esperado se esconde solo en la pantalla de contar; la pestaña Billetes de un arqueo ya hecho lo muestra, como antes. El conteo se compara con el arqueo del mismo día de calendario.
