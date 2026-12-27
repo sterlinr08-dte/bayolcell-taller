@@ -6863,7 +6863,7 @@ const _AB_CATS = [
     { k: 'bateria', lbl: 'Baterías' }, { k: 'flex', lbl: 'Flex' }, { k: 'camara', lbl: 'Cámaras' },
     { k: 'ic', lbl: 'IC' }, { k: 'herramienta', lbl: 'Herramientas' }, { k: 'accesorio', lbl: 'Accesorios' }
 ];
-const _AB_INVCOL = { '6': { bg: 'rgba(200,25,31,.06)', c: '#c8191f' }, '1': { bg: 'rgba(0,122,255,.06)', c: '#0071e3' }, '4': { bg: 'rgba(88,86,214,.06)', c: '#5856d6' }, '3': { bg: 'rgba(52,199,89,.06)', c: '#248a3d' }, '5': { bg: 'rgba(255,159,10,.06)', c: '#c77c00' } };
+const _AB_INVCOL = { '6': { bg: 'rgba(200,25,31,.06)', c: '#c8191f' }, '1': { bg: 'rgba(0,122,255,.06)', c: '#0071e3' }, '4': { bg: 'rgba(88,86,214,.06)', c: '#5856d6' }, '3': { bg: 'rgba(52,199,89,.06)', c: '#248a3d' }, '5': { bg: 'rgba(255,159,10,.06)', c: '#c77c00' }, '7': { bg: 'rgba(14,116,144,.08)', c: '#0e7490' } };
 function _abCat(desc) {
     const d = (desc || '').toUpperCase();
     if(/PANTALLA|DISPLAY|\bLCD\b|TOUCH|MODULO|MÓDULO/.test(d)) return 'pantalla';
@@ -6872,7 +6872,7 @@ function _abCat(desc) {
     if(/CAMARA|CÁMARA|\bCAM\b/.test(d)) return 'camara';
     if(/\bIC\b|\bCHIP\b|INTEGRAD/.test(d)) return 'ic';
     if(/HERRAMIENT|DESTORNILLAD|PINZA|MICROSCOP|SOLDAD|PISTOLA|SEPARAD|VENTOSA/.test(d)) return 'herramienta';
-    if(/(CELULAR|TELEFONO|TELÉFONO|SMARTPHONE|MOBILE|IPHONE|REDMI|GALAXY|OUKITEL|XIAOMI|SAMSUNG|TECNO|INFINIX)/.test(d) && !/MARCO|HOUSING|CHASIS|BATERIA|PANTALLA|FLEX|CAMARA|CABLE|\bPIN\b|CARGADOR|FUNDA|PROTECTO|VIDRIO|GLASS|ADHESIV|COVER|\bCASE\b|FORRO|ESTUCHE|CARCASA|\bTAPA\b|\bMICA\b|CRISTAL|TEMPLADO|LENTE|SOPORTE|HOLDER|AUDIFONO|AUDÍFONO|AURICULAR|CORREA|MALLA|STYLUS|LAPIZ|LÁPIZ/.test(d)) return 'celular';
+    if(/(CELULAR|TELEFONO|TELÉFONO|SMARTPHONE|MOBILE|IPHONE|REDMI|GALAXY|OUKITEL|XIAOMI|SAMSUNG|TECNO|INFINIX)/.test(d) && !/CADENA|PARA CELULAR|MARCO|HOUSING|CHASIS|BATERIA|PANTALLA|FLEX|CAMARA|CABLE|\bPIN\b|CARGADOR|FUNDA|PROTECTO|VIDRIO|GLASS|ADHESIV|COVER|\bCASE\b|FORRO|ESTUCHE|CARCASA|\bTAPA\b|\bMICA\b|CRISTAL|TEMPLADO|LENTE|SOPORTE|HOLDER|AUDIFONO|AUDÍFONO|AURICULAR|CORREA|MALLA|STYLUS|LAPIZ|LÁPIZ/.test(d)) return 'celular';
     if(/CABLE|CARGADOR|FUNDA|COVER|\bCASE\b|FORRO|ESTUCHE|CARCASA|PROTECTOR|ADHESIV|PEGATINA|AUDIFONO|AUDÍFONO|GLASS|VIDRIO|ACCESORIO|\bMICA\b|CRISTAL|TEMPLADO/.test(d)) return 'accesorio';
     return '';
 }
@@ -6934,7 +6934,7 @@ function _abInv(a) {
     const bd = (k, v) => { const col = _AB_INVCOL[k] || { bg: 'rgba(0,0,0,.04)', c: '#86868b' }; const nm = (INFOPLUS_ALMACENES[k] || ''); return `<span class="ab-bdg" style="background:${col.bg}; color:${col.c};">${nm}: <b>${v}</b></span>`; };
     const taller = Number(a.existencia) || Number(ex['6']) || 0;
     let out = [bd('6', taller)];
-    ['1', '4', '3', '5'].forEach(k => { const v = Number(ex[k]) || 0; if(v > 0) out.push(bd(k, v)); });
+    ['7', '1', '4', '3', '5'].forEach(k => { const v = Number(ex[k]) || 0; if(v > 0) out.push(bd(k, v)); });
     return out.join('');
 }
 function _abStyles() {
@@ -7086,7 +7086,7 @@ function _artBuscKey(e) {
     const cards = document.querySelectorAll('#artBuscModalLista .ab-card');
     if(e.key === 'ArrowDown') { e.preventDefault(); _artBusc.hl = Math.min((_artBusc.hl < 0 ? -1 : _artBusc.hl) + 1, cards.length - 1); _abHl(cards); }
     else if(e.key === 'ArrowUp') { e.preventDefault(); _artBusc.hl = Math.max(_artBusc.hl - 1, 0); _abHl(cards); }
-    else if(e.key === 'Enter') { e.preventDefault(); const idx = _artBusc.hl >= 0 ? _artBusc.hl : 0; const card = cards[idx]; if(card) { const cod = card.getAttribute('data-cod'); if(cod) _artBuscElegir(cod); } }
+    else if(e.key === 'Enter') { e.preventDefault(); const idx = _artBusc.hl >= 0 ? _artBusc.hl : 0; const card = cards[idx]; if(card) { const cod = card.getAttribute('data-cod'); if(_artBusc.estricto && _artBusc.hl < 0 && cards.length > 1 && cod !== String(_artBusc.q).trim()) return; /* desde Factura, con varios no se adivina */ if(cod) _artBuscElegir(cod); } }
 }
 function _abHl(cards) { cards.forEach((c, i) => c.classList.toggle('hl', i === _artBusc.hl)); const el = cards[_artBusc.hl]; if(el) el.scrollIntoView({ block: 'nearest' }); }
 async function _buscadorSincronizarIP(btn) {

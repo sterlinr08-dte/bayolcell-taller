@@ -944,3 +944,8 @@ html.bc-pf #v-recepcion .bcpf-nivfalta { flex: 1 1 100%; box-sizing: border-box;
 html.bc-pf #v-recepcion .bcpf-nivfalta b { flex: 1 1 200px; font-weight: 700; }
 html.bc-pf #v-recepcion .bcpf-nivfalta button { min-height: 44px; padding: 0 14px; border: 1px solid #d9b45b; border-radius: 10px; background: #fff; color: #5c3b00; font: inherit; font-weight: 600; cursor: pointer; }
 html.bc-pf #v-recepcion .bcpf-nivfalta button:disabled { opacity: .55; cursor: default; }
+
+/* 27-dic-2026 · En PC la ventana no queda debajo del menú de la izquierda (88 px) */
+@media (min-width: 1025px) {
+  html.bc-pf :is(#v-recepcion,#v-facturar) .bcrx-ppk-slot > .bcrx-ppk { left: calc(50% + 46px); width: min(1120px, calc(100vw - 140px)); }
+}
