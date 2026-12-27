@@ -412,3 +412,7 @@ html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-aq strong, html.bc-rx
 html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-aq-lib { display: inline; margin: 0 0 0 4px; font-size: 12px; }
 html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-tot { margin-left: auto; padding: 0 4px; }
 html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-sin { flex-basis: 100%; order: 9; padding: 0 4px; }
+
+/* 27-dic-2026 · Factura: secciones de la lista (Va con esto · Más vendidos · Todos) */
+html.bc-rx #v-facturar .bcrx-ppk-sec { font-size: 13px; font-weight: 800; color: #1d4ed8; padding: 12px 8px 6px; }
+html.bc-rx #v-facturar .bcrx-ppk-sec:not(:first-child) { border-top: 1px solid #e2e8f0; margin-top: 6px; }

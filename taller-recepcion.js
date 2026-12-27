@@ -151,7 +151,7 @@
         '<span>Buscar o escanear por nombre, código o IMEI</span><kbd>F2</kbd></button>';
     }
     // 23-oct-2026 (dueño, video: «que se limpie la barra cuando la cierro y la abro de nuevo»): al cerrar se olvida lo buscado.
-    function cerrarPanel() { estado.q = ''; estado.chip = ''; estado.hl = 0; estado.lista = []; estado.det = -1; estado.imei = ''; estado.imeiBusq = null; estado.imeiMsg = ''; estado.enterPend = false; estado.entendido = ''; if (fx) { slot.innerHTML = ''; fx.alCerrar(); return; } slot.innerHTML = barraHTML(); q('.bcrx-scan', slot).addEventListener('click', abrirPanel); }
+    function cerrarPanel() { estado.q = ''; estado.chip = ''; estado.hl = 0; estado.lista = []; estado.det = -1; estado.imei = ''; estado.imeiBusq = null; estado.imeiMsg = ''; estado.enterPend = false; estado.entendido = ''; estado.flecha = false; if (fx) { slot.innerHTML = ''; fx.alCerrar(); return; } slot.innerHTML = barraHTML(); q('.bcrx-scan', slot).addEventListener('click', abrirPanel); }
     function nivel() { if (fx) return String(fx.nivel()); try { return String((_rpState && _rpState.nivel) || 1); } catch (e) { return '1'; } }
     function almacen() { if (fx) return fx.almacen; var s = doc.getElementById('rxAlmacen'); return (s && s.value) || '1'; }
     function precioDe(a) { if (fx) return fx.precio(a); var nv = nivel(); if (a.niveles && a.niveles[nv] != null) return Number(a.niveles[nv]); if (a.niveles && a.niveles['1'] != null) return Number(a.niveles['1']); return Number(a.precio || 0); }
@@ -226,7 +226,7 @@
       try { var n = 0; (_rpState && _rpState.items || []).forEach(function (x) { if (String(x.cod) === String(a.codigo) && !x.servicio) n += x.serial ? (x.imeis || []).length || 1 : Number(x.cant || 0); }); return n; } catch (e) { return 0; }
     }
     function clienteHTML() {
-      if (fx) { var c = fx.cliente(), nf = NIV.filter(function (x) { return x[0] === nivel(); })[0]; return c ? '<div class="bcrx-ppk-cli"><i class="ti ti-user" aria-hidden="true"></i> ' + esc(c) + ' — ' + esc(nf[1]) + '</div>' : ''; }
+      if (fx) { var c = fx.cliente(), nf = NIV.filter(function (x) { return x[0] === nivel(); })[0]; return c ? '<div class="bcrx-ppk-cli"><i class="ti ti-user" aria-hidden="true"></i> ' + esc(c) + (nf ? ' — ' + esc(nf[1]) : '') + '</div>' : ''; }
       try {
         if (!_rpState || !_rpState.codcliente || String(_rpState.codcliente) === '1') return '';
         var nom = (doc.getElementById('c_nombre') || {}).value || _rpState.infoNombre || ('Cliente ' + _rpState.codcliente);
@@ -315,8 +315,15 @@
         if (qq) { var cx = String(x.codigo) === qq, cy = String(y.codigo) === qq; if (cx !== cy) return cx ? -1 : 1; }
         var ex = (existe(x) || 0) > 0, ey = (existe(y) || 0) > 0; if (ex !== ey) return ex ? -1 : 1;
         var px = punt.get(x) || 0, py = punt.get(y) || 0; if (px !== py) return py - px;
+        if (fx) { var fa = fx.fama(x), fb = fx.fama(y); if (fa !== fb) return fa - fb; }   // empate: primero lo que más se vende
         return String(x.descripcion || '').localeCompare(String(y.descripcion || ''));
       });
+      // Factura sin escribir nada: lo que va con la venta, lo más vendido y después el catálogo.
+      estado.sec = null;
+      if (fx && !pal.length) {
+        var g = fx.sugeridos(), usados = new Set(g.va.concat(g.top));
+        if (usados.size) { estado.sec = {}; if (g.va.length) estado.sec[0] = 'Va con esto'; if (g.top.length) estado.sec[g.va.length] = 'Más vendidos'; estado.sec[usados.size] = 'Todos'; l = g.va.concat(g.top, l.filter(function (a) { return !usados.has(a); })); }
+      }
       estado.entendido = pal.length ? entendido(pal, arts) : ''; if (estado.entendido === qq) estado.entendido = '';
       estado.lista = l; estado.hl = 0; estado.det = -1;
     }
@@ -346,7 +353,7 @@
           (ya ? '<span class="pk-ya" title="Ya en la ' + (fx ? 'factura' : 'prefactura') + '">×' + ya + '</span>' : '') +
           '<span class="pk-bp">' + (sinEx ? (otras > 0 ? otras + ' en otras' : 'Sin stock') : pr > 0 ? plata(pr) : 'Agregar') + (otroNv ? '<small>' + esc(nomNv) + '</small>' : '') + '</span>' +
           (sinEx ? '' : '<i class="ti ti-plus" aria-hidden="true"></i>') + '</button>';
-        return '<div class="bcrx-ppk-row' + (i === estado.hl ? ' hl' : '') + (estado.det === i ? ' abierta' : '') + (sinEx ? ' sin' : '') + '" role="option" data-fila="' + i + '" aria-expanded="' + (estado.det === i) + '" title="Ver precios y existencia">' +
+        return (estado.sec && estado.sec[i] ? '<div class="bcrx-ppk-sec">' + estado.sec[i] + '</div>' : '') + '<div class="bcrx-ppk-row' + (i === estado.hl ? ' hl' : '') + (estado.det === i ? ' abierta' : '') + (sinEx ? ' sin' : '') + '" role="option" data-fila="' + i + '" aria-expanded="' + (estado.det === i) + '" title="Ver precios y existencia">' +
           '<span class="pk-cod">' + esc(a.codigo) + '</span>' +
           '<span class="pk-nom"><span class="pk-dtx">' + pkLogo(mk) + esc((a.descripcion || '').trim()) + pkRef(a) + (esCel(a) ? ' <span class="pk-tag">IMEI</span>' : '') + '</span>' + (a.marca && !(mk && marcaIgual(mk, a.marca)) ? '<small>' + esc(a.marca) + '</small>' : '') + '</span>' +
           '<span class="pk-stk">' + chip + '</span>' + btn + '</div>' +
@@ -390,8 +397,8 @@
         cerrarPanel();
       }, function () { agregando = false; });
     }
-    // Lector en Factura: un código que no existe no puede meter otro artículo que solo lo mencione (13 → IPHONE 13).
-    function dudoso(i) { return !estado.imei && !estado.flecha && /^\d+$/.test(estado.q.trim()) && String((estado.lista[i] || {}).codigo) !== estado.q.trim(); }
+    // Enter en Factura agrega solo si no hay duda: el código exacto, el único resultado o la fila elegida con las flechas.
+    function dudoso(i) { var t = estado.q.trim(); return !estado.imei && !estado.flecha && String((estado.lista[i] || {}).codigo) !== t && (estado.lista.length > 1 || /^\d+$/.test(t)); }
     var CHIPS = [['pantalla', 'Pantallas'], ['bateria', 'Baterías'], ['cargador', 'Cargadores'], ['auricular', 'Auriculares'], ['protector', 'Protectores'], ['celular', 'Celulares']];
     function abrirPanel(txt) {
       if (fx) estado.q = typeof txt === 'string' ? txt : '';
@@ -445,7 +452,7 @@
       filtrar(); pintar();
       if (fx) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }   // en el mismo toque: el iPhone abre el teclado y no se pierde ninguna letra
       else setTimeout(function () { inp.focus(); }, 40);
-      if (typeof _ensureInfoplusArticulos === 'function') Promise.resolve(_ensureInfoplusArticulos()).then(function () { if (q('.bcrx-ppk', slot)) { filtrar(); pintar(); } });
+      if (typeof _ensureInfoplusArticulos === 'function') Promise.resolve(_ensureInfoplusArticulos()).then(function (l) { if (q('.bcrx-ppk', slot)) { if (fx && !(l && l.length)) { var t = estado.q; cerrarPanel(); fx.sinCatalogo(t); return; } filtrar(); pintar(); } });
     }
     var abierta = function () { return !!q('.bcrx-ppk', slot); };
     if (!fx) cerrarPanel();
@@ -455,7 +462,7 @@
     doc.addEventListener('change', function (e) { if (e.target && e.target.id === 'rxAlmacen' && q('.bcrx-ppk', slot) && estado.imei) { filtrar(); } });
     // Tocar fuera del panel lo cierra (el texto buscado se recuerda)
     doc.addEventListener('click', function (e) { if (q('.bcrx-ppk', slot) && !slot.contains(e.target) && doc.contains(e.target)) cerrarPanel(); }, true);
-    if (fx) return { abrir: abrirPanel, cerrar: function () { if (abierta()) cerrarPanel(); }, abierta: abierta };
+    if (fx) return { abrir: abrirPanel, cerrar: function () { if (abierta()) cerrarPanel(); }, abierta: abierta, repintar: function () { if (abierta() && !estado.q && !estado.chip && estado.det < 0 && !estado.flecha) { filtrar(); pintar(); } } };
     // F2 abre la búsqueda (como en STUDIO), solo con Recepción en pantalla
     doc.addEventListener('keydown', function (e) { if (e.key === 'F2' && v.classList.contains('active')) { e.preventDefault(); if (!q('.bcrx-ppk', slot)) abrirPanel(); else q('input', slot).focus(); } });
   }
