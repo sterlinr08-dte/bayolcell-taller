@@ -233,7 +233,7 @@
     document.getElementById('bccfVerH').onclick = function () { abrirLista('hechas'); };
     document.getElementById('bccfNueva').onclick = nueva;
     if (typeof num === 'string' && /^\d+$/.test(num)) { jalar(num); return; }
-    enBlanco(); contar(); leerPendientes().then(contar); pedirSugeridos();
+    enBlanco(); contar(); leerPendientes().then(contar); pedirSugeridos(); leerSinDato();
   }
   // ---- Ventanas ----
   var _antes = null;
@@ -457,12 +457,13 @@
     if (ya) ya.cant++; else ESTADO.carro.push(Object.assign({}, b, { cant: Math.min(1, b.cant), vuelta: 1 }));
     return true;
   }
-  function faltaPrecio(est) { return (est.carro || []).some(function (x) { return x.i == null && LIBRE[x.cod] && !(x.precio > 0); }); }
+  function faltaPrecio(est) { return (est.carro || []).some(function (x) { return x.i == null && (LIBRE[x.cod] || x.sp) && !(x.precio > 0); }); }   // sp: entró sin precio de lista; un 0 ahí no es un regalo
   // Lo que se ve mientras contesta el servidor: los artículos de aquí con el resto de la última respuesta. Nunca deja cobrar.
   function local() {
     var u = ESTADO.ultimo || {}, l = (ESTADO.carro || []).map(function (x) { return { codarticulo: x.cod, descripcion: x.desc, cantidad: x.cant, precio: x.precio, serial: x.serial, niveles: x.niveles, corto: x.corto || null, precio_antes: x.i != null && x.precio !== x.base ? x.base : null, extra: x.i == null }; });
     var suma = c2(l.reduce(function (a, x) { return a + x.precio * x.cantidad; }, 0)), s = u.resumen || {}, igual = ESTADO.pref && !ESTADO.tocado && s.total != null;
-    return Object.assign({ imeis: ESTADO.imeis || [], faltan_imeis: [], sin_dato: [], revision: {}, cuentas: _cuentas }, u, { listo: false, errores: [], avisos: [], falta: faltaPrecio(ESTADO) ? ['precio'] : [], lineas: l,
+    var esta = function (x) { return (ESTADO.carro || []).some(function (y) { return y.cod === String(x.codarticulo); }); };   // lo que ya se quitó no se sigue pidiendo
+    return Object.assign({ imeis: ESTADO.imeis || [], revision: {}, cuentas: _cuentas }, u, { faltan_imeis: (u.faltan_imeis || []).filter(esta), sin_dato: (u.sin_dato || []).filter(esta), listo: false, errores: [], avisos: [], falta: faltaPrecio(ESTADO) ? ['precio'] : [], lineas: l,
       resumen: Object.assign({}, s, { nivel: ESTADO.nivel, total: igual ? s.total : c2(suma - ESTADO.desc), subtotal: igual ? s.subtotal : suma, descuento: igual ? s.descuento : ESTADO.desc }) });
   }
   // Cualquier cambio de artículos: se ve enseguida y el servidor lo revisa detrás.
@@ -481,19 +482,44 @@
   // Existencia en 0 no se factura (dueño, 27-dic-2026): no entra por ningún lado. Si la copia del taller dice 0 se pregunta en vivo, por si
   // acaba de llegar. El servidor lo revisa igual antes de cobrar.
   function hayAqui(a) { return !!LIBRE[String(a.codigo)] || /^\s*SERVICIO\b/i.test(a.descripcion || '') || Number((a.existencias || {})['7']) > 0; }
+  // Los que Info Plus dejó de mandar en su lista (75 el 27-dic-2026: casi todos sin precio Final, como las pegas 1357 y 1451): la copia los
+  // pone en 0, pero no es un 0. Se reconocen porque su ficha dejó de actualizarse. Entran y la cajera confirma que lo tiene (dueño, 23-dic-2026).
+  var _sinDato = {}, _pSinDato = null;
+  function leerSinDato() {
+    if (_pSinDato) return _pSinDato; var cli = cliente(); if (!cli) return Promise.resolve();
+    var lee = function () { return cli.from('infoplus_articulos'); };
+    _pSinDato = Promise.resolve().then(function () { return lee().select('actualizado_en').not('actualizado_en', 'is', null).order('actualizado_en', { ascending: false }).limit(1); }).then(function (r) {
+      var t = r && !r.error && r.data && r.data[0] && Date.parse(r.data[0].actualizado_en); if (!t) throw 0;
+      return lee().select('codigo').lt('actualizado_en', new Date(t - 86400000).toISOString()).limit(500);
+    }).then(function (r) { if (!r || r.error) throw 0; r.data.forEach(function (x) { _sinDato[String(x.codigo)] = 1; }); if (_busca) _busca.repintar(); }).catch(function () { _pSinDato = null; });   // sin esta lista todo 0 se frena
+    return _pSinDato;
+  }
+  function esSinDato(a) { return !!_sinDato[String(a.codigo)] && !LIBRE[String(a.codigo)]; }
+  // Sin precio en este nivel no se vende: el servidor solo deja ponérselo al administrador.
+  function sinPrecio(a) { return !LIBRE[String(a.codigo)] && !(precioEntra(a) > 0); }
   function meter(a, imei) {
-    var est = ESTADO, cli = cliente();
-    var listo = function (si) { if (est !== ESTADO || est.fin || est.ocupada) return false; if (!si) { aviso('Sin existencia en Navarrete', 'error'); return false; } agregar(a, imei || ''); return true; };
-    if (hayAqui(a) || quitada(String(a.codigo))) return Promise.resolve(listo(true));
+    var est = ESTADO, cli = cliente(), cod = String(a.codigo);
+    var listo = function (si) {
+      if (est !== ESTADO || est.fin || est.ocupada) return false; if (!si) { aviso('Sin existencia en Navarrete', 'error'); return false; }
+      if (sinPrecio(a)) {
+        if (regla() !== 'libre') { aviso('Sin precio ' + ['', 'Final', 'Por mayor', 'Extremo'][ESTADO.nivel] + ' · Avise al administrador', 'error'); return false; }
+        agregar(a, imei || ''); setTimeout(function () { var p = document.querySelector('.fx-pr[data-p="' + (ESTADO.carro.length - 1) + '"]'); if (p) { p.focus(); p.select(); } }, 60); return true;
+      }
+      agregar(a, imei || ''); return true;
+    };
+    if (hayAqui(a) || quitada(cod)) return Promise.resolve(listo(true));
     if (!cli) return Promise.resolve(listo(false));
-    return Promise.race([Promise.resolve(cli.functions.invoke('infoplus-existencia-art', { body: { codarticulo: String(a.codigo) } })), new Promise(function (r) { setTimeout(r, 6000); })]).then(function (r) {
-      var d = r && r.data, si = !!(d && d.ok && Number((d.existencias || {})['7']) > 0), c = deCatalogo(a.codigo); if (si && c) c.existencias = d.existencias; return listo(si);
-    }, function () { return listo(false); });
+    return Promise.race([leerSinDato(), new Promise(function (r) { setTimeout(r, 3000); })]).then(function () {
+      if (esSinDato(a)) return listo(true);
+      return Promise.race([Promise.resolve(cli.functions.invoke('infoplus-existencia-art', { body: { codarticulo: cod } })), new Promise(function (r) { setTimeout(r, 6000); })]).then(function (r) {
+        var d = r && r.data; if (!d || !d.ok) { if (est === ESTADO) aviso('No se pudo comprobar la existencia', 'error'); return false; } var si = !!(Number((d.existencias || {})['7']) > 0), c = deCatalogo(cod); if (si && c) c.existencias = d.existencias; return listo(si);
+      }, function () { if (est === ESTADO) aviso('No se pudo comprobar la existencia', 'error'); return false; });
+    });
   }
   function agregar(a, imei) {
     if (!ESTADO.carro || ESTADO.fin || ESTADO.ocupada) return;
     var cod = String(a.codigo), ya = ESTADO.carro.filter(function (x) { return x.cod === cod && x.precio > 0 && cod !== '1121'; })[0];
-    if (devolver(cod)) { /* volvió a su línea */ } else if (ya) ya.cant++; else ESTADO.carro.push({ i: null, cod: cod, desc: a.descripcion, precio: precioDe(a.niveles, ESTADO.nivel), cant: 1, niveles: a.niveles || {}, min: a.niveles_min || null });
+    if (devolver(cod)) { /* volvió a su línea */ } else if (ya) ya.cant++; else ESTADO.carro.push({ i: null, cod: cod, desc: a.descripcion, precio: precioDe(a.niveles, ESTADO.nivel), cant: 1, niveles: a.niveles || {}, min: a.niveles_min || null, sp: !LIBRE[cod] && !(precioDe(a.niveles, ESTADO.nivel) > 0) });
     if (imei && ESTADO.imeis && ESTADO.imeis.indexOf(imei) < 0) ESTADO.imeis.push(imei);
     tocar();
   }
@@ -507,7 +533,7 @@
   }
   function ponerNivel(n) {
     if (n === ESTADO.nivel) return; ESTADO.nivel = n;
-    (ESTADO.carro || []).forEach(function (x) { if (x.precio > 0 && !(LIBRE[x.cod] && x.cod === '1121') && x.niveles && (x.niveles[n] != null || x.niveles['1'] != null)) { var v = precioDe(x.niveles, n); if (v > 0) x.precio = v; } });
+    (ESTADO.carro || []).forEach(function (x) { if ((x.precio > 0 || x.sp) && !(LIBRE[x.cod] && x.cod === '1121') && x.niveles && (x.niveles[n] != null || x.niveles['1'] != null)) { var v = precioDe(x.niveles, n); if (v > 0) x.precio = v; } });
     if (ESTADO.carro && ESTADO.carro.length) tocar(); else { ESTADO.ultimo = local(); pintar(ESTADO.ultimo); }
   }
   function cuerpoEnvio(est) {
@@ -751,7 +777,7 @@
           var puestos = []; for (var k = 0; k < n && imeisUsados.length; k++) puestos.push(imeisUsados.shift());
           extra = puestos.map(function (im) { return '<span class="bccf-pill bccf-ok" style="height:22px">IMEI ···' + esc(String(im).slice(-4)) + '</span>'; }).join('');
           if (puestos.length < n) extra += '<span class="bccf-pill bccf-am" style="height:22px">Falta IMEI</span>';
-        } else if (Number(l.precio) === 0 && !(x.i == null && LIBRE[x.cod])) extra = 'Regalo';
+        } else if (Number(l.precio) === 0 && !(x.i == null && LIBRE[x.cod])) extra = x.sp ? 'Sin precio' : 'Regalo';
         if (l.corto) extra += '<span class="bccf-pill bccf-er" style="height:22px">' + (l.corto.hay > 0 ? 'Hay ' + esc(l.corto.hay) : 'Sin existencia') + (l.corto.otras > 0 ? ' · ' + esc(l.corto.otras) + ' en otras' : '') + '</span>';
         return '<div class="fx-it"><span class="c">' + esc(l.codarticulo) + '</span><div class="d">' + (x.cod === '1121' && x.i == null ? '<input data-d="' + i + '" autocomplete="off" maxlength="80" aria-label="Nombre del servicio" value="' + esc(l.descripcion) + '"' + quieto + '>' : esc(nom)) + '<small><span class="cod">' + esc(l.codarticulo) + '</span>' + extra + '</small></div>' +
           '<div class="m">' + (l.precio_antes != null ? '<s>' + rd(Number(l.precio_antes) * n) + '</s>' : '') + rd(Number(l.precio) * n) + '</div><button type="button" class="x" data-x="' + i + '" aria-label="Quitar ' + esc(nom) + '"' + quieto + '><i class="ti ti-trash"></i></button>' +
@@ -810,17 +836,19 @@
       var add = function () { if (!ESTADO.imeis) ESTADO.imeis = []; var v = String(ii.value || '').replace(/\D/g, ''); if (v.length < 14) { ii.focus(); return; } if (ESTADO.imeis.indexOf(v) < 0) ESTADO.imeis.push(v); preparar(); };
       ii.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } });
       document.getElementById('bccfImeiAdd').onclick = add;
-      if (!escribiendo) setTimeout(function () { ii.focus(); }, 30);
-    } else if (d.listo && !escribiendo) { var fb = document.getElementById('bccfFacturar'); if (fb && window.matchMedia('(min-width:1024px)').matches) setTimeout(function () { fb.focus(); }, 30); }
+      if (!escribiendo) setTimeout(function () { if (!enCampo()) ii.focus(); }, 30);
+    } else if (d.listo && !escribiendo) { var fb = document.getElementById('bccfFacturar'); if (fb && window.matchMedia('(min-width:1024px)').matches) setTimeout(function () { if (!enCampo()) fb.focus(); }, 30); }
     Array.prototype.forEach.call(c.querySelectorAll('.bccf-chip button'), function (b) { b.onclick = function () { ESTADO.imeis.splice(Number(b.getAttribute('data-i')), 1); preparar(); }; });
-    if (escribiendo) { var fx = c.querySelector(escribiendo.sel); if (fx) { fx.value = escribiendo.v; fx.focus({ preventScroll: true }); try { fx.setSelectionRange(escribiendo.s, escribiendo.s); } catch (_e) { /* sin selección */ } } }
+    if (escribiendo) { var fx = c.querySelector(escribiendo.sel); if (fx) { fx.value = escribiendo.v; fx.focus({ preventScroll: true }); try { fx.setSelectionRange(escribiendo.s, escribiendo.e); } catch (_e) { /* sin selección */ } } }
     enlazarPagos(c);
   }
   // El servidor tarda y la hoja se repinta: el campo donde se está escribiendo conserva el foco y lo escrito.
+  // En esos 30 ms la cajera pudo tocar un campo: quitarle el foco guardaba el precio a medias (RD$ 2 en vez de 23,900).
+  function enCampo() { var a = document.activeElement; return !!(a && a.tagName === 'INPUT' && a.id !== 'bccfArt' && a.closest('#v-facturar,#facturarContenido')); }
   function guardarFoco() {
     var a = document.activeElement; if (!a || a.tagName !== 'INPUT' || !a.closest('#bccfCuerpo,#bccfLado')) return null;
     var pg = a.closest('.bccf-pago'), sel = a.id ? '#' + a.id : a.hasAttribute('data-p') ? 'input[data-p="' + a.getAttribute('data-p') + '"]' : a.hasAttribute('data-q') ? 'input[data-q="' + a.getAttribute('data-q') + '"]' : a.hasAttribute('data-d') ? 'input[data-d="' + a.getAttribute('data-d') + '"]' : pg && a.hasAttribute('data-k') ? '.bccf-pago[data-i="' + pg.getAttribute('data-i') + '"] input[data-k="' + a.getAttribute('data-k') + '"]' : null;
-    return sel ? { sel: sel, v: a.value, s: a.selectionStart == null ? a.value.length : a.selectionStart } : null;
+    return sel ? { sel: sel, v: a.value, s: a.selectionStart == null ? a.value.length : a.selectionStart, e: a.selectionEnd == null ? a.value.length : a.selectionEnd } : null;
   }
 
   // ---- Precio, cantidad y artículos ----
@@ -947,13 +975,14 @@
       van: function (a) { return (ESTADO.carro || []).reduce(function (n, x) { return n + (x.cod === String(a.codigo) ? x.cant : 0); }, 0); },
       cliente: function () { var s = (ESTADO.ultimo || {}).resumen || {}, c = ESTADO.pref ? { cod: String(s.cliente || '1'), nombre: s.cliente_nombre } : ESTADO.cli; return c.cod === '1' ? '' : titulo(c.nombre); },
       agregar: function (a, imei) { var est = ESTADO; return alDia(a).then(function (x) { return est === ESTADO && meter(x, imei); }); },
-      catalogo: function () { if (typeof abrirBuscadorArticulos === 'function') abrirBuscadorArticulos(null, function (a) { meter(a, ''); }); },
+      catalogo: function () { if (typeof abrirBuscadorArticulos !== 'function') return; abrirBuscadorArticulos(null, function (a) { meter(a, ''); }); try { _artBusc.estricto = true; } catch (_e) { } },
+      sinDato: esSinDato, sinPrecio: function (a) { return sinPrecio(a) ? (regla() === 'libre' ? 1 : 2) : 0; },
       sugeridos: sugeridos, fama: function (a) { var p = _sug && _sug.puesto[String(a.codigo)]; return p == null ? 999 : p; },
       sinCatalogo: function (t) { _sinCat = true; var i = document.getElementById('bccfArt'), r = document.getElementById('bccfArtRes'); if (!i || !r) return; i.value = t; i.focus(); if (t) buscarArt(i, r); },
       alCerrar: function () { var i = document.getElementById('bccfArt'); if (i && i.offsetParent && window.matchMedia('(min-width:1024px)').matches) i.focus(); }
     });
     if (!_busca) return false;
-    pedirSugeridos();
+    pedirSugeridos(); leerSinDato();
     var r = document.getElementById('bccfArtRes'); if (r) r.innerHTML = '';
     if (!_busca.abierta()) _busca.abrir(txt);
     return true;
@@ -972,7 +1001,7 @@
       if (solo && l.length === 1) { poner(l[0]); return; }
       var hay = function (a) { return Number((a.existencias || {})['7']) || 0; };
       if (!LIBRE[v]) l = l.slice().sort(function (a, b) { return (hay(b) > 0) - (hay(a) > 0); });
-      res.innerHTML = l.length ? l.map(function (x, i) { var k = LIBRE[String(x.codigo)] ? null : hay(x); return '<button type="button" class="fx-op' + (k !== null && k <= 0 ? ' sin' : '') + '" data-a="' + i + '"><span class="d">' + esc(titulo(x.descripcion)) + '<small>' + esc(x.codigo) + (k === null ? '' : k > 0 ? ' · Hay ' + k : ' · Sin existencia') + '</small></span><span class="m">' + rd(precioDe(x.niveles, ESTADO.nivel)) + '</span></button>'; }).join('') : '<div class="bccf-nota" style="margin:12px">Sin resultados</div>';
+      res.innerHTML = l.length ? l.map(function (x, i) { var k = LIBRE[String(x.codigo)] ? null : hay(x); return '<button type="button" class="fx-op' + (k !== null && k <= 0 ? ' sin' : '') + '" data-a="' + i + '"><span class="d">' + esc(titulo(x.descripcion)) + '<small>' + esc(x.codigo) + (k === null ? '' : esSinDato(x) ? ' · Sin confirmar' : k > 0 ? ' · Hay ' + k : ' · Sin existencia') + '</small></span><span class="m">' + rd(precioDe(x.niveles, ESTADO.nivel)) + '</span></button>'; }).join('') : '<div class="bccf-nota" style="margin:12px">Sin resultados</div>';
       Array.prototype.forEach.call(res.querySelectorAll('button'), function (b) { b.onclick = function () { poner(l[Number(b.getAttribute('data-a'))]); }; });
     }, function () { if (n === _nArt) res.innerHTML = '<div class="bccf-msg er" style="margin:0"><span>No se pudo buscar. Intente de nuevo.</span></div>'; });
   }

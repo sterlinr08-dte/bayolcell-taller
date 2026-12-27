@@ -156,7 +156,8 @@
     function almacen() { if (fx) return fx.almacen; var s = doc.getElementById('rxAlmacen'); return (s && s.value) || '1'; }
     function precioDe(a) { if (fx) return fx.precio(a); var nv = nivel(); if (a.niveles && a.niveles[nv] != null) return Number(a.niveles[nv]); if (a.niveles && a.niveles['1'] != null) return Number(a.niveles['1']); return Number(a.precio || 0); }
     function esServ(a) { return !!(fx && fx.libre(a)) || String(a.codigo) === '1121' || /^SERVICIO\b/i.test(String(a.descripcion || '').trim()); }
-    function existe(a) { if (esServ(a)) return null; var ex = (a.existencias && typeof a.existencias === 'object') ? a.existencias : null; return ex ? (Number(ex[almacen()]) || 0) : null; }
+    function sinDato(a) { return !!(fx && fx.sinDato(a)); }   // Info Plus no manda su existencia: no es 0
+    function existe(a) { if (esServ(a) || sinDato(a)) return null; var ex = (a.existencias && typeof a.existencias === 'object') ? a.existencias : null; return ex ? (Number(ex[almacen()]) || 0) : null; }
     // 31-oct-2026 (dueño, opción A): cuando el almacén elegido está en 0, la fila dice dónde falta y cuántos hay en las
     // demás tiendas («Navarrete: 0 · 5 en otras»), en vez de un «Sin stock» que parecía «no hay ninguno». El bloqueo sigue.
     function enOtras(a) { var ex = (a.existencias && typeof a.existencias === 'object') ? a.existencias : null; if (!ex) return 0; var aq = almacen(), t = 0; Object.keys(ex).forEach(function (c) { if (c !== aq) t += Math.max(0, Number(ex[c]) || 0); }); return t; }
@@ -196,7 +197,8 @@
       var ex = (a.existencias && typeof a.existencias === 'object') ? a.existencias : {};
       var alms = (typeof INFOPLUS_ALMACENES !== 'undefined') ? INFOPLUS_ALMACENES : {}, aq = almacen();
       var exHTML;
-      if (serv) exHTML = '<div class="pk-dex"><span class="pk-ex">Servicio</span></div>';
+      if (sinDato(a)) exHTML = '<div class="pk-dex"><span class="pk-ex">Existencia sin confirmar</span></div>';
+      else if (serv) exHTML = '<div class="pk-dex"><span class="pk-ex">Servicio</span></div>';
       else {
         var nAq = Number(ex[aq]) || 0, total = 0;
         var otras = Object.keys(alms).filter(function (c) { return c !== aq; }).map(function (c) { var n = Number(ex[c]) || 0; total += Math.max(0, n); return { c: c, n: n }; });
@@ -242,7 +244,10 @@
       var R = window.BayolMejorasRef; if (!R || !R.marcaDe) return '';
       var t = (a.descripcion || '') + ' ' + (a.marca || '');
       if (/R[EÉ]PLICA|COPIA|GEN[EÉ]RIC|COMPATIBLE|\bTIPO\b/i.test(t)) return '';
-      return R.marcaDe(t) || '';
+      // Manda la descripción. La marca de Info Plus viene mal en varios («COVER MATE ANDROID» dice IPHONE; «CELULAR DIAL JUNO», LG): no se usa
+      // en los de Android, los variados ni los celulares que no dicen esa marca (27-dic-2026).
+      var d = a.descripcion || '', k = R.marcaDe(d); if (k) return k;
+      return /ANDROID|VARIAD|^\s*CELULAR/i.test(d) ? '' : R.marcaDe(t) || '';
     }
     // La marca escrita debajo sobra si el logo ya la dice (ej. «SAMSUNG» con el logo de Samsung, «IPHONE» con el de Apple).
     function marcaIgual(k, marca) { var R = window.BayolMejorasRef, m = String(marca || '').toUpperCase(); return !!(R && R.marcaDe && R.marcaDe(m) === k); }
@@ -330,7 +335,7 @@
     function pintar() {
       var cont = q('.bcrx-ppk-list', slot); if (!cont) return;
       var arts = (typeof cache !== 'undefined' && cache.infoplusArticulos) || [];
-      if (!arts.length) { cont.innerHTML = '<div class="bcrx-ppk-vacio">' + ((typeof _infoplusCargando !== 'undefined' && _infoplusCargando) ? 'Cargando artículos de Info Plus…' : 'No hay artículos cargados. Use «Catálogo completo» para sincronizar.') + '</div>'; return; }
+      if (!arts.length) { cont.innerHTML = '<div class="bcrx-ppk-vacio">' + (estado.cargando || (typeof _infoplusCargando !== 'undefined' && _infoplusCargando) ? 'Cargando artículos de Info Plus…' : 'No hay artículos cargados. Use «Catálogo completo» para sincronizar.') + '</div>'; return; }
       var l = estado.lista, show = l.slice(0, MAXF);
       var aviso = '';
       if (estado.imei) {
@@ -341,17 +346,18 @@
       }
       var filas = show.map(function (a, i) {
         var ex = existe(a), pr = precioFila(a), ya = enLista(a), sinEx = ex !== null && ex <= 0, otras = sinEx ? enOtras(a) : 0, mk = pkMarca(a);
-        var chip = esServ(a) ? '<span class="bcrx-stk srv">Servicio</span>' : ex === null ? '<span class="bcrx-stk">—</span>' : ex <= 0 ? (otras > 0 ? '<span class="bcrx-stk out otras" title="No hay en ' + esc(almNombre()) + '; sí en otras tiendas">' + esc(almNombre()) + ': 0 · <b>' + otras + ' en otras</b></span>' : '<span class="bcrx-stk out">Sin stock</span>') : '<span class="bcrx-stk">Stock: ' + ex + '</span>';
+        var chip = sinDato(a) ? '<span class="bcrx-stk out otras">Sin confirmar</span>' : esServ(a) ? '<span class="bcrx-stk srv">Servicio</span>' : ex === null ? '<span class="bcrx-stk">—</span>' : ex <= 0 ? (otras > 0 ? '<span class="bcrx-stk out otras" title="No hay en ' + esc(almNombre()) + '; sí en otras tiendas">' + esc(almNombre()) + ': 0 · <b>' + otras + ' en otras</b></span>' : '<span class="bcrx-stk out">Sin stock</span>') : '<span class="bcrx-stk">Stock: ' + ex + '</span>';
         // 30-oct-2026 (dueño: «el botón naranja donde está el precio… hazlo smart»): precio y agregar son un solo botón.
         // Muestra el precio del nivel elegido, cuántos ya hay en la prefactura y se apaga si no hay existencia.
         var otroNv = nivelFila(a) !== nivel(), nomNv = otroNv ? (NIV.filter(function (n) { return n[0] === nivelFila(a); })[0] || [, ''])[1] : '';
         // 31-oct-2026 (dueño): el color dice el nivel del precio: naranja Cliente final, azul Por mayor, amarillo Extremo;
         // sin existencia, gris con rojo.
-        var btn = '<button type="button" class="pk-add pk-btn pk-n' + nivelFila(a) + (otroNv ? ' otro' : '') + '" data-i="' + i + '"' + (sinEx ? ' disabled' : '') +
+        var sp = fx && !sinEx ? fx.sinPrecio(a) : 0;   // 1 = lo pone el administrador; 2 = no se puede
+        var btn = '<button type="button" class="pk-add pk-btn pk-n' + nivelFila(a) + (otroNv ? ' otro' : '') + '" data-i="' + i + '"' + (sinEx || sp === 2 ? ' disabled' : '') +
           ' aria-label="' + (sinEx ? (otras > 0 ? 'Sin existencia en ' + esc(almNombre()) + ', ' + otras + ' en otras tiendas: ' : 'Sin existencia: ') : 'Agregar ') + esc((a.descripcion || '').trim()) + (pr > 0 ? ' a ' + plata(pr) : '') + '">' +
           (ya ? '<span class="pk-ya" title="Ya en la ' + (fx ? 'factura' : 'prefactura') + '">×' + ya + '</span>' : '') +
-          '<span class="pk-bp">' + (sinEx ? (otras > 0 ? otras + ' en otras' : 'Sin stock') : pr > 0 ? plata(pr) : 'Agregar') + (otroNv ? '<small>' + esc(nomNv) + '</small>' : '') + '</span>' +
-          (sinEx ? '' : '<i class="ti ti-plus" aria-hidden="true"></i>') + '</button>';
+          '<span class="pk-bp">' + (sinEx ? (otras > 0 ? otras + ' en otras' : 'Sin stock') : sp ? 'Sin precio' : pr > 0 ? plata(pr) : 'Agregar') + (otroNv ? '<small>' + esc(nomNv) + '</small>' : '') + '</span>' +
+          (sinEx || sp === 2 ? '' : '<i class="ti ti-plus" aria-hidden="true"></i>') + '</button>';
         return (estado.sec && estado.sec[i] ? '<div class="bcrx-ppk-sec">' + estado.sec[i] + '</div>' : '') + '<div class="bcrx-ppk-row' + (i === estado.hl ? ' hl' : '') + (estado.det === i ? ' abierta' : '') + (sinEx ? ' sin' : '') + '" role="option" data-fila="' + i + '" aria-expanded="' + (estado.det === i) + '" title="Ver precios y existencia">' +
           '<span class="pk-cod">' + esc(a.codigo) + '</span>' +
           '<span class="pk-nom"><span class="pk-dtx">' + pkLogo(mk) + esc((a.descripcion || '').trim()) + pkRef(a) + (esCel(a) ? ' <span class="pk-tag">IMEI</span>' : '') + '</span>' + (a.marca && !(mk && marcaIgual(mk, a.marca)) ? '<small>' + esc(a.marca) + '</small>' : '') + '</span>' +
@@ -448,10 +454,11 @@
         var f = e.target.closest('[data-fila]'); if (!f) return;
         var i = Number(f.getAttribute('data-fila')); estado.det = estado.det === i ? -1 : i; estado.hl = i; pintar();
       });
+      estado.cargando = typeof _ensureInfoplusArticulos === 'function';   // antes decía «No hay artículos cargados» mientras cargaba
       filtrar(); pintar();
       if (fx) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }   // en el mismo toque: el iPhone abre el teclado y no se pierde ninguna letra
       else setTimeout(function () { inp.focus(); }, 40);
-      if (typeof _ensureInfoplusArticulos === 'function') Promise.resolve(_ensureInfoplusArticulos()).then(function (l) { if (q('.bcrx-ppk', slot)) { if (fx && !(l && l.length)) { var t = estado.q; cerrarPanel(); fx.sinCatalogo(t); return; } filtrar(); pintar(); } });
+      if (typeof _ensureInfoplusArticulos === 'function') Promise.resolve(_ensureInfoplusArticulos()).then(function (l) { estado.cargando = false; if (q('.bcrx-ppk', slot)) { if (fx && !(l && l.length)) { var t = estado.q; cerrarPanel(); fx.sinCatalogo(t); return; } filtrar(); pintar(); } });
     }
     var abierta = function () { return !!q('.bcrx-ppk', slot); };
     if (!fx) cerrarPanel();
