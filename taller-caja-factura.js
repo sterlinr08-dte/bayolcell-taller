@@ -512,8 +512,8 @@
     return Promise.race([leerSinDato(), new Promise(function (r) { setTimeout(r, 3000); })]).then(function () {
       if (esSinDato(a)) return listo(true);
       return Promise.race([Promise.resolve(cli.functions.invoke('infoplus-existencia-art', { body: { codarticulo: cod } })), new Promise(function (r) { setTimeout(r, 6000); })]).then(function (r) {
-        var d = r && r.data, si = !!(d && d.ok && Number((d.existencias || {})['7']) > 0), c = deCatalogo(cod); if (si && c) c.existencias = d.existencias; return listo(si);
-      }, function () { return listo(false); });
+        var d = r && r.data; if (!d || !d.ok) { if (est === ESTADO) aviso('No se pudo comprobar la existencia', 'error'); return false; } var si = !!(Number((d.existencias || {})['7']) > 0), c = deCatalogo(cod); if (si && c) c.existencias = d.existencias; return listo(si);
+      }, function () { if (est === ESTADO) aviso('No se pudo comprobar la existencia', 'error'); return false; });
     });
   }
   function agregar(a, imei) {
@@ -836,13 +836,15 @@
       var add = function () { if (!ESTADO.imeis) ESTADO.imeis = []; var v = String(ii.value || '').replace(/\D/g, ''); if (v.length < 14) { ii.focus(); return; } if (ESTADO.imeis.indexOf(v) < 0) ESTADO.imeis.push(v); preparar(); };
       ii.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } });
       document.getElementById('bccfImeiAdd').onclick = add;
-      if (!escribiendo) setTimeout(function () { ii.focus(); }, 30);
-    } else if (d.listo && !escribiendo) { var fb = document.getElementById('bccfFacturar'); if (fb && window.matchMedia('(min-width:1024px)').matches) setTimeout(function () { fb.focus(); }, 30); }
+      if (!escribiendo) setTimeout(function () { if (!enCampo()) ii.focus(); }, 30);
+    } else if (d.listo && !escribiendo) { var fb = document.getElementById('bccfFacturar'); if (fb && window.matchMedia('(min-width:1024px)').matches) setTimeout(function () { if (!enCampo()) fb.focus(); }, 30); }
     Array.prototype.forEach.call(c.querySelectorAll('.bccf-chip button'), function (b) { b.onclick = function () { ESTADO.imeis.splice(Number(b.getAttribute('data-i')), 1); preparar(); }; });
     if (escribiendo) { var fx = c.querySelector(escribiendo.sel); if (fx) { fx.value = escribiendo.v; fx.focus({ preventScroll: true }); try { fx.setSelectionRange(escribiendo.s, escribiendo.e); } catch (_e) { /* sin selección */ } } }
     enlazarPagos(c);
   }
   // El servidor tarda y la hoja se repinta: el campo donde se está escribiendo conserva el foco y lo escrito.
+  // En esos 30 ms la cajera pudo tocar un campo: quitarle el foco guardaba el precio a medias (RD$ 2 en vez de 23,900).
+  function enCampo() { var a = document.activeElement; return !!(a && a.tagName === 'INPUT' && a.id !== 'bccfArt' && a.closest('#v-facturar,#facturarContenido')); }
   function guardarFoco() {
     var a = document.activeElement; if (!a || a.tagName !== 'INPUT' || !a.closest('#bccfCuerpo,#bccfLado')) return null;
     var pg = a.closest('.bccf-pago'), sel = a.id ? '#' + a.id : a.hasAttribute('data-p') ? 'input[data-p="' + a.getAttribute('data-p') + '"]' : a.hasAttribute('data-q') ? 'input[data-q="' + a.getAttribute('data-q') + '"]' : a.hasAttribute('data-d') ? 'input[data-d="' + a.getAttribute('data-d') + '"]' : pg && a.hasAttribute('data-k') ? '.bccf-pago[data-i="' + pg.getAttribute('data-i') + '"] input[data-k="' + a.getAttribute('data-k') + '"]' : null;

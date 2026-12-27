@@ -12,8 +12,10 @@
 ## Qué cambia en Factura
 - Los que InfoPlus no manda salen «Sin confirmar», entran y la cajera confirma que lo tiene, como decidió el dueño el 23-dic. Un 0 real sigue frenado. Se reconocen por la fecha; si esa lectura falla, todo 0 se frena.
 - No hizo falta que `infoplus-existencia-art` devuelva null.
+- Si InfoPlus no contesta, avisa «No se pudo comprobar la existencia» y no entra.
 - Sin precio en el nivel de la venta: la cajera no lo puede agregar («Sin precio Final · Avise al administrador», que es lo que ya exige el servidor). Al administrador se le pide el precio y no cuenta como regalo.
 - Al repintarse la hoja se conserva lo seleccionado. Antes, con el precio seleccionado, escribir 350 podía dar 3500.
+- **Precio guardado a medias (ya pasaba en `main`):** 30 ms después de contestar el servidor, la pantalla llevaba el foco al IMEI o a «Facturar» aunque alguien acabara de tocar un precio. Quedaba solo el primer dígito (RD$ 2 en vez de 23,900). Repetido a propósito: 7 de 72 veces antes, 0 de 72 después.
 - Al quitar un celular ya no se pide su IMEI.
 - «Catálogo completo» enseña la existencia de Navarrete (en todo el sistema). Abierto desde Factura, Enter con varios resultados no elige.
 
@@ -24,5 +26,5 @@
 - «Cadena para celular» ya no lleva IMEI.
 
 ## Pruebas
-- `factura-buscador.cjs`: 206 comprobaciones a 390 y 1280, todas pasan. Pasan 14 más de Factura, Prefactura y catálogo, y las del servidor. `buscador-motion` falla igual en `main`.
+- `factura-buscador.cjs`: 215 comprobaciones a 390 y 1280, todas pasan. Pasan 14 más de Factura, Prefactura y catálogo, y las del servidor. `buscador-motion` falla igual en `main`.
 - Prefactura: la única diferencia es la posición de la ventana en PC.
