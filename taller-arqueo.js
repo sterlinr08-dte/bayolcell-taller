@@ -107,9 +107,16 @@
       '.bcaq-contar{width:100%;min-height:54px;margin-bottom:12px;border:0;border-radius:16px;background:#d9481f;color:#fff;font:inherit;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}.bcaq-contar:disabled{opacity:.4;cursor:default}',
       '.bcaq-ct{display:grid;gap:12px;align-items:start}@container bcaqdet (min-width:720px){.bcaq-ct{grid-template-columns:1fr 1fr}}',
       '.bcaq-ctf{display:grid;grid-template-columns:50px 148px minmax(0,1fr);align-items:center;gap:6px;min-height:62px;border-top:1px solid rgba(15,23,42,.08)}h4+.bcaq-ctf{border-top:0}.bcaq-ctf>b{font-size:17px}.bcaq-ctf>span{text-align:right;font-size:14px;font-weight:600;white-space:nowrap}.bcaq-ctf>span.cero{color:#64748b;font-weight:400}.bcaq-ctf,.bcaq-ctp{font-variant-numeric:tabular-nums}',
-      '.bcaq-ctn{display:flex;gap:4px}.bcaq-ctn button{width:44px;height:48px;flex:none;padding:0;border-radius:12px;border:1px solid rgba(15,23,42,.12);background:#f4f6fa;color:#0f172a;font-size:22px;line-height:1;cursor:pointer}.bcaq-ctn button:active{transform:scale(.95)}',
+      '.bcaq-ctn{display:flex;gap:4px}.bcaq-ctn button{width:44px;height:48px;flex:none;padding:0;border-radius:12px;border:1px solid rgba(15,23,42,.12);background:#f4f6fa;color:#0f172a;font-size:22px;line-height:1;cursor:pointer;touch-action:manipulation}.bcaq-ctn button:active{transform:scale(.95)}',
       '.bcaq-ctn input,.bcaq-mot input{height:48px;border:1px solid rgba(15,23,42,.18);border-radius:12px;background:#fff;color:#0f172a;font:inherit;font-size:17px;box-sizing:border-box}.bcaq-ctn input{width:52px;flex:none;padding:0;text-align:center;font-weight:700}.bcaq-mot input{width:100%;padding:0 14px;font-size:16px}.bcaq-ctn input:focus,.bcaq-mot input:focus{outline:0;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.18)}',
       '.bcaq-ctp{position:sticky;bottom:0;display:flex;align-items:center;gap:14px;margin-top:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;border:1px solid rgba(15,23,42,.1);border-radius:18px;box-shadow:0 -8px 24px -12px rgba(15,23,42,.25)}.bcaq-ctp p{flex:1;margin:0;font-size:13px;color:#475569}.bcaq-ctp p b{display:block;font-size:22px;color:#0f172a}.bcaq-ctp .bcaq-contar{width:auto;margin:0;padding:0 26px}',
+      // 27-dic-2026 (dueño: «Publícalo»): los botones responden al toque, la cantidad entra y el total sube contando. Apagado con «reducir movimiento».
+      '@media (prefers-reduced-motion:no-preference){.bcaq-ctn button{transition:transform .12s,background-color .25s,color .25s}#app #v-arqueo .bcaq-ctn button.on{transform:scale(.88);background:#d9481f;color:#fff;transition-duration:.06s}',
+      '.bcaq-ctn input.sube{animation:bcaqSube .18s ease-out}.bcaq-ctn input.baja{animation:bcaqBaja .18s ease-out}.bcaq-ctf>span.p,#bcaqCtTot.p{animation:bcaqPop .26s ease-out;transform-origin:left center}}',
+      // El modo ligero apaga toda animación. En celulares y tabletas se dejan estas tres, que solo corren al tocar; en PC sencillas se respeta.
+      '@media (pointer:coarse) and (prefers-reduced-motion:no-preference){html.bc-ligero body #v-arqueo#v-arqueo#v-arqueo#v-arqueo :is(.bcaq-ctn input.sube,.bcaq-ctn input.baja){animation-duration:.18s!important}html.bc-ligero body #v-arqueo#v-arqueo#v-arqueo#v-arqueo :is(.bcaq-ctf>span.p,#bcaqCtTot.p){animation-duration:.26s!important}',
+      'html.bc-ligero body #v-arqueo#v-arqueo#v-arqueo#v-arqueo .bcaq-ctn button{transition-duration:.18s!important}}',
+      '@keyframes bcaqSube{from{padding-top:18px;color:transparent}}@keyframes bcaqBaja{from{padding-bottom:18px;color:transparent}}@keyframes bcaqPop{45%{transform:scale(1.07);color:#b93a15}}',
       // Celular: fija abajo. Va fuera de .bcaq-fondo, porque dentro de un contenedor medido «fixed» no sale igual en todos los Safari.
       '.bcaq-ctp.fija{position:fixed;left:0;right:0;z-index:60;margin:0;border-radius:0;border-width:1px 0 0}.bcaq-ct.conpie{padding-bottom:100px}',
       'html:has(#v-arqueo.active .bcaq-ctp.fija) #toast.toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}',   // el aviso no tapa «Guardar»
@@ -207,13 +214,28 @@
     d.scrollTop = 0;
     if (!ancho()) { var pie = d.querySelector('.bcaq-ctp'); pie.classList.add('fija'); document.getElementById('arqueoContenido').appendChild(pie); d.querySelector('.bcaq-ct').classList.add('conpie'); }
     var ok = document.getElementById('bcaqCtOk'), ins = d.querySelectorAll('[data-cant]');
-    var pinta = function () { ins.forEach(function (i) { var x = i.getAttribute('data-cant'), c = EST.cta.c[x] || 0, z = d.querySelector('[data-sub="' + x + '"]'); z.textContent = rd(x * c); z.className = c ? '' : 'cero'; }); var t = sumaCta(); document.getElementById('bcaqCtTot').textContent = rd(t); ok.disabled = !t; };
+    var quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, visto = 0, cuadro = 0;
+    var repite = function (e, c) { e.classList.remove('sube', 'baja', 'p'); void e.offsetWidth; e.classList.add(c); };
+    // El total siempre termina en el valor exacto. Solo cuenta al tocar − o +; al escribir sale de una vez.
+    var total = function (t, anima) {
+      var el = document.getElementById('bcaqCtTot'), de = visto, t0 = 0; cancelAnimationFrame(cuadro);
+      if (!anima || quieto) { visto = t; el.textContent = rd(t); return; }
+      repite(el, 'p');
+      var paso = function (ya) { if (!t0) t0 = ya; var k = Math.min(1, (ya - t0) / 240), e = 1 - Math.pow(1 - k, 3); visto = k === 1 ? t : Math.round(de + (t - de) * e); el.textContent = rd(visto); if (k < 1) cuadro = requestAnimationFrame(paso); };
+      cuadro = requestAnimationFrame(paso);
+    };
+    var pinta = function (anima) { ins.forEach(function (i) { var x = i.getAttribute('data-cant'), c = EST.cta.c[x] || 0, z = d.querySelector('[data-sub="' + x + '"]'); z.textContent = rd(x * c); z.className = c ? '' : 'cero'; }); var t = sumaCta(); total(t, anima === true); ok.disabled = !t; };
     ins.forEach(function (i, k) {
       i.oninput = function () { i.value = i.value.replace(/\D/g, '').slice(0, 4); EST.cta.c[i.getAttribute('data-cant')] = Number(i.value) || 0; pinta(); };
       i.onfocus = function () { i.select(); };
       i.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); (ins[k + 1] || ok).focus(); } };
     });
-    d.querySelectorAll('[data-paso]').forEach(function (b) { b.onclick = function () { var x = b.getAttribute('data-den'), v = Math.max(0, Math.min(9999, (EST.cta.c[x] || 0) + Number(b.getAttribute('data-paso')))); EST.cta.c[x] = v; d.querySelector('[data-cant="' + x + '"]').value = v || ''; pinta(); }; });
+    d.querySelectorAll('[data-paso]').forEach(function (b) { b.onclick = function () {
+      var x = b.getAttribute('data-den'), p = Number(b.getAttribute('data-paso')), antes = EST.cta.c[x] || 0, v = Math.max(0, Math.min(9999, antes + p)), i = d.querySelector('[data-cant="' + x + '"]');
+      b.classList.add('on'); clearTimeout(b._on); b._on = setTimeout(function () { b.classList.remove('on'); }, 110);
+      if (v === antes) return;
+      EST.cta.c[x] = v; i.value = v || ''; pinta(true); repite(i, p > 0 ? 'sube' : 'baja'); repite(d.querySelector('[data-sub="' + x + '"]'), 'p');
+    }; });
     d.querySelectorAll('[data-tct]').forEach(function (b) { b.onclick = function () { EST.cta.tienda = b.getAttribute('data-tct'); d.querySelectorAll('[data-tct]').forEach(function (o) { o.setAttribute('aria-pressed', o === b); }); }; });
     document.getElementById('bcaqVolver').onclick = function () { EST.contando = false; volverLista(); };
     ok.onclick = function () {
