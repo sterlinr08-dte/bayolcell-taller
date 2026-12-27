@@ -19,7 +19,7 @@
     '.ruedas{position:relative;display:grid;grid-template-columns:1fr 1.7fr 1.2fr;height:220px}.banda{position:absolute;left:0;right:0;top:88px;height:44px;border-radius:12px;background:#eff6ff;box-shadow:inset 0 0 0 1px #bfdbfe}' +
     '.col{position:relative;overflow-y:auto;scroll-snap-type:y mandatory;padding:88px 0;scrollbar-width:none;overscroll-behavior:contain;border-radius:12px;outline:none;-webkit-mask:linear-gradient(transparent,#000 34%,#000 66%,transparent);mask:linear-gradient(transparent,#000 34%,#000 66%,transparent)}.col::-webkit-scrollbar{display:none}' +
     '.it{height:44px;display:grid;place-items:center;scroll-snap-align:center;font-size:17px;font-weight:500;color:#64748b;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}.it.on{color:#0f172a;font-weight:800;font-size:20px}.it.no{color:#cbd5e1}' +
-    '.dice{text-align:center;font-size:15px;font-weight:700;color:#1d4ed8;margin:12px 0 14px;min-height:20px}.pie{display:flex;gap:10px}.listo,.quita{min-height:54px;border-radius:14px;font-size:17px;font-weight:700}.listo{flex:1;background:#2563eb;color:#fff}.quita{padding:0 18px;background:#f1f5f9;color:#475569;font-size:15px}.listo:active,.quita:active{transform:translateY(1px)}' +
+    '.dice{text-align:center;font-size:15px;font-weight:700;color:#1d4ed8;margin:12px 0 14px;min-height:20px}.pie{display:flex;gap:10px}.listo,.quita{min-height:54px;border-radius:14px;font-size:17px;font-weight:700}.listo{flex:1;background:#2563eb;color:#fff}.quita{padding:0 18px;background:#f1f5f9;color:#475569;font-size:15px}.listo:disabled{opacity:.45}.listo:active,.quita:active{transform:translateY(1px)}' +
     '' +
     '.osc .rf{background:#1b1d2b;color:#f1f5f9;box-shadow:0 0 0 1px rgba(255,255,255,.08)}.osc .hoy{background:rgba(96,165,250,.16);color:#93c5fd}.osc .x,.osc .quita{background:rgba(255,255,255,.09);color:#cbd5e1}.osc .banda{background:rgba(96,165,250,.13);box-shadow:inset 0 0 0 1px rgba(96,165,250,.32)}.osc .it{color:#94a3b8}.osc .it.on{color:#fff}.osc .it.no{color:#475569}.osc .dice{color:#93c5fd}' +
     'button:focus-visible{outline:3px solid rgba(37,99,235,.45);outline-offset:2px}@media(min-width:760px){.velo{align-items:center}.rf{border-radius:22px;transform:translateY(12px)}}@media(prefers-reduced-motion:reduce){.velo,.rf{transition:none}}';
@@ -51,7 +51,7 @@
     if (nac && !max) max = H;
     var antes = parte(inp.value) ? inp.value : '', f = parte(antes) || (nac ? { a: 1990, m: 1, d: 1 } : parte(H));
     if (!antes) { if (min && junta(f) < min) f = parte(min); if (max && junta(f) > max) f = parte(max); }
-    var ini = min ? Math.max(+min.slice(0, 4), hA - 120) : nac ? hA - 110 : hA - 15, fin = max ? Math.min(+max.slice(0, 4), hA + 30) : hA + 15;
+    var ini = min ? Math.max(+min.slice(0, 4), hA - 120) : nac ? hA - 110 : hA - 60, fin = max ? Math.min(+max.slice(0, 4), hA + 30) : hA + 15;
     ini = Math.min(ini, f.a); fin = Math.max(fin, f.a);
     var host = document.createElement('div'); host.id = 'ruedaFecha'; var r = host.attachShadow({ mode: 'open' });
     r.innerHTML = '<style>' + CSS + '</style><div class="velo' + (oscuro(inp) ? ' osc' : '') + '"><div class="rf" role="dialog" aria-modal="true" aria-label="Elegir fecha"><header><h2></h2><button type="button" class="rd hoy">Hoy</button><button type="button" class="rd x" aria-label="Cerrar"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></button></header>' +
@@ -64,6 +64,8 @@
     var idx = function (c) { return c === 'a' ? f.a - ini : f[c] - 1; };
     // Mientras la mueve el código («Hoy», un toque en una fila, un límite) manda «f» y no lo que va pasando por la banda.
     var guia = 0;
+    // Un nacimiento vacío no se guarda sin girar nada: quedaría un 1 de enero de 1990 que nadie escogió.
+    var falta = nac && !antes, elegido = function () { if (falta) { falta = false; pinta(); } };
     var va = function (c, suave) { var y = idx(c) * ALTO, s = suave && !calma.matches && Math.abs(col[c].scrollTop - y) <= 6 * ALTO; if (s) guia = Date.now() + 500; col[c].scrollTo({ top: y, behavior: s ? 'smooth' : 'auto' }); }, todas = function (s) { va('d', s); va('m', s); va('a', s); };
     var pinta = function () {
       Object.keys(col).forEach(function (c) {
@@ -73,15 +75,15 @@
         });
         col[c].setAttribute('aria-valuenow', f[c]); col[c].setAttribute('aria-valuetext', c === 'm' ? MES[f.m - 1] : f[c]);
       });
-      q('.dice').textContent = largo(f); q('.hoy').disabled = junta(f) === H || !!(min && H < min) || !!(max && H > max);
+      q('.dice').textContent = falta ? 'Gire para elegir' : largo(f); q('.listo').disabled = falta; q('.hoy').disabled = junta(f) === H || !!(min && H < min) || !!(max && H > max);
     };
     var ajusta = function () { var s = junta(f), b = min && s < min ? min : max && s > max ? max : ''; if (b) { f = parte(b); llenaDias(); pinta(); todas(true); } };
-    var cambia = function (c, n) { if (f[c] === n) return; f[c] = n; if (c !== 'd') { var a = f.d; llenaDias(); if (a !== f.d) va('d'); } pinta(); };
+    var cambia = function (c, n) { if (f[c] === n) return; f[c] = n; falta = false; if (c !== 'd') { var a = f.d; llenaDias(); if (a !== f.d) va('d'); } pinta(); };
     // Lo que se ve en la banda es lo que vale, aunque la rueda siga girando cuando se toca «Listo».
     var lee = function () { if (Date.now() > guia) ['a', 'm', 'd'].forEach(function (c) { var k = col[c].children, i = Math.max(0, Math.min(k.length - 1, Math.round(col[c].scrollTop / ALTO))); cambia(c, +k[i].dataset.n); }); ajusta(); };
     var cierra = function () { if (!v) return; v = null; vivo = false; document.removeEventListener('keydown', tecla, true); q('.velo').classList.remove('on'); host.style.pointerEvents = 'none'; setTimeout(function () { host.remove(); }, calma.matches ? 0 : 260); };
     var pone = function (s) { cierra(); if (!inp.isConnected || inp.value === s) return; inp.value = s; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); };
-    var listo = function () { lee(); pone(junta(f)); };
+    var listo = function () { lee(); if (!falta) pone(junta(f)); };
     var tecla = function (e) {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cierra(); return; }
       var a = r.activeElement;
@@ -98,7 +100,7 @@
         if (!vivo || Date.now() < guia) return; var k = col[c].children, i = Math.max(0, Math.min(k.length - 1, Math.round(col[c].scrollTop / ALTO)));
         cambia(c, +k[i].dataset.n); clearTimeout(t); t = setTimeout(function () { if (vivo) ajusta(); }, 160);
       }, { passive: true });
-      col[c].addEventListener('click', function (e) { var it = e.target.closest('.it'); if (it) { cambia(c, +it.dataset.n); va(c, true); ajusta(); } });
+      col[c].addEventListener('click', function (e) { var it = e.target.closest('.it'); if (it) { elegido(); cambia(c, +it.dataset.n); va(c, true); ajusta(); } });
       col[c].addEventListener('touchstart', function () { guia = 0; }, { passive: true }); col[c].addEventListener('wheel', function () { guia = 0; }, { passive: true });
     });
     // Nada de lo que pasa aquí llega a la página: sus ventanas se cierran al tocar fuera.
@@ -107,7 +109,7 @@
     q('.velo').addEventListener('click', function (e) { if (e.target === q('.velo')) cierra(); });
     q('.x').addEventListener('click', cierra); q('.listo').addEventListener('click', listo);
     if (q('.quita')) q('.quita').addEventListener('click', function () { pone(''); });
-    q('.hoy').addEventListener('click', function () { f = parte(H); llenaDias(); pinta(); todas(true); });
+    q('.hoy').addEventListener('click', function () { f = parte(H); falta = false; llenaDias(); pinta(); todas(true); });
     document.addEventListener('keydown', tecla, true);
     v = { cerrar: cierra };
     var act = document.activeElement; if (act && act !== document.body && act.blur) act.blur();   // baja el teclado
