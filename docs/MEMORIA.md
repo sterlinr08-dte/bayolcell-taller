@@ -418,3 +418,4 @@ listas y sincronización.
 - **Menú del iPhone, fondo quieto (23-dic-2026), PUBLICADO (PR #467):** con el menú abierto se movía la pantalla de atrás. Rama `claude/menu-fondo-quieto`; falta confirmarlo en Safari. Bit. 2026-12-23-2128.
 - **Referencia (27-dic-2026):** reel «36 formas de animar un número» (`DhcSMF-xDhd`), anotado en `docs/REFERENCIAS-DISENO.md`; sin aplicar.
 - **Contar caja con movimiento (dueño «Publícalo», 27-dic-2026, `arq12`):** botones, cantidad y total animados; en modo ligero solo en táctil; apagado con «reducir movimiento».
+- **Factura con la ventana «Buscar artículo» de Prefactura (dueño, 27-dic-2026, `caja33`, rama `claude/factura-buscador`, SIN publicar):** un solo código (`bcRxBuscador(v, art, fx)`); un cambio en la ventana vale para las dos. Factura conserva sus reglas: Navarrete, nivel de la venta, existencia 0 no bloquea, lector por el campo.

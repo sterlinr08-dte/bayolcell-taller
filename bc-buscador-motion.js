@@ -12,7 +12,8 @@
   if (!root.classList.contains('bc-bmo')) return;
   var quieto = false;
   try { var mq = window.matchMedia('(prefers-reduced-motion: reduce)'); quieto = mq.matches; if (mq.addEventListener) mq.addEventListener('change', function (e) { quieto = e.matches; }); } catch (e) {}
-  var v = doc.getElementById('v-recepcion'); if (!v) return;
+  ['v-recepcion', 'v-facturar'].forEach(function (id) { var x = doc.getElementById(id); if (x) mover(x); });   // Prefactura y, desde el 27-dic-2026, Factura
+  function mover(v) {
 
   var razon = '';          // qué hizo el usuario justo antes de que la lista se volviera a pintar
   var codAgregado = '';    // código del artículo que se tocó para agregar
@@ -186,4 +187,5 @@
   });
   moV.observe(v, { childList: true, subtree: true });
   conectar(); lineas();
+  }
 })();
