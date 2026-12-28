@@ -15855,6 +15855,7 @@ const ALMACENES_IP = [
     { c: 1, n: 'Oficina Santiago' },
     { c: 3, n: 'Garantía China' },
     { c: 4, n: 'Localidad Moca' },
+    { c: 7, n: 'Localidad Navarrete' },
     { c: 5, n: 'Almacén 2do Nivel' },
     { c: 6, n: 'Taller' }
 ];
@@ -19080,7 +19081,7 @@ function abrirKardexArticulo(cod) {
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <select id="kdxDias" aria-label="Período" onchange="_kdx.dias=+this.value;_kdxCargar()" style="${sel}flex:1 1 140px;">
               <option value="30">30 días</option><option value="90" selected>90 días</option><option value="180">6 meses</option><option value="365">1 año</option></select>
-            <select id="kdxAlm" aria-label="Almacén" onchange="_kdx.alm=this.value;_kdxPintar()" style="${sel}flex:1 1 180px;"><option value="">Todos los almacenes</option>${ALMACENES_IP.concat([{ c: 7, n: 'Navarrete' }]).map(a => `<option value="${a.c}">${escapeHtml(a.n)}</option>`).join('')}</select>
+            <select id="kdxAlm" aria-label="Almacén" onchange="_kdx.alm=this.value;_kdxPintar()" style="${sel}flex:1 1 180px;"><option value="">Todos los almacenes</option>${ALMACENES_IP.map(a => `<option value="${a.c}">${escapeHtml(a.n)}</option>`).join('')}</select>
           </div>
           <div id="kdxRes"></div>
         </div></div>`;
