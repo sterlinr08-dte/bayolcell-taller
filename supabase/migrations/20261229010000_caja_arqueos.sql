@@ -5,7 +5,11 @@ create table public.caja_arqueos (
   fecha date not null,
   codlocalidad integer not null check (codlocalidad in (1, 4, 7)),
   conteo_id uuid not null references public.caja_conteos(id),
+<<<<<<< HEAD
   estado text not null check (estado in ('pendiente','no_autorizado','reemplazado','enviando','enviado','dudoso','rechazado','anulado')),
+=======
+  estado text not null check (estado in ('pendiente','autorizado','no_autorizado','reemplazado','enviando','enviado','dudoso','rechazado','anulado')),
+>>>>>>> origin/main
   contado numeric(12,2) not null, esperado numeric(12,2) not null, diferencia numeric(12,2) not null,
   primer_contado numeric(12,2) not null,      -- el primer conteo del día nunca se pierde
   totales jsonb not null,
@@ -17,7 +21,12 @@ create table public.caja_arqueos (
   creado_en timestamptz not null default now(), actualizado_en timestamptz not null default now(),
   check (abs(contado - esperado - diferencia) < 0.01),
   check (diferencia = 0 or length(btrim(coalesce(motivo, ''))) >= 5),
+<<<<<<< HEAD
   check (diferencia >= 0 or estado not in ('enviando','enviado','dudoso') or autorizado_por is not null)
+=======
+  check (diferencia >= 0 or estado not in ('enviando','enviado','dudoso')),   -- dueño, 28-dic-2026: «No quiero que se guarde con faltante»
+  check (estado <> 'autorizado' or autorizado_por is not null)
+>>>>>>> origin/main
 );
 create unique index caja_arqueos_uno_por_dia on public.caja_arqueos (fecha, codlocalidad) where estado in ('pendiente','enviando','enviado','dudoso');
 create index caja_arqueos_conteo on public.caja_arqueos (conteo_id);
