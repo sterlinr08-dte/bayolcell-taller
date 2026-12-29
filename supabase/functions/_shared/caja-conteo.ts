@@ -20,6 +20,7 @@ export function comparar(total: number, arqs: any[] | null): Comparado {
   if (!arqs) return { estado: "sin_leer" };
   if (!arqs.length) return { estado: "sin_arqueo" };
   if (arqs.length > 1) return { estado: "varios" };
-  const a = arqs[0];
-  return { estado: "listo", codarqueo: a.codarqueo, esperado: a.efectivo_sistema, fondo: a.fondo, deposito: r2(total - a.fondo), contado_info: a.billetes_total, diferencia: r2(total - a.efectivo_sistema) };
+  // 28-dic-2026: «venta» de Info Plus no trae los cobros en efectivo, que sí están en la gaveta. Lo esperado sale de todo lo recibido.
+  const a = arqs[0], esp = a.efectivo_esperado ?? a.efectivo_sistema;
+  return { estado: "listo", codarqueo: a.codarqueo, esperado: esp, fondo: a.fondo, deposito: r2(total - a.fondo), contado_info: a.billetes_total, diferencia: r2(total - esp) };
 }
