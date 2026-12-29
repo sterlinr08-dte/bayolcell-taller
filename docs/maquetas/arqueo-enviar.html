@@ -1,0 +1,68 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Maqueta del arqueo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f8;color:#0f172a;font:15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+.casos{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:#e2e8f0}
+.casos button{min-height:44px;padding:0 14px;border-radius:999px;border:0;background:#fff;font-size:14px;font-weight:600;color:#475569;white-space:nowrap}
+.casos button[aria-pressed=true]{background:#0f172a;color:#fff}
+.barra{background:linear-gradient(90deg,#0b4aa8,#0f1f45);color:#fff;font-weight:700;padding:16px 18px}
+main{max-width:920px;margin:0 auto;padding:14px 12px 120px}
+.cab{display:flex;align-items:center;gap:10px;margin-bottom:14px}.cab h1{font-size:20px;margin:0}.cab small{display:block;font-size:13px;font-weight:400;color:#64748b}
+.vol{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(15,23,42,.12);background:#fff;font-size:18px}
+.dic{text-align:center;border-radius:20px;padding:16px;font-weight:600;margin-bottom:12px}.dic b{display:block;font-size:32px;line-height:1.15}
+.ok{background:#f0fdf4;color:#15803d}.am{background:#fef3c7;color:#92400e}.mal{background:#fef2f2;color:#b91c1c}.gr{background:#eaf1fb;color:#1e3a5f}
+.card{background:#fff;border:1px solid rgba(15,23,42,.08);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.card h2{margin:0 0 6px;font-size:14px;color:#475569}
+.f{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid rgba(15,23,42,.06)}h2+.f{border-top:0}.f b{white-space:nowrap}.f.t{border-top:2px solid #0f172a;font-weight:700}
+.n{font-size:13px;color:#64748b;margin-top:6px}
+.bt{width:100%;min-height:54px;border-radius:999px;border:0;background:#d9481f;color:#fff;font-size:16px;font-weight:700;padding:0 20px;margin-top:8px}
+.bt.s{background:#fff;color:#0f172a;border:1px solid rgba(15,23,42,.18)}.bt:active{transform:scale(.98)}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}input{width:100%;height:48px;border:1px solid rgba(15,23,42,.22);border-radius:12px;padding:0 12px;font-size:16px;background:#fff}
+input:focus-visible,button:focus-visible{outline:3px solid rgba(37,99,235,.5);outline-offset:2px}
+.den{display:grid;grid-template-columns:52px auto 1fr;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(15,23,42,.06)}.den>span{text-align:right;font-weight:600;font-size:14px}
+.pas{display:flex;gap:4px}.pas button{width:44px;height:48px;border:1px solid rgba(15,23,42,.12);border-radius:16px;background:#f4f5fa;font-size:18px}.pas input{width:56px;text-align:center;font-weight:700;padding:0}
+.pie{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid rgba(15,23,42,.1);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:14px;align-items:center}
+.pie .bt{margin:0;max-width:440px}.pie p{margin:0;font-size:13px;color:#475569}.pie p b{display:block;font-size:21px;color:#0f172a;white-space:nowrap}.pie p+.bt{width:auto;min-width:130px}
+.dos{display:grid;gap:0 12px}@media(min-width:760px){.dos{grid-template-columns:1fr 1fr;align-items:start}main{padding-top:22px}}
+.velo{position:fixed;inset:0;background:rgba(15,23,42,.4);display:flex;align-items:flex-end;justify-content:center;z-index:5}.hoja{background:#fff;width:100%;max-width:460px;border-radius:24px 24px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px))}.hoja h2{margin:0 0 6px;font-size:19px}
+@media(min-width:760px){.velo{align-items:center}.hoja{border-radius:24px}}
+.pill{display:inline-block;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:600}
+</style></head><body><nav class="casos" aria-label="Casos"></nav><div class="barra">Arqueo</div><main></main>
+<script>
+var rd=function(n){return (n<0?'− ':'')+'RD$ '+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})};
+var CASOS=[['contar','Contar'],['cuadra','Cuadra'],['sobra','Sobra'],['falta','Falta'],['sin','Sin respuesta'],['autorizar','Usted: autorizar'],['cerrado','Usted: día cerrado']];
+var ESP=45500,cant={2000:12,1000:14,500:9,200:8,100:9,50:10};
+function cab(t,s,v){return '<div class="cab"><button class="vol" data-go="'+(v||'contar')+'" aria-label="Volver">←</button><h1>'+t+'<small>'+s+'</small></h1></div>'}
+function dic(c,t,n){return '<div class="dic '+c+'" role="status">'+t+(n==null?'':'<b>'+n+'</b>')+'</div>'}
+function f(l,v,t){return '<div class="f'+(t?' t':'')+'"><span>'+l+'</span><b>'+v+'</b></div>'}
+function cuenta(c,extra){return '<div class="dos"><section class="card"><h2>Efectivo</h2>'+f('Ventas de contado',rd(62300))+f('Cobros',rd(8200))+f('Devoluciones',rd(-1500))+f('Transferencias',rd(-18500))+f('Tarjeta',rd(-5000))+f('Esperado',rd(ESP),1)+f('Contado',rd(c))+'</section><div>'+(extra||'')+'<section class="card"><h2>Aparte</h2>'+f('Ventas a crédito',rd(24000))+'<div class="n">Cajera Prueba · 28 dic, 6:04 p. m.</div></section></div></div>'}
+function pie(x){return '<div class="pie">'+x+'</div>'}
+function bt(t,go,s){return '<button class="bt'+(s?' s':'')+'" data-go="'+go+'">'+t+'</button>'}
+var MOCA='Moca · lunes 28 dic',H='Arqueo de hoy';
+function hoja(t,p,si,no,go,v){return '<div class="velo"><div class="hoja" role="dialog" aria-modal="true" aria-label="'+t+'"><h2>'+t+'</h2><div>'+p+'</div>'+bt(si,go)+bt('Volver',v,1)+'</div></div>'}
+var V={
+contar:function(){return cab('Contar caja',MOCA)+'<section class="card"><h2>Billetes</h2>'+Object.keys(cant).map(Number).sort(function(a,b){return b-a}).map(function(d){return '<div class="den"><b>'+d.toLocaleString('en-US')+'</b><div class="pas"><button data-p="-1" data-d="'+d+'" aria-label="Quitar uno de '+d+'">−</button><input inputmode="numeric" data-c="'+d+'" value="'+cant[d]+'" aria-label="Cantidad de '+d+'"><button data-p="1" data-d="'+d+'" aria-label="Agregar uno de '+d+'">+</button></div><span>'+rd(d*cant[d])+'</span></div>'}).join('')+'</section>'+pie('<p>Contado<b>'+rd(tot())+'</b></p><button class="bt" data-ver="1">Guardar</button>')},
+cuadra:function(){return cab(H,MOCA)+dic('ok','Cuadra',rd(0))+cuenta(ESP)+pie(bt('Enviar arqueo','cuadra_si'))},
+cuadra_si:function(){return V.cuadra()+hoja('¿Enviar arqueo de Moca?','Cierra el día en Info Plus. Después solo el administrador puede anularlo.','Enviar arqueo','','enviado','cuadra')},
+enviado:function(){return cab('Arqueo MA000','Moca · lunes 28 dic')+dic('ok','Guardado en Info Plus','Cuadra')+cuenta(ESP)},
+sobra:function(){return cab(H,MOCA)+dic('am','Sobran',rd(200))+cuenta(ESP+200,'<section class="card"><label for="m">Motivo</label><input id="m" value="Cliente no esperó la devuelta"></section>')+pie(bt('Enviar con sobrante','sobra_si'))},
+sobra_si:function(){return V.sobra()+hoja('¿Enviar con sobrante?','Moca · sobran <b>RD$ 200.00</b>. Cierra el día en Info Plus.','Enviar arqueo','','sobra_ok','sobra')},
+sobra_ok:function(){return cab('Arqueo MA000','Moca · lunes 28 dic')+dic('am','Guardado con sobrante',rd(200))+cuenta(ESP+200)},
+falta:function(){return cab(H,MOCA)+dic('mal','Faltan',rd(500))+'<section class="card"><b>No se envía a Info Plus</b>'+bt('Completar y contar de nuevo','completo')+bt('Pedir autorización','falta_mot',1)+'</section>'+cuenta(ESP-500)},
+completo:function(){return cab(H,MOCA)+dic('ok','Cuadra',rd(0))+cuenta(ESP,'<section class="card"><h2>Primer conteo</h2>'+f('6:04 p. m.',rd(ESP-500))+f('Se completó',rd(500))+'</section>')+pie(bt('Enviar arqueo','enviado'))},
+falta_mot:function(){return V.falta()+'<div class="velo"><div class="hoja" role="dialog" aria-modal="true" aria-label="Pedir autorización"><h2>Pedir autorización</h2><p style="margin:0 0 12px">Faltan <b>RD$ 500.00</b></p><label for="m2">Motivo</label><input id="m2" value="Devuelta mal dada">'+bt('Enviar solicitud','espera')+bt('Volver','falta',1)+'</div></div>'},
+espera:function(){return cab(H,MOCA)+dic('gr','Esperando autorización',rd(500)).replace('<b>','<b>Faltan ')+'<section class="card"><h2>Motivo</h2>Devuelta mal dada'+bt('Completar y contar de nuevo','completo',1)+'</section>'+cuenta(ESP-500)},
+sin:function(){return cab(H,MOCA)+dic('am','Info Plus no respondió','Sin confirmar')+'<section class="card"><b>No haga otro arqueo</b><div class="n">El sistema busca si se guardó antes de enviarlo otra vez.</div>'+bt('Buscar ahora','enviado')+'</section>'+cuenta(ESP)},
+autorizar:function(){return cab('Autorizar faltante',MOCA,'autorizar')+dic('mal','Faltan',rd(500))+cuenta(ESP-500,'<section class="card"><h2>Motivo</h2>Devuelta mal dada<div class="n">Cajera Prueba</div></section>')+pie(bt('No autorizar','negado',1)+bt('Autorizar','autorizar_si'))},
+autorizar_si:function(){return V.autorizar()+hoja('¿Autorizar el faltante?','Moca · faltan <b>RD$ 500.00</b>. El arqueo se envía a Info Plus con el faltante y su nombre queda guardado.','Autorizar y enviar','','autorizado','autorizar')},
+autorizado:function(){return cab('Arqueo MA000',MOCA,'autorizar')+dic('mal','Guardado con faltante',rd(500))+'<section class="card"><h2>Autorizado</h2>Administrador<div class="n">28 dic, 6:20 p. m.</div></section>'+cuenta(ESP-500)},
+negado:function(){return cab('Autorizar faltante',MOCA,'autorizar')+dic('gr','No autorizado','Sin enviar')+'<section class="card">La cajera debe completar <b>RD$ 500.00</b> y contar de nuevo.</section>'},
+cerrado:function(){return cab('Cambios en días cerrados','2 por revisar','cerrado')+'<div class="dos"><section class="card"><span class="pill am">Factura nueva</span>'+f('CO00000001',rd(4500))+f('Moca','sábado 26 dic')+f('Arqueo','MA000')+f('Pago','Efectivo')+'<div class="n">Este dinero no está en el arqueo.</div><button class="bt s" data-ok>Marcar revisado</button></section><section class="card"><span class="pill am">Factura cambiada</span>'+f('CO00000002',rd(9500))+f('Antes',rd(12000))+f('Diferencia',rd(-2500))+f('Navarrete','domingo 27 dic')+f('Arqueo','AN000')+'<button class="bt s" data-ok>Marcar revisado</button></section></div>'}
+};
+function tot(){return Object.keys(cant).reduce(function(s,d){return s+d*cant[d]},0)}
+var st;function ir(s){if(!V[s])s='contar';st=s;document.querySelector('main').innerHTML=V[s]();var b=s.split('_')[0];b={enviado:'cuadra',completo:'falta',espera:'falta',autorizado:'autorizar',negado:'autorizar'}[b]||b;
+document.querySelector('nav').innerHTML=CASOS.map(function(c){return '<button data-go="'+c[0]+'" aria-pressed="'+(c[0]===b)+'">'+c[1]+'</button>'}).join('');var a=document.querySelector('nav [aria-pressed=true]');if(a)a.parentNode.scrollLeft=a.offsetLeft-60;if(s.indexOf('_')<0)scrollTo(0,0)}
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.go)ir(b.dataset.go);else if(b.dataset.p){var d=b.dataset.d;cant[d]=Math.max(0,cant[d]+Number(b.dataset.p));var y=scrollY;ir('contar');scrollTo(0,y)}else if(b.dataset.ver){var x=tot()-ESP;ir(x===0?'cuadra':x>0?'sobra':'falta')}else if('ok' in b.dataset){b.textContent='Revisado';b.disabled=true}});
+document.addEventListener('change',function(e){if(e.target.dataset.c){cant[e.target.dataset.c]=Number(e.target.value.replace(/\D/g,''))||0;ir('contar')}});
+ir(location.hash.slice(1)||'contar');
+</script></body></html>
