@@ -3,12 +3,13 @@
 //   122310 y 122381 (facturadas) → facturada = pedida · 121132 (pendiente) → 0 · 122311 (facturada con otro precio,
 //   nivel y un regalo) → 0. Por eso un 0 NO prueba que esté pendiente: se busca además una venta parecida.
 // Si Info Plus no contesta o la prefactura no aparece → «sin_comprobar». Nunca se da por pendiente sin leerla.
-// Este archivo no importa nada: se prueba solo (scripts/pruebas/facturar-servidor.mjs).
+// Solo importa las lecturas sueltas: se prueba solo (scripts/pruebas/facturar-servidor.mjs).
 export type Revision = { estado: "libre" | "facturada" | "parcial" | "parecida" | "sin_comprobar"; factura?: string; fecha?: string };
+import { sumarDias } from "./infoplus-leer.ts";
 type Leer = (ruta: "Prefactura" | "factura", fi: string, ff: string) => Promise<any[]>;
 const N = (v: unknown) => Number(v) || 0;
 const dia = (f: unknown) => String(f ?? "").slice(0, 10);
-export const sumarDias = (f: string, n: number) => new Date(Date.parse(f + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+export { sumarDias, lectorConsulta } from "./infoplus-leer.ts";
 
 export function estadoPorCantidad(filas: any[], cod: string): "nada" | "parcial" | "facturada" | "no_aparece" {
   const mias = filas.filter((x) => String(x?.CodigoPedido ?? "").trim() === cod);
@@ -95,14 +96,4 @@ export async function revisarPrefactura(p: { cod: string; loc: string; fecha: st
 export function sinFacturar(filas: any[], loc: string): string[] {
   const cods = [...new Set(filas.filter((x) => String(x?.CodigoLocalidad) === loc).map((x) => String(x?.CodigoPedido ?? "").trim()).filter((c) => /^\d+$/.test(c)))];
   return cods.filter((c) => estadoPorCantidad(filas, c) === "nada").sort((a, b) => Number(b) - Number(a));
-}
-
-export function lectorConsulta(base: string, clave: string): Leer {
-  return async (ruta, fi, ff) => {
-    const r = await fetch(`https://apicliente.infoplusplatinum.com/api/${ruta}?basedatos=${encodeURIComponent(base)}&clave=${encodeURIComponent(clave)}&fechainicial=${fi}&fechafinal=${ff}`, { signal: AbortSignal.timeout(20000) });
-    const j: any = await r.json();
-    // Info Plus contesta 200 con «Input string was not…» cuando falla: solo vale una lista de datos.
-    if (!r.ok || !Array.isArray(j?.data) || (j.status && j.status !== 200)) throw new Error("Info Plus no devolvió datos");
-    return j.data;
-  };
 }

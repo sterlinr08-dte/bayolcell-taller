@@ -7,12 +7,15 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // guarde con faltante»): se completa y se cuenta de nuevo. Si él lo autoriza, queda solo en el taller. El primer conteo nunca se pierde. Lo esperado solo se dice después de contar.
 // Info Plus crea otro arqueo si se repite el número, cierra el día y no deja anular por la API. Por eso: una fila viva por tienda y
 // día (índice único), se mira su lista antes de enviar, y sin respuesta clara queda «dudoso» y no se reenvía.
-import { cors, json, hoyRD, SB_URL, SB_ANON } from "../_shared/factura-armar.ts";
 import { API, loginInfoPlus } from "../_shared/infoplus-movil.ts";
 import { esDueno, quienCobra } from "../_shared/factura-cajero.ts";
 import { armarArqueo, distintos, PREFIJO, siguienteCodigo, tiendasConEnvio, totalesDelDia, type Totales } from "../_shared/arqueo-armar.ts";
 import { cobrosDelDia, facturasDelDia, listaArqueos } from "../_shared/arqueo-leer.ts";
-import { sumarDias } from "../_shared/prefactura-estado.ts";
+import { sumarDias } from "../_shared/infoplus-leer.ts";
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: cors });
+const SB_URL = Deno.env.get("SUPABASE_URL") || "", SB_ANON = Deno.env.get("SUPABASE_ANON_KEY") || "";
+const hoyRD = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santo_Domingo" }).format(new Date());
 const n = (v: unknown) => Math.round((Number(v) || 0) * 100) / 100;
 const NOMBRE: Record<string, string> = { "1": "Santiago", "4": "Moca", "7": "Navarrete" }, SUC: Record<string, string> = { STI: "1", MOC: "4", NAV: "7" };
 const VIVAS = ["pendiente", "enviando", "enviado", "dudoso"];
@@ -48,7 +51,7 @@ Deno.serve(async (req: Request) => {
       const { error } = await sb.from("caja_cambios_revisados").insert({ arqueo_id: String(body.id || ""), factura: String(body.factura || "").slice(0, 20), monto: n(body.monto), por: quien });
       return error && (error as any).code !== "23505" ? mal("No se guardó. Intente de nuevo.", 500) : json({ ok: true });
     }
-    const [p, x, e, v] = await Promise.all([tabla().select("*").eq("estado", "pendiente").order("creado_en", { ascending: false }).limit(20), sb.rpc("caja_cambios_dia_cerrado", { p_desde: sumarDias(hoyRD().fecha, -40) }),
+    const [p, x, e, v] = await Promise.all([tabla().select("*").eq("estado", "pendiente").order("creado_en", { ascending: false }).limit(20), sb.rpc("caja_cambios_dia_cerrado", { p_desde: sumarDias(hoyRD(), -40) }),
       tabla().select("*").eq("estado", "enviado").order("fecha", { ascending: false }).limit(150), sb.from("caja_cambios_revisados").select("arqueo_id").eq("factura", "CONTEO")]);
     if (p.error || x.error || e.error || v.error) return mal("No se pudo leer. Intente de nuevo.", 500);
     return json({ ok: true, puede_autorizar: dueno, pendientes: (p.data || []).map(vista), cambios: ((e.data || []) as any[]).filter((a) => bajo(a.primer_contado, a.contado, a.esperado) && !(v.data || []).some((r: any) => r.arqueo_id === a.id)).map((a) => ({ id: a.id, codarqueo: a.codarqueo, tienda: NOMBRE[String(a.codlocalidad)], fecha: String(a.fecha).slice(0, 10), factura: "CONTEO", tipo: "conteo", antes: n(a.primer_contado), ahora: n(a.contado), motivo: a.motivo || "", cajera: a.cajera_nombre || "" })).concat(((x.data || []) as any[]).map((k) => ({ id: k.arqueo_id, codarqueo: k.codarqueo, tienda: NOMBRE[String(k.codlocalidad)], fecha: String(k.fecha).slice(0, 10), factura: k.factura, tipo: k.tipo, antes: k.antes == null ? null : n(k.antes), ahora: k.ahora == null ? null : n(k.ahora) })) as any[]) });
@@ -62,7 +65,7 @@ Deno.serve(async (req: Request) => {
   }
   const { data: ct } = await sb.from("caja_conteos").select("*").eq("id", String(fila?.conteo_id || body.conteo || "")).maybeSingle();
   if (!ct) return mal("Cuente la caja primero.", 404);
-  const loc = String(ct.codlocalidad), fecha = String(ct.fecha).slice(0, 10), hoy = hoyRD().fecha;
+  const loc = String(ct.codlocalidad), fecha = String(ct.fecha).slice(0, 10), hoy = hoyRD();
   if (!admin && loc !== mia) return mal("Este conteo es de otra tienda.", 403);
   if (!abiertas.includes(loc)) return json({ ok: true, apagado: true });
   const { data: dia, error: eDia } = await sb.from("caja_conteos").select("id, total, creado_en").eq("fecha", fecha).eq("codlocalidad", ct.codlocalidad).order("creado_en", { ascending: false }).limit(50);
