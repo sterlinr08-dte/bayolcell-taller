@@ -3,8 +3,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // y faltante por WhatsApp»). Es la ÚNICA función que crea arqueos; infoplus-arqueo sigue de solo lectura.
 // INTERRUPTOR por tienda: INFOPLUS_ARQUEO_ENVIO = «4» (Moca), «4,7»…, o «4-dueno» para que solo lo use el dueño. Si no existe, apagado.
 // Si el primer conteo sobraba y el siguiente da menos, pide motivo y le sale al dueño en sus avisos.
-// Reglas del dueño: cuadra o sobra → se envía (el sobrante a la vista y con motivo). Falta → no se envía hasta completar y contar
-// de nuevo, o hasta que él lo autorice. El primer conteo nunca se pierde. Lo esperado solo se dice después de contar.
+// Reglas del dueño: cuadra o sobra → se envía (el sobrante a la vista y con motivo). Falta → NUNCA se envía, ni autorizado («No quiero que se
+// guarde con faltante»): se completa y se cuenta de nuevo. Si él lo autoriza, queda solo en el taller. El primer conteo nunca se pierde. Lo esperado solo se dice después de contar.
 // Info Plus crea otro arqueo si se repite el número, cierra el día y no deja anular por la API. Por eso: una fila viva por tienda y
 // día (índice único), se mira su lista antes de enviar, y sin respuesta clara queda «dudoso» y no se reenvía.
 import { cors, json, hoyRD, SB_URL, SB_ANON } from "../_shared/factura-armar.ts";
@@ -96,6 +96,9 @@ Deno.serve(async (req: Request) => {
     if (fila?.estado !== "pendiente") return mal("Ya no está pendiente.", 409);
     if (body.autoriza !== true) { const r = await poner(fila.id, ["pendiente"], { estado: "no_autorizado", autorizado_por: null, error: `No autorizado por ${quien}` }); return r.data ? json({ ok: true, arqueo: vista(r.data) }) : mal("Ya no está pendiente.", 409); }
     if (!ultimo) return mal("La cajera contó de nuevo.", 409);
+    // Solo queda anotado aquí. Info Plus no se toca.
+    const r = await poner(fila.id, ["pendiente"], { estado: "autorizado", autorizado_por: quien, autorizado_en: ahora() });
+    return r.data ? json({ ok: true, arqueo: vista(r.data) }) : mal("Ya no está pendiente.", 409);
   } else if (!["ver", "enviar", "pedir"].includes(accion)) return mal("Acción no válida.", 400);
   if (!ultimo) return mal("Hay un conteo más nuevo.", 409);
   if (accion !== "ver" && (fecha > hoy || fecha < sumarDias(hoy, -3))) return mal("Ese día ya pasó. Hágalo en Info Plus.");
@@ -119,19 +122,17 @@ Deno.serve(async (req: Request) => {
   if (accion === "ver") {
     // Contar de nuevo deja sin efecto lo que se había pedido con el conteo anterior.
     if (fila && (fila.conteo_id !== ct.id || cambio(fila.esperado))) { await poner(fila.id, ["pendiente"], { estado: "reemplazado", error: fila.conteo_id !== ct.id ? "Se contó de nuevo" : "Cambió una factura" }); fila = null; }
-    let ult: any = null; if (!fila) ult = (await tabla().select("*").eq("conteo_id", ct.id).eq("estado", "no_autorizado").order("creado_en", { ascending: false }).limit(1)).data?.[0];
-    return json({ ok: true, arqueo: vista(fila) || null, negado: !!ult, totales: t, contado, diferencia: dif, primer_contado: primero, pide_motivo: !!dif || bajo(primero, contado, t.esperado), conteos: dia.length });
+    let ult: any = null; if (!fila) ult = (await tabla().select("*").eq("conteo_id", ct.id).in("estado", ["autorizado", "no_autorizado"]).order("creado_en", { ascending: false }).limit(1)).data?.[0];
+    if (ult?.estado === "autorizado" && !cambio(ult.esperado)) fila = ult;
+    return json({ ok: true, arqueo: vista(fila) || null, negado: ult?.estado === "no_autorizado", totales: t, contado, diferencia: dif, primer_contado: primero, pide_motivo: !!dif || bajo(primero, contado, t.esperado), conteos: dia.length });
   }
 
   // ---- Quién contó: va en el arqueo aunque lo envíe o autorice otro ----
   const cajera = ct.contado_por_tipo === "tecnico" ? String((await sb.from("tecnicos").select("infoplus_codempleado").eq("id", ct.contado_por_id).maybeSingle()).data?.infoplus_codempleado ?? "").trim()
     : esDueno({ tipo: ct.contado_por_tipo, id: ct.contado_por_id }) ? "6" : "";
   if (!cajera) return mal(`Falta el código de Info Plus de ${ct.contado_por_nombre || "quien contó"}.`);
-  const motivo = String((accion === "resolver" ? fila.motivo : body.motivo) ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
-  if (cambio(accion === "resolver" ? fila.esperado : body.esperado)) {
-    if (accion === "resolver") await poner(fila.id, ["pendiente"], { estado: "reemplazado", error: "Cambió una factura" });
-    return mal("Cambió una factura. Revise otra vez.", 409, { cambio: true });
-  }
+  const motivo = String(body.motivo ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
+  if (cambio(body.esperado)) return mal("Cambió una factura. Revise otra vez.", 409, { cambio: true });
   const conMotivo = !!dif || bajo(primero, contado, t.esperado);
   if (conMotivo && motivo.length < 5) return mal("Escriba el motivo.");
   if (accion === "pedir" && dif >= 0) return mal("No falta dinero.");
@@ -140,6 +141,8 @@ Deno.serve(async (req: Request) => {
 
   if (accion === "pedir") {
     if (fila) { if (fila.conteo_id === ct.id) return json({ ok: true, arqueo: vista(fila) }); await poner(fila.id, ["pendiente"], { estado: "reemplazado" }); }
+    const { data: aut } = await tabla().select("*").eq("conteo_id", ct.id).eq("estado", "autorizado").limit(1).maybeSingle();
+    if (aut && !cambio(aut.esperado)) return json({ ok: true, arqueo: vista(aut) });
     const { data: f, error } = await tabla().insert({ ...datos, estado: "pendiente" }).select("*").single();
     if (error) return mal((error as any).code === "23505" ? "Ya se pidió." : "No se guardó. Intente de nuevo.", (error as any).code === "23505" ? 409 : 500);
     const aviso = await avisar(sb, f).catch(() => "sin respuesta");
@@ -151,12 +154,8 @@ Deno.serve(async (req: Request) => {
   const cod = siguienteCodigo(lista, loc); if (!cod) return mal(`No se encontró el último ${PREFIJO[loc]}.`, 502);
   const hora = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Santo_Domingo", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(ct.creado_en));
   const arqueo = armarArqueo(t, ct.billetes, { cod, fecha, hora, loc, cajera, motivo: dif ? motivo : "" });
-  let viva: any;
-  if (accion === "resolver") viva = (await poner(fila.id, ["pendiente"], { ...datos, pedido_por: fila.pedido_por, estado: "enviando", codarqueo: cod, enviado: arqueo, autorizado_por: quien, autorizado_en: ahora() })).data;
-  else {
-    if (fila) await poner(fila.id, ["pendiente"], { estado: "reemplazado" });
-    viva = (await tabla().insert({ ...datos, estado: "enviando", codarqueo: cod, enviado: arqueo }).select("*").single()).data;
-  }
+  if (fila) await poner(fila.id, ["pendiente"], { estado: "reemplazado" });
+  const { data: viva } = await tabla().insert({ ...datos, estado: "enviando", codarqueo: cod, enviado: arqueo }).select("*").single();
   if (!viva) return mal("Ya se está enviando.", 409);
   let status = 0, j: any = null;
   try {
