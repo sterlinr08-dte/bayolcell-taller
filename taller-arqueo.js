@@ -5,6 +5,7 @@
    el taller), ventas, cuadre y conteo de billetes. «Imprimir» saca el ticket ordenado de 80 mm (QZ Tray si está, o ventana).
    Opción «Arqueo» de la barra lateral, debajo de Facturar (dueño, 24-dic-2026; antes, un botón en Mi trabajo): administrador, «Cierre de caja» o «Facturar prefacturas (cajera)».
    26-dic-2026: «Contar caja» (dueño: opción A, lista; se guarda solo en el taller, nunca en Info Plus). Compara con el arqueo de Info Plus si ya existe.
+   28-dic-2026: la cajera lo envía a Info Plus (dueño: «Sí, constrúyela así»). Función infoplus-arqueo-enviar; apagado por tienda hasta su OK.
    Apagar: localStorage.bc_arqueo_off = '1'. */
 (function () {
   'use strict';
@@ -26,12 +27,12 @@
   function fechaLarga(f) { var p = String(f || '').split('-'); var m = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']; return p.length === 3 ? Number(p[2]) + '-' + m[Number(p[1]) - 1] + '-' + p[0] : f; }
   function hora12(h) { var p = String(h || '').split(':'); if (p.length < 2) return h; var H = Number(p[0]); return ((H % 12) || 12) + ':' + p[1] + (H < 12 ? ' a. m.' : ' p. m.'); }
   function cli() { return window.supabaseClient || (typeof supabaseClient !== 'undefined' ? supabaseClient : null); }
-  function llamar(body) {
+  function llamar(body, fn) {
     var c = cli(); if (!c) return Promise.reject(new Error('Sin conexión'));
-    return c.functions.invoke('infoplus-arqueo', { body: body }).then(function (r) {
+    return c.functions.invoke(fn || 'infoplus-arqueo', { body: body }).then(function (r) {
       if (r && r.data && r.data.ok) return r.data;
-      if (r && r.error && r.error.context && typeof r.error.context.json === 'function') return r.error.context.json().then(function (j) { throw new Error((j && j.error) || 'No se pudo leer Info Plus.'); });
-      throw new Error((r && r.data && r.data.error) || 'No se pudo leer Info Plus.');
+      if (r && r.error && r.error.context && typeof r.error.context.json === 'function') return r.error.context.json().then(function (j) { var e = new Error((j && j.error) || 'No se pudo leer Info Plus.'); e.d = j; throw e; });
+      var e = new Error((r && r.data && r.data.error) || 'No se pudo leer Info Plus.'); e.d = r && r.data; throw e;
     });
   }
 
@@ -121,6 +122,8 @@
       '.bcaq-ctp.fija{position:fixed;left:0;right:0;z-index:60;margin:0;border-radius:0;border-width:1px 0 0}.bcaq-ct.conpie{padding-bottom:100px}',
       'html:has(#v-arqueo.active .bcaq-ctp.fija) #toast.toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}',   // el aviso no tapa «Guardar»
       '.bcaq-dic{border-radius:18px;padding:18px;text-align:center;font-size:15px;font-weight:600}.bcaq-dic b{display:block;font-size:32px;font-variant-numeric:tabular-nums}.bcaq-dic.ok{background:#dcfce7;color:#14602f}.bcaq-dic.am{background:#fef3c7;color:#8a3d06}.bcaq-dic.mal{background:#fee2e2;color:#991b1b}.bcaq-dic.gr{background:#eaf0f8;color:#1e3a5f}',
+      '.bcaq-bts{display:grid;gap:8px}.bcaq-bts .bcaq-contar{margin:0}.bcaq-contar.sec{background:#fff;color:#0f172a;border:1px solid rgba(15,23,42,.18)}.bcaq-dic.tx b{font-size:22px}#bcaqEnv{display:grid;gap:12px}#bcaqEnv .bcaq-conf{margin:0}#bcaqEnv .bcaq-conf>b{font-size:17px}',
+      '.bcaq-avi{display:grid;gap:8px;margin-bottom:12px}.bcaq-avi .bcaq-it{border:1px solid rgba(15,23,42,.1);background:#fff}.bcaq-avi .bcaq-it span{font-size:13px}',
       '.bcaq-mot{display:grid;gap:8px}.bcaq-mot label{font-size:14px;color:#475569}.bcaq-pila{display:grid;gap:12px;max-width:620px}'
     ].join('\n');
     document.head.appendChild(st);
@@ -145,8 +148,8 @@
     }
     medir();
     llamar({ accion: 'lista', dias: 14 }).then(function (d) {
-      EST.lista = d.lista || []; EST.conteos = d.conteos || []; EST.todas = !!d.puede_todas; EST.leida = true; EST.fija = d.tienda || ''; if (EST.fija) EST.tienda = '';
-      pintarLista();
+      EST.lista = d.lista || []; EST.conteos = d.conteos || []; EST.todas = !!d.puede_todas; EST.leida = true; EST.fija = d.tienda || ''; EST.envio = d.envio || []; if (EST.fija) EST.tienda = '';
+      pintarLista(); leerAvisos();
       var prim = EST.lista.filter(function (x) { return !EST.tienda || x.codtienda === EST.tienda; })[0];
       if (prim && !EST.sel && !EST.contando && ancho()) ver(prim.codarqueo);
     }, function (e) {
@@ -187,6 +190,7 @@
     Array.prototype.forEach.call(l.querySelectorAll('.bcaq-chip'), function (b) { b.onclick = function () { EST.tienda = b.getAttribute('data-t'); pintarLista(); }; });
     Array.prototype.forEach.call(l.querySelectorAll('.bcaq-it'), function (b) { b.onclick = function () { var c = b.getAttribute('data-ct'); if (c) verConteo(c); else ver(b.getAttribute('data-c')); }; });
     document.getElementById('bcaqContar').onclick = contar;
+    pintarAvisos();   // al final: sus botones llevan otro toque
   }
 
   // ---- Contar caja: se guarda solo en el taller ----
@@ -282,6 +286,81 @@
     d.innerHTML = cabeza('Conteo · ' + esc(c.tienda), esc(diaLargo(c.fecha))) + '<div class="bcaq-pila">' + cuerpoConteo(r) + '</div>'; d.scrollTop = 0; if (!ancho()) window.scrollTo(0, 0);
     document.getElementById('bcaqVolver').onclick = volverLista;
     enlazarMotivo(r, function (x) { if (EST.sel === id) pintarConteo(x); });
+    if ((EST.envio || []).indexOf(c.codtienda) >= 0 && r.infoplus.estado !== 'listo' && r.infoplus.estado !== 'varios' && c.fecha >= sumarDias(hoyRD(), -3)) prepararEnvio(r);
+  }
+
+  // ---- Enviar el arqueo a Info Plus (dueño, 28-dic-2026). Solo en las tiendas encendidas; en las demás no cambia nada ----
+  function enviarFn(b) { return llamar(b, 'infoplus-arqueo-enviar'); }
+  function renglon(l, v, t) { return '<div class="bcaq-f' + (t ? ' tot' : '') + '"><span class="l">' + l + '</span><span class="v">' + v + '</span></div>'; }
+  function menos(n) { return (n ? '− ' : '') + rd(n); }
+  function boton(t, id, sec) { return '<button type="button" class="bcaq-contar' + (sec ? ' sec' : '') + '" id="' + id + '">' + t + '</button>'; }
+  function tarjetasTotales(t, contado) {
+    return '<div class="bcaq-card"><h4>Efectivo</h4>' + renglon('Ventas de contado', rd(t.contado)) + (t.cobros ? renglon('Cobros', rd(t.cobros)) : '') + (t.devoluciones ? renglon('Devoluciones', menos(t.devoluciones)) : '') + (t.transferencia ? renglon('Transferencias', menos(t.transferencia)) : '') + (t.promocion ? renglon('Equipos recibidos', menos(t.promocion)) : '') +
+      renglon('Esperado', rd(t.esperado), 1) + renglon('Contado', rd(contado)) + '</div>' + (t.credito ? '<div class="bcaq-card"><h4>Aparte</h4>' + renglon('Ventas a crédito', rd(t.credito)) + '</div>' : '');
+  }
+  function prepararEnvio(r) {
+    var c = r.conteo, id = c.id, d = document.getElementById('bcaqDet'), pila = d && d.querySelector('.bcaq-pila'); if (!pila) return;
+    var vale = function () { return EST.sel === id && document.body.contains(pila); };
+    pila.innerHTML = '<div id="bcaqEnv"><div class="bcaq-vacio" role="status"><span class="bcaq-spin"></span>Calculando…</div></div><div class="bcaq-card"><h4>Billetes</h4><div class="bcaq-bil">' + c.billetes.map(function (b) { return '<div>' + num(b.den, 0) + ' × ' + b.cant + '<b>' + num(b.den * b.cant, 0) + '</b></div>'; }).join('') + '</div><div class="bcaq-nota">' + esc(titulo(c.por)) + ' · ' + esc(fechaHora(c.en)) + '</div></div>';
+    var E = document.getElementById('bcaqEnv'), T = null, dic = function (k, t, v, tx) { return '<div class="bcaq-dic ' + k + (tx ? ' tx' : '') + '" role="status">' + t + '<b>' + v + '</b></div>'; };
+    var al = function (q, f) { var b = document.getElementById(q); if (b) b.onclick = f; };
+    var leer = function () { E.innerHTML = '<div class="bcaq-vacio" role="status"><span class="bcaq-spin"></span>Calculando…</div>'; enviarFn({ accion: 'ver', conteo: id }).then(function (x) { if (vale()) pintar(x); }, falla); };
+    var falla = function (e) { if (!vale()) return; E.innerHTML = '<div class="bcaq-card"><div role="alert">' + esc(e.message) + '</div>' + (e.d && (e.d.hecho || e.d.freno) ? '' : '<div class="bcaq-bts" style="margin-top:12px">' + boton('Reintentar', 'bcaqEnvRe', 1) + '</div>') + '</div>'; al('bcaqEnvRe', leer); };
+    var hacer = function (b, cuerpo, dicho) {
+      if (b.disabled) return; E.querySelectorAll('button,input').forEach(function (x) { x.disabled = true; }); b.textContent = 'Enviando…';
+      enviarFn(cuerpo).then(function (x) { if (dicho) aviso(dicho(x.arqueo), x.arqueo.estado === 'dudoso' ? 'error' : 'success'); leerAvisos(); if (x.arqueo.estado === 'enviado') refrescar(); if (vale()) pintar(x); }, function (e) { aviso(e.message, 'error'); if (vale()) leer(); });
+    };
+    // Confirmación en la misma tarjeta, como «Cerrar cuadre».
+    var confirmar = function (donde, titulo2, texto, si, seguir) {
+      var antes = donde.innerHTML, conf = document.createElement('div'); conf.className = 'bcaq-conf'; conf.setAttribute('role', 'alertdialog'); conf.setAttribute('aria-label', titulo2);
+      conf.innerHTML = '<b>' + titulo2 + '</b><span>' + texto + '</span><div class="bcaq-conf-bt"><button type="button" class="bcaq-btn" id="bcaqEnvNo">Volver</button>' + boton(si, 'bcaqEnvSi') + '</div>';
+      donde.innerHTML = ''; donde.appendChild(conf); document.getElementById('bcaqEnvSi').style.margin = 0; document.getElementById('bcaqEnvSi').focus();
+      al('bcaqEnvNo', function () { donde.innerHTML = antes; enlazar(); }); al('bcaqEnvSi', function () { seguir(this); });
+    };
+    var motivo = '', enlazar = function () {
+      var pie = document.getElementById('bcaqEnvPie'), m = document.getElementById('bcaqEnvMot'), a = T.arqueo, dif = a ? a.diferencia : T.diferencia, esp = a ? a.esperado : T.totales.esperado, donde = esc(c.tienda);
+      if (m) { m.value = motivo; m.oninput = function () { motivo = m.value; }; }
+      var falta = function () { if (dif && motivo.trim().length < 5) { aviso('Escriba el motivo.', 'error'); m.focus(); return true; } return false; };
+      al('bcaqEnvOk', function () { if (falta()) return; confirmar(pie, dif ? '¿Enviar con sobrante?' : '¿Enviar arqueo de ' + donde + '?', (dif ? 'Sobran <b>' + rd(dif) + '</b>. ' : '') + 'Cierra el día en Info Plus.', 'Enviar arqueo', function (b) { hacer(b, { accion: 'enviar', conteo: id, esperado: esp, motivo: motivo }, function (x) { return x.estado === 'enviado' ? 'Arqueo enviado' : 'Sin confirmar'; }); }); });
+      al('bcaqEnvRec', function () { EST.cta = null; contar(); });
+      al('bcaqEnvPed', function () { if (falta()) return; hacer(this, { accion: 'pedir', conteo: id, esperado: esp, motivo: motivo }, function (x) { return x.aviso === 'enviado' ? 'Autorización pedida' : 'Pedido guardado. Avísele usted.'; }); });
+      al('bcaqEnvSiA', function () { confirmar(pie, '¿Autorizar el faltante?', donde + ' · faltan <b>' + rd(-dif) + '</b>. Se envía a Info Plus con su nombre.', 'Autorizar', function (b) { hacer(b, { accion: 'resolver', id: a.id, autoriza: true }, function (x) { return x.estado === 'enviado' ? 'Autorizado y enviado' : 'Sin confirmar'; }); }); });
+      al('bcaqEnvNoA', function () { hacer(this, { accion: 'resolver', id: a.id, autoriza: false }, function () { return 'No autorizado'; }); });
+      al('bcaqEnvBus', function () { hacer(this, { accion: 'buscar', id: a.id }, function (x) { return x.estado === 'enviado' ? 'Arqueo encontrado' : 'Todavía no aparece'; }); });
+      al('bcaqEnvLib', function () { confirmar(pie, '¿Liberar este día?', 'Úselo solo si ya no está en Info Plus. El sistema lo comprueba.', 'Liberar', function (b) { hacer(b, { accion: 'liberar', id: a.id }, function () { return 'Día liberado'; }); }); });
+    };
+    var pintar = function (x) {
+      T = x; if (x.apagado) { pila.innerHTML = cuerpoConteo(r); enlazarMotivo(r, function (y) { if (EST.sel === id) pintarConteo(y); }); return; }
+      var a = x.arqueo, h = '', admin = EST.todas; if (a && ['anulado', 'no_autorizado', 'reemplazado', 'rechazado'].indexOf(a.estado) >= 0) { leer(); return; }
+      var t = a ? a.totales : x.totales, cont = a ? a.contado : x.contado, dif = a ? a.diferencia : x.diferencia, pri = a ? a.primer_contado : x.primer_contado, mot = a && a.motivo ? '<div class="bcaq-card"><h4>Motivo</h4>' + esc(a.motivo) + '</div>' : '';
+      var dd = !dif ? ['ok', 'Cuadra'] : dif > 0 ? ['am', 'Sobran'] : ['mal', 'Faltan'], campo = '<div class="bcaq-mot"><label for="bcaqEnvMot">Motivo</label><input id="bcaqEnvMot" maxlength="200" autocomplete="off"></div>', pie = function (z) { return z ? '<div id="bcaqEnvPie" class="bcaq-bts">' + z + '</div>' : ''; };
+      if (a && a.estado === 'enviado') h = dic(dd[0], 'Arqueo ' + esc(a.codarqueo) + ' en Info Plus', dif ? dd[1] + ' ' + rd(Math.abs(dif)) : 'Cuadra', 1) + mot + (a.autorizado_por ? '<div class="bcaq-card"><h4>Autorizado</h4>' + esc(titulo(a.autorizado_por)) + '<div class="bcaq-nota">' + esc(fechaHora(a.autorizado_en)) + '</div></div>' : '');
+      else if (a && a.estado !== 'pendiente') h = dic('am', 'Sin confirmar', 'Info Plus no respondió', 1) + '<div class="bcaq-card"><b>No haga otro arqueo</b>' + pie('<span class="bcaq-nota">Se busca si quedó guardado.</span>' + boton('Buscar ahora', 'bcaqEnvBus') + (admin ? boton('Liberar el día', 'bcaqEnvLib', 1) : '')) + '</div>';
+      else if (a) h = dic('mal', a.autoriza ? 'Autorizar faltante' : 'Esperando autorización', 'Faltan ' + rd(-dif), 1) + mot + pie(a.autoriza ? boton('Autorizar', 'bcaqEnvSiA') + boton('No autorizar', 'bcaqEnvNoA', 1) : boton('Completar y contar de nuevo', 'bcaqEnvRec', 1));
+      else if (dif < 0) h = dic(dd[0], dd[1], rd(-dif)) + '<div class="bcaq-card">' + pie('<b>' + (x.negado ? 'No autorizado. Complete el dinero.' : 'No se envía a Info Plus') + '</b>' + boton('Completar y contar de nuevo', 'bcaqEnvRec') + (x.negado ? '' : campo + boton('Pedir autorización', 'bcaqEnvPed', 1))) + '</div>';
+      else h = dic(dd[0], dd[1], rd(dif)) + pie((dif ? campo : '') + boton(dif ? 'Enviar con sobrante' : 'Enviar arqueo', 'bcaqEnvOk'));
+      E.innerHTML = h + (Math.abs(pri - cont) > 0.009 ? '<div class="bcaq-card"><h4>Primer conteo</h4>' + renglon('Contado', rd(pri)) + renglon('Diferencia', (cont < pri ? '− ' : '') + rd(Math.abs(cont - pri))) + '</div>' : '') + tarjetasTotales(t, cont); enlazar();
+    };
+    leer();
+  }
+  function refrescar() { llamar({ accion: 'lista', dias: 14 }).then(function (d) { EST.lista = d.lista || []; EST.conteos = d.conteos || []; pintarLista(); }, function () { /* se actualiza al volver a entrar */ }); }
+
+  // Avisos del administrador: faltantes por autorizar y facturas hechas o cambiadas en un día ya cerrado.
+  function leerAvisos() { if (!EST.todas || !(EST.envio || []).length) return; enviarFn({ accion: 'avisos' }).then(function (x) { EST.avisos = x; pintarAvisos(); if (EST.sel === 'cambios') verCambios(); }, function () { EST.avisos = { error: true }; pintarAvisos(); }); }
+  function pintarAvisos() {
+    var l = document.getElementById('bcaqLado'), x = EST.avisos, v = l && l.querySelector('.bcaq-avi'); if (v) v.remove(); if (!l || !x) return;
+    var it = function (at, col, t, s2, m) { return '<button type="button" class="bcaq-it" ' + at + '><i class="bcaq-pt" style="background:' + col + '"></i><div class="t"><b>' + t + '</b><span>' + s2 + '</span></div><span class="m">' + m + '</span></button>'; };
+    var h = x.error ? it('id="bcaqAviRe"', '#f59e0b', 'No se leyeron los avisos', 'Toque para reintentar', '') : x.pendientes.map(function (p) { return it('data-pen="' + esc(p.conteo) + '"', '#dc2626', 'Autorizar faltante', esc(p.tienda) + ' · ' + esc(diaLargo(p.fecha)), rd(-p.diferencia, 0)); }).join('') + (x.cambios.length ? it('id="bcaqCam" aria-current="' + (EST.sel === 'cambios') + '"', '#f59e0b', 'Cambios en días cerrados', 'Por revisar', x.cambios.length) : '');
+    if (!h) return; var d = document.createElement('div'); d.className = 'bcaq-avi'; d.innerHTML = h; var b = document.getElementById('bcaqContar'); if (b) b.after(d); else l.prepend(d);
+    d.querySelectorAll('[data-pen]').forEach(function (o) { o.onclick = function () { verConteo(o.getAttribute('data-pen')); }; });
+    var c = document.getElementById('bcaqCam'), re = document.getElementById('bcaqAviRe'); if (c) c.onclick = function () { EST.sel = 'cambios'; EST.contando = false; pintarLista(); abrirDet(); verCambios(); }; if (re) re.onclick = leerAvisos;
+  }
+  function verCambios() {
+    var d = document.getElementById('bcaqDet'), l = (EST.avisos || {}).cambios || []; if (!d) return;
+    d.innerHTML = cabeza('Cambios en días cerrados', l.length ? l.length + ' por revisar' : 'Todo revisado') + '<div class="bcaq-pila">' + l.map(function (x, k) {
+      return '<div class="bcaq-card"><span class="bcaq-pill bcaq-am">' + { nueva: 'Factura nueva', cambiada: 'Factura cambiada', quitada: 'Factura quitada' }[x.tipo] + '</span>' + renglon(esc(x.factura), rd(x.ahora == null ? x.antes : x.ahora)) + (x.tipo === 'cambiada' ? renglon('Antes', rd(x.antes)) : '') + renglon(esc(x.tienda), esc(diaLargo(x.fecha))) + renglon('Arqueo', esc(x.codarqueo)) + '<div class="bcaq-bts" style="margin-top:8px"><button type="button" class="bcaq-contar sec" data-rev="' + k + '">Marcar revisado</button></div></div>'; }).join('') + '</div>';
+    document.getElementById('bcaqVolver').onclick = volverLista;
+    d.querySelectorAll('[data-rev]').forEach(function (b) { b.onclick = function () { var x = l[Number(b.getAttribute('data-rev'))]; b.disabled = true; enviarFn({ accion: 'revisado', id: x.id, factura: x.factura, monto: x.ahora || 0 }).then(function () { EST.avisos.cambios = l.filter(function (y) { return y !== x; }); pintarAvisos(); verCambios(); }, function (e) { b.disabled = false; aviso(e.message, 'error'); }); }; });
   }
 
   function ver(cod) {

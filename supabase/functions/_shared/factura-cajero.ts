@@ -10,8 +10,10 @@ const LOC: Record<string, string> = { STI: "1", MOC: "4", NAV: "7" };
 // (dueño, 23-dic-2026: «Actívalo solo para mí»). Sin uno de los dos, apagado. Otro administrador no entra por el de pruebas.
 export function envioAbierto(yo: Cajero): "" | "general" | "prueba" {
   const si = (k: string) => (Deno.env.get(k) || "").trim() === "encendido";
-  return si("INFOPLUS_FACTURA_ENVIO") ? "general" : yo.tipo === "usuario" && yo.id === DUENO_ID && si("INFOPLUS_FACTURA_PRUEBA_DUENO") ? "prueba" : "";
+  return si("INFOPLUS_FACTURA_ENVIO") ? "general" : esDueno(yo) && si("INFOPLUS_FACTURA_PRUEBA_DUENO") ? "prueba" : "";
 }
+
+export const esDueno = (yo: { tipo: string | null; id: string | null }) => yo.tipo === "usuario" && yo.id === DUENO_ID;
 
 export async function quienCobra(caller: any, sb: any): Promise<Cajero> {
   const { data: idn } = await caller.rpc("app_actor_identity");
