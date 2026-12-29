@@ -1,0 +1,19 @@
+@media (min-width:901px){
+html.bc-rlim #app #v-refurb #reacondEquiposLista{display:grid !important;grid-template-columns:44px 46px minmax(170px,2.2fr) repeat(6,minmax(max-content,1fr)) max-content;column-gap:16px !important;row-gap:0 !important;align-items:stretch !important;border:1px solid var(--rl-line);border-radius:16px;background:#fff;overflow:clip;}
+html.bc-rlim #app #v-refurb #reacondEquiposLista>*{grid-column:1/-1;}
+html.bc-rlim #app #v-refurb #reacondEquiposLista .rl-cab,html.bc-rlim #app #v-refurb #reacondEquiposLista .bcf-card{display:grid !important;grid-template-columns:subgrid;padding:6px 12px !important;}
+html.bc-rlim #app #v-refurb #reacondEquiposLista .bcf-card{grid-template-areas:"chk img tit tag per cost gb col dias acc" "chk img sub tag per cost gb col dias acc";border:0 !important;border-top:1px solid var(--rl-line) !important;border-radius:0 !important;}
+html.bc-rlim #app #v-refurb #reacondEquiposLista .rl-cab{align-items:center;min-height:40px;background:#f8fafc;color:#475569;font-size:13px;font-weight:600;}
+html.bc-rlim #app #v-refurb #reacondEquiposLista .rl-cab span{text-align:center;} html.bc-rlim #app #v-refurb #reacondEquiposLista .rl-cab .i{text-align:left;grid-column:2/4;} html.bc-rlim #app #v-refurb #reacondEquiposLista .rl-cab .d{text-align:right;}
+html.bc-rlim #app #v-refurb #reacondEquiposLista .rl-grupo{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 20px;border-top:1px solid var(--rl-line);background:#f1f5f9;font-size:14px;font-weight:700;color:#0f172a;} html.bc-rlim #app #v-refurb #reacondEquiposLista .rl-grupo em{font-style:normal;font-weight:600;color:#475569;} html.bc-rlim #app #v-refurb #reacondEquiposLista .rl-grupo i{margin-left:auto;font-style:normal;color:#475569;font-weight:600;font-variant-numeric:tabular-nums;}
+html.bc-rlim #app #v-refurb #reacondEquiposLista .bcf-f{display:contents !important;}
+html.bc-rlim #app #v-refurb #reacondEquiposLista .bcf-f>:nth-child(1){grid-area:gb;} html.bc-rlim #app #v-refurb #reacondEquiposLista .bcf-f>:nth-child(2){grid-area:col;margin:0 !important;justify-self:center;overflow:visible;max-width:none !important;min-width:max-content;white-space:nowrap;} html.bc-rlim #app #v-refurb #reacondEquiposLista .bcf-f>:nth-child(3){grid-area:dias;}
+html.bc-rlim #app #v-refurb #reacondEquiposLista .bcf-f>span{justify-self:center;white-space:nowrap;font-size:13px;color:#475569;font-variant-numeric:tabular-nums;} html.bc-rlim #app #v-refurb #reacondEquiposLista .bcf-f>span>i{display:none;}
+html.bc-rlim #app #v-refurb #reacondEquiposLista .bcf-tag{justify-self:center;} html.bc-rlim #app #v-refurb #reacondEquiposLista .bcf-chk-wrap{margin:0 !important;min-width:44px;}
+html.bc-rlim #app #v-refurb #reacondEquiposLista .rcu-res,html.bc-rlim #app #v-refurb #reacondEquiposLista .rcu-res>div{border:0 !important;background:none !important;}
+html.bc-rlim #app #v-refurb #reacondEquiposLista .bcf-acc{justify-self:end;}
+}
+html.bc-rlim #app #v-refurb .rcu-barra{align-items:stretch;} html.bc-rlim #app #v-refurb .rcu-grupo{align-items:center;}
+html.bc-rlim #app #v-refurb .rcu-cab .rcu-filtros{margin:0 0 0 auto !important;}
+@media (min-width:901px){ html.bc-rlim #app #v-refurb .rcu-grupo-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);} html.bc-rlim #app #v-refurb #reacondEquiposLista .bcf-per{justify-self:center;} html.bc-rlim #app #v-refurb .rcu-chk-card{min-height:44px;height:44px;} 
+html.bc-rlim #app #v-refurb #reacondEquiposLista.por-modelo .bcf-tit{display:none;} html.bc-rlim #app #v-refurb #reacondEquiposLista.por-modelo .bcf-sub{grid-row:1/3;align-self:center;font-size:14px;color:#0f172a;font-weight:600;} }
