@@ -1,5 +1,5 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { quienCobra, type Cajero } from "../_shared/factura-cajero.ts";
+import { esDueno, quienCobra, type Cajero } from "../_shared/factura-cajero.ts";
 import { comparar, leerBilletes } from "../_shared/caja-conteo.ts";
 import { tiendasConEnvio } from "../_shared/arqueo-armar.ts";
 // 30-nov-2026 · Arqueo ordenado (dueño: foto del arqueo AR1981, «organízala mejor»; eligió A pantalla + B ticket).
@@ -95,7 +95,7 @@ Deno.serve(async (req: Request) => {
     const { data: ct } = await qc.order("creado_en", { ascending: false }).limit(400), vistos = new Set<string>();
     const conteos = ((ct || []) as any[]).filter((x) => { const k = `${x.codlocalidad}|${x.fecha}`; return vistos.has(k) ? false : !!vistos.add(k); })
       .map((x) => ({ id: x.id, fecha: x.fecha, codtienda: String(x.codlocalidad), tienda: NOMBRE_TIENDA[String(x.codlocalidad)], total: n(x.total) }));
-    return json({ ok: true, envio: tiendasConEnvio(Deno.env.get("INFOPLUS_ARQUEO_ENVIO")), conteos, puede_todas: per.admin, lista: lista.map((x) => ({ ...x, atrasadas: cuantas[`${x.codtienda}|${x.fecha}`] || 0 })), tienda: mia });
+    return json({ ok: true, envio: tiendasConEnvio(Deno.env.get("INFOPLUS_ARQUEO_ENVIO"), per.admin && esDueno(yo)), conteos, puede_todas: per.admin, lista: lista.map((x) => ({ ...x, atrasadas: cuantas[`${x.codtienda}|${x.fecha}`] || 0 })), tienda: mia });
   }
 
   const cod = String(body.codarqueo || "").toUpperCase().trim();
@@ -245,18 +245,19 @@ async function leerArqueo(cod: string, H: Record<string, string>): Promise<any> 
   const efectivoSistema = n(a.venta);
   const efectivo = billetes.length ? contado : efectivoSistema;
   const promocion = n(a.promocion);
+  // Comprobado en 25 arqueos (18 al 28-dic-2026) con cobros, devoluciones, transferencias y equipos. Tarjeta, cheque y desembolso: sin ver.
+  const efectivoEsperado = n(n(a.fcon) + n(a.ingreso) - n(a.dsv) - n(a.transferencia) - promocion - n(a.tarjeta) - n(a.totalcheques) - n(a.desembolso));
   const total = n(a.total);
   return {
       codarqueo: String(a.codarqueo), fecha: String(a.fecha || "").slice(0, 10), hora: String(a.hora || "").slice(0, 5),
       tienda: NOMBRE_TIENDA[String(a.codlocalidad)] || String(a.codlocalidad), codtienda: String(a.codlocalidad), cajera, codcajera: String(a.codempleado ?? ""),
       efectivo, transferencia: n(a.transferencia), tarjeta: n(a.tarjeta), cheques: n(a.totalcheques), fondo: n(a.caja), promocion, incentivo: n(a.incentivo),
       total, deposito: n(efectivo - n(a.caja)), efectivo_sistema: efectivoSistema,
-      // Comprobado en 25 arqueos (18 al 28-dic-2026): billetes = contado + cobros − devoluciones − lo que no entró en efectivo.
-      efectivo_esperado: n(n(a.fcon) + n(a.ingreso) - n(a.dsv) - n(a.transferencia) - promocion - n(a.tarjeta) - n(a.totalcheques) - n(a.desembolso)),
+      efectivo_esperado: efectivoEsperado,
       contado_fac: n(a.fcon), credito_fac: n(a.fcre), cobros: n(a.ingreso), devoluciones: n(a.dsv), permuta: n(a.permuta), desembolso: n(a.desembolso),
       total_venta: n(n(a.fcon) + n(a.fcre)),
       cuadre_diferencia: n(total - (n(a.fcon) + n(a.ingreso) - n(a.dsv))),
-      billetes, billetes_total: contado, billetes_cuadran: Math.abs(contado - efectivoSistema) < 0.01,
+      billetes, billetes_total: contado, billetes_cuadran: Math.abs(contado - efectivoEsperado) < 0.01,
       observacion: String(a.observacion || "").slice(0, 200),
   };
 }

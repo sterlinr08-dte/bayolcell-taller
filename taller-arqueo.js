@@ -320,7 +320,7 @@
     var motivo = '', enlazar = function () {
       var pie = document.getElementById('bcaqEnvPie'), m = document.getElementById('bcaqEnvMot'), a = T.arqueo, dif = a ? a.diferencia : T.diferencia, esp = a ? a.esperado : T.totales.esperado, donde = esc(c.tienda);
       if (m) { m.value = motivo; m.oninput = function () { motivo = m.value; }; }
-      var falta = function () { if (dif && motivo.trim().length < 5) { aviso('Escriba el motivo.', 'error'); m.focus(); return true; } return false; };
+      var falta = function () { if (m && motivo.trim().length < 5) { aviso('Escriba el motivo.', 'error'); m.focus(); return true; } return false; };
       al('bcaqEnvOk', function () { if (falta()) return; confirmar(pie, dif ? '¿Enviar con sobrante?' : '¿Enviar arqueo de ' + donde + '?', (dif ? 'Sobran <b>' + rd(dif) + '</b>. ' : '') + 'Cierra el día en Info Plus.', 'Enviar arqueo', function (b) { hacer(b, { accion: 'enviar', conteo: id, esperado: esp, motivo: motivo }, function (x) { return x.estado === 'enviado' ? 'Arqueo enviado' : 'Sin confirmar'; }); }); });
       al('bcaqEnvRec', function () { EST.cta = null; contar(); });
       al('bcaqEnvPed', function () { if (falta()) return; hacer(this, { accion: 'pedir', conteo: id, esperado: esp, motivo: motivo }, function (x) { return x.aviso === 'enviado' ? 'Autorización pedida' : 'Pedido guardado. Avísele usted.'; }); });
@@ -334,11 +334,11 @@
       var a = x.arqueo, h = '', admin = EST.todas; if (a && ['anulado', 'no_autorizado', 'reemplazado', 'rechazado'].indexOf(a.estado) >= 0) { leer(); return; }
       var t = a ? a.totales : x.totales, cont = a ? a.contado : x.contado, dif = a ? a.diferencia : x.diferencia, pri = a ? a.primer_contado : x.primer_contado, mot = a && a.motivo ? '<div class="bcaq-card"><h4>Motivo</h4>' + esc(a.motivo) + '</div>' : '';
       var dd = !dif ? ['ok', 'Cuadra'] : dif > 0 ? ['am', 'Sobran'] : ['mal', 'Faltan'], campo = '<div class="bcaq-mot"><label for="bcaqEnvMot">Motivo</label><input id="bcaqEnvMot" maxlength="200" autocomplete="off"></div>', pie = function (z) { return z ? '<div id="bcaqEnvPie" class="bcaq-bts">' + z + '</div>' : ''; };
-      if (a && a.estado === 'enviado') h = dic(dd[0], 'Arqueo ' + esc(a.codarqueo) + ' en Info Plus', dif ? dd[1] + ' ' + rd(Math.abs(dif)) : 'Cuadra', 1) + mot + (a.autorizado_por ? '<div class="bcaq-card"><h4>Autorizado</h4>' + esc(titulo(a.autorizado_por)) + '<div class="bcaq-nota">' + esc(fechaHora(a.autorizado_en)) + '</div></div>' : '');
+      if (a && a.estado === 'enviado') h = (admin && (a.distintos || []).length ? dic('am', 'Info Plus guardó algo distinto', esc(a.distintos.join(', ')), 1) : '') + dic(dd[0], 'Arqueo ' + esc(a.codarqueo) + ' en Info Plus', dif ? dd[1] + ' ' + rd(Math.abs(dif)) : 'Cuadra', 1) + mot + (a.autorizado_por ? '<div class="bcaq-card"><h4>Autorizado</h4>' + esc(titulo(a.autorizado_por)) + '<div class="bcaq-nota">' + esc(fechaHora(a.autorizado_en)) + '</div></div>' : '');
       else if (a && a.estado !== 'pendiente') h = dic('am', 'Sin confirmar', 'Info Plus no respondió', 1) + '<div class="bcaq-card"><b>No haga otro arqueo</b>' + pie('<span class="bcaq-nota">Se busca si quedó guardado.</span>' + boton('Buscar ahora', 'bcaqEnvBus') + (admin ? boton('Liberar el día', 'bcaqEnvLib', 1) : '')) + '</div>';
       else if (a) h = dic('mal', a.autoriza ? 'Autorizar faltante' : 'Esperando autorización', 'Faltan ' + rd(-dif), 1) + mot + pie(a.autoriza ? boton('Autorizar', 'bcaqEnvSiA') + boton('No autorizar', 'bcaqEnvNoA', 1) : boton('Completar y contar de nuevo', 'bcaqEnvRec', 1));
       else if (dif < 0) h = dic(dd[0], dd[1], rd(-dif)) + '<div class="bcaq-card">' + pie('<b>' + (x.negado ? 'No autorizado. Complete el dinero.' : 'No se envía a Info Plus') + '</b>' + boton('Completar y contar de nuevo', 'bcaqEnvRec') + (x.negado ? '' : campo + boton('Pedir autorización', 'bcaqEnvPed', 1))) + '</div>';
-      else h = dic(dd[0], dd[1], rd(dif)) + pie((dif ? campo : '') + boton(dif ? 'Enviar con sobrante' : 'Enviar arqueo', 'bcaqEnvOk'));
+      else h = dic(dd[0], dd[1], rd(dif)) + pie((dif || x.pide_motivo ? campo : '') + boton(dif ? 'Enviar con sobrante' : 'Enviar arqueo', 'bcaqEnvOk'));
       E.innerHTML = h + (Math.abs(pri - cont) > 0.009 ? '<div class="bcaq-card"><h4>Primer conteo</h4>' + renglon('Contado', rd(pri)) + renglon('Diferencia', (cont < pri ? '− ' : '') + rd(Math.abs(cont - pri))) + '</div>' : '') + tarjetasTotales(t, cont); enlazar();
     };
     leer();
@@ -358,7 +358,7 @@
   function verCambios() {
     var d = document.getElementById('bcaqDet'), l = (EST.avisos || {}).cambios || []; if (!d) return;
     d.innerHTML = cabeza('Cambios en días cerrados', l.length ? l.length + ' por revisar' : 'Todo revisado') + '<div class="bcaq-pila">' + l.map(function (x, k) {
-      return '<div class="bcaq-card"><span class="bcaq-pill bcaq-am">' + { nueva: 'Factura nueva', cambiada: 'Factura cambiada', quitada: 'Factura quitada' }[x.tipo] + '</span>' + renglon(esc(x.factura), rd(x.ahora == null ? x.antes : x.ahora)) + (x.tipo === 'cambiada' ? renglon('Antes', rd(x.antes)) : '') + renglon(esc(x.tienda), esc(diaLargo(x.fecha))) + renglon('Arqueo', esc(x.codarqueo)) + '<div class="bcaq-bts" style="margin-top:8px"><button type="button" class="bcaq-contar sec" data-rev="' + k + '">Marcar revisado</button></div></div>'; }).join('') + '</div>';
+      return '<div class="bcaq-card"><span class="bcaq-pill bcaq-am">' + { nueva: 'Factura nueva', cambiada: 'Factura cambiada', quitada: 'Factura quitada', conteo: 'Sobraba y contó menos' }[x.tipo] + '</span>' + (x.tipo === 'conteo' ? renglon('Primer conteo', rd(x.antes)) + renglon('Enviado', rd(x.ahora)) + renglon('Motivo', esc(x.motivo)) + renglon('Contó', esc(titulo(x.cajera))) : renglon(esc(x.factura), rd(x.ahora == null ? x.antes : x.ahora)) + (x.tipo === 'cambiada' ? renglon('Antes', rd(x.antes)) : '')) + renglon(esc(x.tienda), esc(diaLargo(x.fecha))) + renglon('Arqueo', esc(x.codarqueo)) + '<div class="bcaq-bts" style="margin-top:8px"><button type="button" class="bcaq-contar sec" data-rev="' + k + '">Marcar revisado</button></div></div>'; }).join('') + '</div>';
     document.getElementById('bcaqVolver').onclick = volverLista;
     d.querySelectorAll('[data-rev]').forEach(function (b) { b.onclick = function () { var x = l[Number(b.getAttribute('data-rev'))]; b.disabled = true; enviarFn({ accion: 'revisado', id: x.id, factura: x.factura, monto: x.ahora || 0 }).then(function () { EST.avisos.cambios = l.filter(function (y) { return y !== x; }); pintarAvisos(); verCambios(); }, function (e) { b.disabled = false; aviso(e.message, 'error'); }); }; });
   }
@@ -461,7 +461,7 @@
       if ((a.billetes || []).length) { h += '<div class="bcaq-bil">'; a.billetes.forEach(function (b) { h += '<div>' + num(b.den, 0) + ' × ' + b.cant + '<b>' + num(b.den * b.cant, 0) + '</b></div>'; }); h += '</div>'; }
       else h += '<div class="bcaq-nota">No se registró conteo de billetes.</div>';
       h += fila('', '', 'Total contado', a.billetes_total, { tot: true, siempre: true }) +
-        fila('ti-device-desktop', '', 'El sistema esperaba', a.efectivo_sistema, { siempre: true }) +
+        fila('ti-device-desktop', '', 'El sistema esperaba', a.efectivo_esperado == null ? a.efectivo_sistema : a.efectivo_esperado, { siempre: true }) +
         (a.fondo ? fila('ti-coins', '', '− Fondo de caja (se queda)', a.fondo) : '') +
         '<div class="bcaq-res dep"><span>Efectivo a depositar</span><b>' + rd(a.deposito, 0) + '</b></div>';
     }
@@ -561,7 +561,7 @@
       r('TOTAL ING. GENERAL', num((Number(a.contado_fac) || 0) + (Number(a.cobros) || 0) - (Number(a.devoluciones) || 0)), 'b') + r('TOTAL VENTA GENERAL', num(a.total_venta), 'b') +
       r(Number(a.cuadre_diferencia) < -0.009 ? 'FALTANTE' : 'SOBRANTE', num(Math.abs(Number(a.cuadre_diferencia) || 0)), 'b') + '<div class="hr"></div>' +
       '<div class="s">4. BILLETES CONTADOS</div>' +
-      (a.billetes || []).map(function (b) { return r(num(b.den, 0) + ' x ' + b.cant, num(b.den * b.cant, 0)); }).join('') + r('Total contado', num(a.billetes_total), 'b') + (a.billetes_cuadran ? '' : r('Sistema esperaba', num(a.efectivo_sistema))) +
+      (a.billetes || []).map(function (b) { return r(num(b.den, 0) + ' x ' + b.cant, num(b.den * b.cant, 0)); }).join('') + r('Total contado', num(a.billetes_total), 'b') + (a.billetes_cuadran ? '' : r('Sistema esperaba', num(a.efectivo_esperado == null ? a.efectivo_sistema : a.efectivo_esperado))) +
       (tkC ? '<div class="m">Cerrado por ' + esc(tkC.cerrado_por || '') + ' · ' + esc(fechaHora(tkC.cerrado_en)) + '</div>' : '') + '<div class="hr"></div><div class="c" style="margin-top:6mm">Firma cajera ______________________</div>' +
       '<script>window.onload=function(){setTimeout(function(){window.print()},250)}<\/script></body></html>';
     return h;

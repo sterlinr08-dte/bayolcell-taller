@@ -2,7 +2,14 @@
 // Dagoberto: Info Plus solo calcula el sobrante; lo demás va calculado. Regla comprobada con 25 arqueos reales.
 // Todo lo que no se ha visto en un arqueo real (tarjeta, cheque, otra moneda, un cobro sin tienda) frena el envío: no se adivina.
 export const PREFIJO: Record<string, string> = { "1": "AR", "4": "MA", "7": "AN" };
-export const tiendasConEnvio = (v: string | undefined) => String(v || "").split(",").map((x) => x.trim()).filter((x) => PREFIJO[x]);
+// «4» = toda la tienda. «4-dueno» = solo la cuenta del dueño, para la primera prueba.
+export const tiendasConEnvio = (v: string | undefined, dueno = false) => String(v || "").split(",").map((x) => x.trim()).map((x) => dueno ? x.replace(/-dueno$/, "") : x).filter((x) => PREFIJO[x]);
+// Lo que Info Plus guardó contra lo que se mandó. Los campos vacíos cuentan como 0.
+export function distintos(mandado: Record<string, any>, leido: any): string[] {
+  const bil = (l: any) => (Array.isArray(l) ? l : []).filter((x: any) => Number(x.cantidad)).map((x: any) => `${Number(x.denominacion)}x${Number(x.cantidad)}`).sort().join();
+  return Object.keys(mandado).filter((k) => !["hora", "detallearqueo", "observacion"].includes(k) && (k === "detallearqueo2" ? bil(mandado[k]) !== bil(leido?.[k]) : k.startsWith("fecha") ? String(leido?.[k] || "").slice(0, 10) !== mandado[k]
+    : ["codarqueo", "codempleado"].includes(k) ? String(leido?.[k] ?? "").trim() !== String(mandado[k]) : !igual(n(mandado[k]), n(leido?.[k]))));
+}
 const n = (v: unknown) => Math.round((Number(v) || 0) * 100) / 100, igual = (a: number, b: number) => Math.abs(a - b) < 0.01;
 // Quien cobra y no tiene sucursal en su ficha. 697 cobra en Santiago (así cuadró en los 8 arqueos de esa tienda).
 const COBRA_EN: Record<string, string> = { "697": "1" };

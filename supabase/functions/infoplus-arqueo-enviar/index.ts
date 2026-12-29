@@ -1,7 +1,8 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 // 28-dic-2026 · La cajera hace el arqueo desde el taller y lo envía a Info Plus (dueño: «Sí, constrúyela así, motivo obligatorio
 // y faltante por WhatsApp»). Es la ÚNICA función que crea arqueos; infoplus-arqueo sigue de solo lectura.
-// INTERRUPTOR por tienda: INFOPLUS_ARQUEO_ENVIO = «4» (Moca), «4,7»… Si no existe, apagado en todas.
+// INTERRUPTOR por tienda: INFOPLUS_ARQUEO_ENVIO = «4» (Moca), «4,7»…, o «4-dueno» para que solo lo use el dueño. Si no existe, apagado.
+// Si el primer conteo sobraba y el siguiente da menos, pide motivo y le sale al dueño en sus avisos.
 // Reglas del dueño: cuadra o sobra → se envía (el sobrante a la vista y con motivo). Falta → no se envía hasta completar y contar
 // de nuevo, o hasta que él lo autorice. El primer conteo nunca se pierde. Lo esperado solo se dice después de contar.
 // Info Plus crea otro arqueo si se repite el número, cierra el día y no deja anular por la API. Por eso: una fila viva por tienda y
@@ -9,7 +10,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { cors, json, hoyRD, SB_URL, SB_ANON } from "../_shared/factura-armar.ts";
 import { API, loginInfoPlus } from "../_shared/infoplus-movil.ts";
 import { esDueno, quienCobra } from "../_shared/factura-cajero.ts";
-import { armarArqueo, PREFIJO, siguienteCodigo, tiendasConEnvio, totalesDelDia, type Totales } from "../_shared/arqueo-armar.ts";
+import { armarArqueo, distintos, PREFIJO, siguienteCodigo, tiendasConEnvio, totalesDelDia, type Totales } from "../_shared/arqueo-armar.ts";
 import { cobrosDelDia, facturasDelDia, listaArqueos } from "../_shared/arqueo-leer.ts";
 import { sumarDias } from "../_shared/prefactura-estado.ts";
 const n = (v: unknown) => Math.round((Number(v) || 0) * 100) / 100;
@@ -18,6 +19,8 @@ const VIVAS = ["pendiente", "enviando", "enviado", "dudoso"];
 const mal = (error: string, s = 422, mas = {}) => json({ ok: false, error, ...mas }, s);
 const tiendaTexto = (s: unknown) => /SANTIAGO/i.test(String(s)) ? "1" : /NAVARRETE/i.test(String(s)) ? "7" : /MOCA/i.test(String(s)) ? "4" : "";
 const delDia = (lista: any[], fecha: string, loc: string) => lista.filter((x) => String(x.fecha || "").slice(0, 10) === fecha && (tiendaTexto(x.localidad) || String(x.codlocalidad ?? "")) === loc);
+// El primer conteo sobraba y ahora hay menos dinero.
+const bajo = (primero: unknown, contado: unknown, esperado: unknown) => n(primero) - n(esperado) > 0.009 && n(primero) - n(contado) > 0.009;
 const ahora = () => new Date().toISOString();
 
 Deno.serve(async (req: Request) => {
@@ -32,11 +35,11 @@ Deno.serve(async (req: Request) => {
   const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const yo = await quienCobra(c, sb), mia = admin ? "" : yo.loc || "", dueno = admin && esDueno(yo);
   if (!admin && !mia) return mal("Su usuario no tiene sucursal.", 403);
-  const body = await req.json().catch(() => ({})), accion = String(body.accion || "ver"), abiertas = tiendasConEnvio(Deno.env.get("INFOPLUS_ARQUEO_ENVIO"));
+  const body = await req.json().catch(() => ({})), accion = String(body.accion || "ver"), abiertas = tiendasConEnvio(Deno.env.get("INFOPLUS_ARQUEO_ENVIO"), dueno);
   const tabla = () => sb.from("caja_arqueos"), quien = yo.nombre || "Empleado";
   const poner = (id: string, estados: string[], x: Record<string, unknown>) => tabla().update({ ...x, actualizado_en: ahora() }).eq("id", id).in("estado", estados).select("*").maybeSingle();
   const vista = (a: any) => a && ({ autoriza: dueno, id: a.id, estado: a.estado, codarqueo: a.codarqueo || "", contado: n(a.contado), esperado: n(a.esperado), diferencia: n(a.diferencia), motivo: a.motivo || "", totales: a.totales, primer_contado: n(a.primer_contado),
-    fecha: String(a.fecha).slice(0, 10), codtienda: String(a.codlocalidad), tienda: NOMBRE[String(a.codlocalidad)], cajera: a.cajera_nombre || "", conteo: a.conteo_id, autorizado_por: a.autorizado_por || "", autorizado_en: a.autorizado_en, aviso: a.aviso || "", en: a.actualizado_en });
+    fecha: String(a.fecha).slice(0, 10), codtienda: String(a.codlocalidad), tienda: NOMBRE[String(a.codlocalidad)], cajera: a.cajera_nombre || "", conteo: a.conteo_id, autorizado_por: a.autorizado_por || "", autorizado_en: a.autorizado_en, aviso: a.aviso || "", en: a.actualizado_en, distintos: a.respuesta?.distintos || [] });
 
   // ---- Lo del administrador: faltantes por autorizar y cambios en días cerrados ----
   if (accion === "avisos" || accion === "revisado") {
@@ -45,9 +48,10 @@ Deno.serve(async (req: Request) => {
       const { error } = await sb.from("caja_cambios_revisados").insert({ arqueo_id: String(body.id || ""), factura: String(body.factura || "").slice(0, 20), monto: n(body.monto), por: quien });
       return error && (error as any).code !== "23505" ? mal("No se guardó. Intente de nuevo.", 500) : json({ ok: true });
     }
-    const [p, x] = await Promise.all([tabla().select("*").eq("estado", "pendiente").order("creado_en", { ascending: false }).limit(20), sb.rpc("caja_cambios_dia_cerrado", { p_desde: sumarDias(hoyRD().fecha, -40) })]);
-    if (p.error || x.error) return mal("No se pudo leer. Intente de nuevo.", 500);
-    return json({ ok: true, puede_autorizar: dueno, pendientes: (p.data || []).map(vista), cambios: ((x.data || []) as any[]).map((k) => ({ id: k.arqueo_id, codarqueo: k.codarqueo, tienda: NOMBRE[String(k.codlocalidad)], fecha: String(k.fecha).slice(0, 10), factura: k.factura, tipo: k.tipo, antes: k.antes == null ? null : n(k.antes), ahora: k.ahora == null ? null : n(k.ahora) })) });
+    const [p, x, e, v] = await Promise.all([tabla().select("*").eq("estado", "pendiente").order("creado_en", { ascending: false }).limit(20), sb.rpc("caja_cambios_dia_cerrado", { p_desde: sumarDias(hoyRD().fecha, -40) }),
+      tabla().select("*").eq("estado", "enviado").order("fecha", { ascending: false }).limit(150), sb.from("caja_cambios_revisados").select("arqueo_id").eq("factura", "CONTEO")]);
+    if (p.error || x.error || e.error || v.error) return mal("No se pudo leer. Intente de nuevo.", 500);
+    return json({ ok: true, puede_autorizar: dueno, pendientes: (p.data || []).map(vista), cambios: ((e.data || []) as any[]).filter((a) => bajo(a.primer_contado, a.contado, a.esperado) && !(v.data || []).some((r: any) => r.arqueo_id === a.id)).map((a) => ({ id: a.id, codarqueo: a.codarqueo, tienda: NOMBRE[String(a.codlocalidad)], fecha: String(a.fecha).slice(0, 10), factura: "CONTEO", tipo: "conteo", antes: n(a.primer_contado), ahora: n(a.contado), motivo: a.motivo || "", cajera: a.cajera_nombre || "" })).concat(((x.data || []) as any[]).map((k) => ({ id: k.arqueo_id, codarqueo: k.codarqueo, tienda: NOMBRE[String(k.codlocalidad)], fecha: String(k.fecha).slice(0, 10), factura: k.factura, tipo: k.tipo, antes: k.antes == null ? null : n(k.antes), ahora: k.ahora == null ? null : n(k.ahora) })) as any[]) });
   }
 
   // ---- Conteo y tienda ----
@@ -116,7 +120,7 @@ Deno.serve(async (req: Request) => {
     // Contar de nuevo deja sin efecto lo que se había pedido con el conteo anterior.
     if (fila && (fila.conteo_id !== ct.id || cambio(fila.esperado))) { await poner(fila.id, ["pendiente"], { estado: "reemplazado", error: fila.conteo_id !== ct.id ? "Se contó de nuevo" : "Cambió una factura" }); fila = null; }
     let ult: any = null; if (!fila) ult = (await tabla().select("*").eq("conteo_id", ct.id).eq("estado", "no_autorizado").order("creado_en", { ascending: false }).limit(1)).data?.[0];
-    return json({ ok: true, arqueo: vista(fila) || null, negado: !!ult, totales: t, contado, diferencia: dif, primer_contado: primero, conteos: dia.length });
+    return json({ ok: true, arqueo: vista(fila) || null, negado: !!ult, totales: t, contado, diferencia: dif, primer_contado: primero, pide_motivo: !!dif || bajo(primero, contado, t.esperado), conteos: dia.length });
   }
 
   // ---- Quién contó: va en el arqueo aunque lo envíe o autorice otro ----
@@ -128,10 +132,11 @@ Deno.serve(async (req: Request) => {
     if (accion === "resolver") await poner(fila.id, ["pendiente"], { estado: "reemplazado", error: "Cambió una factura" });
     return mal("Cambió una factura. Revise otra vez.", 409, { cambio: true });
   }
-  if (dif && motivo.length < 5) return mal("Escriba el motivo.");
+  const conMotivo = !!dif || bajo(primero, contado, t.esperado);
+  if (conMotivo && motivo.length < 5) return mal("Escriba el motivo.");
   if (accion === "pedir" && dif >= 0) return mal("No falta dinero.");
   if (accion === "enviar" && dif < 0) return mal("Falta dinero. No se puede enviar.");
-  const datos = { fecha, codlocalidad: ct.codlocalidad, conteo_id: ct.id, contado, esperado: t.esperado, diferencia: dif, primer_contado: primero, totales: t, facturas: foto, motivo: dif ? motivo : null, cajera_cod: cajera, cajera_nombre: ct.contado_por_nombre, pedido_por: quien };
+  const datos = { fecha, codlocalidad: ct.codlocalidad, conteo_id: ct.id, contado, esperado: t.esperado, diferencia: dif, primer_contado: primero, totales: t, facturas: foto, motivo: conMotivo ? motivo : null, cajera_cod: cajera, cajera_nombre: ct.contado_por_nombre, pedido_por: quien };
 
   if (accion === "pedir") {
     if (fila) { if (fila.conteo_id === ct.id) return json({ ok: true, arqueo: vista(fila) }); await poner(fila.id, ["pendiente"], { estado: "reemplazado" }); }
@@ -164,7 +169,11 @@ Deno.serve(async (req: Request) => {
   const bien = hay?.length === 1 && String(hay[0].codarqueo).trim() === cod && Math.abs(n(hay[0].total) - arqueo.total) < 0.01;
   const rechazo = !!hay && !hay.length && (Number(j?.Status) >= 400 && Number(j?.Status) < 500 || status >= 400 && status < 500);
   const estado = bien ? "enviado" : rechazo ? "rechazado" : "dudoso";
-  const f = (await poner(viva.id, ["enviando"], { estado, respuesta: j, error: bien ? null : `HTTP ${status}. En la lista: ${hay ? hay.map((x) => x.codarqueo).join(", ") || "ninguno" : "no se leyó"}` })).data || { ...viva, estado };
+  // Se lee lo que quedó guardado y se compara con lo mandado.
+  let otros: string[] = [];
+  if (bien) otros = await fetch(API + "Arqueo?codarqueo=" + cod, { headers: { Authorization: "Bearer " + tk }, signal: AbortSignal.timeout(10000) }).then((x) => x.json()).then((x) => distintos(arqueo, Array.isArray(x?.Data) ? x.Data[0] : x?.Data)).catch(() => ["sin leer"]);
+  if (bien && conMotivo) await sb.from("caja_conteos").update({ motivo, motivo_por: ct.contado_por_nombre || quien }).eq("id", ct.id).is("motivo", null);
+  const f = (await poner(viva.id, ["enviando"], { estado, respuesta: { info: j, distintos: otros }, error: bien ? null : `HTTP ${status}. En la lista: ${hay ? hay.map((x) => x.codarqueo).join(", ") || "ninguno" : "no se leyó"}` })).data || { ...viva, estado };
   if (estado === "rechazado") return mal("Info Plus no lo aceptó. No se envió.", 422);
   return json({ ok: true, arqueo: vista(f) });
 });
