@@ -324,11 +324,7 @@
       al('bcaqEnvOk', function () { if (falta()) return; confirmar(pie, dif ? '¿Enviar con sobrante?' : '¿Enviar arqueo de ' + donde + '?', (dif ? 'Sobran <b>' + rd(dif) + '</b>. ' : '') + 'Cierra el día en Info Plus.', 'Enviar arqueo', function (b) { hacer(b, { accion: 'enviar', conteo: id, esperado: esp, motivo: motivo }, function (x) { return x.estado === 'enviado' ? 'Arqueo enviado' : 'Sin confirmar'; }); }); });
       al('bcaqEnvRec', function () { EST.cta = null; contar(); });
       al('bcaqEnvPed', function () { if (falta()) return; hacer(this, { accion: 'pedir', conteo: id, esperado: esp, motivo: motivo }, function (x) { return x.aviso === 'enviado' ? 'Autorización pedida' : 'Pedido guardado. Avísele usted.'; }); });
-<<<<<<< HEAD
-      al('bcaqEnvSiA', function () { confirmar(pie, '¿Autorizar el faltante?', donde + ' · faltan <b>' + rd(-dif) + '</b>. Se envía a Info Plus con su nombre.', 'Autorizar', function (b) { hacer(b, { accion: 'resolver', id: a.id, autoriza: true }, function (x) { return x.estado === 'enviado' ? 'Autorizado y enviado' : 'Sin confirmar'; }); }); });
-=======
       al('bcaqEnvSiA', function () { confirmar(pie, '¿Autorizar el faltante?', donde + ' · faltan <b>' + rd(-dif) + '</b>. Queda en el taller. No se envía a Info Plus.', 'Autorizar', function (b) { hacer(b, { accion: 'resolver', id: a.id, autoriza: true }, function (x) { return 'Faltante autorizado'; }); }); });
->>>>>>> origin/main
       al('bcaqEnvNoA', function () { hacer(this, { accion: 'resolver', id: a.id, autoriza: false }, function () { return 'No autorizado'; }); });
       al('bcaqEnvBus', function () { hacer(this, { accion: 'buscar', id: a.id }, function (x) { return x.estado === 'enviado' ? 'Arqueo encontrado' : 'Todavía no aparece'; }); });
       al('bcaqEnvLib', function () { confirmar(pie, '¿Liberar este día?', 'Úselo solo si ya no está en Info Plus. El sistema lo comprueba.', 'Liberar', function (b) { hacer(b, { accion: 'liberar', id: a.id }, function () { return 'Día liberado'; }); }); });
@@ -338,12 +334,8 @@
       var a = x.arqueo, h = '', admin = EST.todas; if (a && ['anulado', 'no_autorizado', 'reemplazado', 'rechazado'].indexOf(a.estado) >= 0) { leer(); return; }
       var t = a ? a.totales : x.totales, cont = a ? a.contado : x.contado, dif = a ? a.diferencia : x.diferencia, pri = a ? a.primer_contado : x.primer_contado, mot = a && a.motivo ? '<div class="bcaq-card"><h4>Motivo</h4>' + esc(a.motivo) + '</div>' : '';
       var dd = !dif ? ['ok', 'Cuadra'] : dif > 0 ? ['am', 'Sobran'] : ['mal', 'Faltan'], campo = '<div class="bcaq-mot"><label for="bcaqEnvMot">Motivo</label><input id="bcaqEnvMot" maxlength="200" autocomplete="off"></div>', pie = function (z) { return z ? '<div id="bcaqEnvPie" class="bcaq-bts">' + z + '</div>' : ''; };
-<<<<<<< HEAD
-      if (a && a.estado === 'enviado') h = (admin && (a.distintos || []).length ? dic('am', 'Info Plus guardó algo distinto', esc(a.distintos.join(', ')), 1) : '') + dic(dd[0], 'Arqueo ' + esc(a.codarqueo) + ' en Info Plus', dif ? dd[1] + ' ' + rd(Math.abs(dif)) : 'Cuadra', 1) + mot + (a.autorizado_por ? '<div class="bcaq-card"><h4>Autorizado</h4>' + esc(titulo(a.autorizado_por)) + '<div class="bcaq-nota">' + esc(fechaHora(a.autorizado_en)) + '</div></div>' : '');
-=======
       if (a && a.estado === 'enviado') h = (admin && (a.distintos || []).length ? dic('am', 'Info Plus guardó algo distinto', esc(a.distintos.join(', ')), 1) : '') + dic(dd[0], 'Arqueo ' + esc(a.codarqueo) + ' en Info Plus', dif ? dd[1] + ' ' + rd(Math.abs(dif)) : 'Cuadra', 1) + mot;
       else if (a && a.estado === 'autorizado') h = dic('gr', 'Faltante autorizado', 'Faltan ' + rd(-dif), 1) + mot + '<div class="bcaq-card"><h4>Autorizó</h4>' + esc(titulo(a.autorizado_por)) + '<div class="bcaq-nota">' + esc(fechaHora(a.autorizado_en)) + '</div></div><div class="bcaq-card"><b>No está en Info Plus</b>' + pie(boton('Completar y contar de nuevo', 'bcaqEnvRec', 1)) + '</div>';
->>>>>>> origin/main
       else if (a && a.estado !== 'pendiente') h = dic('am', 'Sin confirmar', 'Info Plus no respondió', 1) + '<div class="bcaq-card"><b>No haga otro arqueo</b>' + pie('<span class="bcaq-nota">Se busca si quedó guardado.</span>' + boton('Buscar ahora', 'bcaqEnvBus') + (admin ? boton('Liberar el día', 'bcaqEnvLib', 1) : '')) + '</div>';
       else if (a) h = dic('mal', a.autoriza ? 'Autorizar faltante' : 'Esperando autorización', 'Faltan ' + rd(-dif), 1) + mot + pie(a.autoriza ? boton('Autorizar', 'bcaqEnvSiA') + boton('No autorizar', 'bcaqEnvNoA', 1) : boton('Completar y contar de nuevo', 'bcaqEnvRec', 1));
       else if (dif < 0) h = dic(dd[0], dd[1], rd(-dif)) + '<div class="bcaq-card">' + pie('<b>' + (x.negado ? 'No autorizado. Complete el dinero.' : 'No se envía a Info Plus') + '</b>' + boton('Completar y contar de nuevo', 'bcaqEnvRec') + (x.negado ? '' : campo + boton('Pedir autorización', 'bcaqEnvPed', 1))) + '</div>';

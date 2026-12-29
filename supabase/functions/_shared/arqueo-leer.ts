@@ -1,11 +1,6 @@
 // 28-dic-2026 · Lecturas de Info Plus para el arqueo del día. SOLO LECTURA. Si algo no se pudo leer, lanza: nunca devuelve de menos.
 import { API } from "./infoplus-movil.ts";
-<<<<<<< HEAD
-import { lectorConsulta, sumarDias } from "./prefactura-estado.ts";
-import { lectorFactura } from "./factura-respuesta.ts";
-=======
 import { lectorConsulta, lectorFactura, sumarDias } from "./infoplus-leer.ts";
->>>>>>> origin/main
 const SIGUIENTES = 12, MAX = 400;
 const enTandas = async <T, R>(l: T[], f: (x: T) => Promise<R>, k = 20) => { const r: R[] = []; for (let i = 0; i < l.length; i += k) r.push(...await Promise.all(l.slice(i, i + k).map(f))); return r; };
 
