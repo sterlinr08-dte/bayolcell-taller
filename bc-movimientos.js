@@ -12,7 +12,7 @@
   function anima(el, pasos, op) { return el && mueve() ? el.animate(pasos, typeof op === 'number' ? { duration: op, easing: SALE } : op) : null; }
   var st = doc.createElement('style'); st.id = 'bcMovCss';
   st.textContent = '.bcm-dice{color:#b91c1c;font-size:14px;font-weight:600;line-height:1.35;padding-top:6px;text-align:left}.fx-it>.bcm-dice{grid-column:1/4;order:99;text-align:right;padding-top:0}.fx-desc+.bcm-dice{display:block;min-height:0;text-align:right;padding:0 0 6px}' +
-    '#v-recepcion .bcpf-campos:has(>div>.bcm-dice){align-items:start!important}#v-recepcion .pfc-wa>.bcm-dice{grid-column:1/-1;order:9}' +
+    '#v-recepcion .bcpf-clidatos .bcpf-campos:has(>div>.bcm-dice)>div{align-self:start}#v-recepcion .pfc-wa>.bcm-dice{grid-column:1/-1;order:9}' +
     // El aviso de abajo tapaba la barra de guardar: mientras el botón habla, sale encima de ella.
     'html body:has(#v-recepcion.active .bcm-ok) #toast#toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}' +
     '.bcm-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}.bcm-b svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}' +

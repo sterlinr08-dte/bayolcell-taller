@@ -617,10 +617,11 @@
     var p = document.getElementById('bccfPie'); if (!p) return;
     var total = d ? d.resumen.total : 0, listo = !!(d && d.listo && faltaRecibir() <= 0) && !_sucio, duda = !!(d && ESTADO && ESTADO.duda);
     if (duda) listo = false;
+    var busca = duda && ESTADO.duda === 3 ? (ESTADO.conTicket === false ? 1 : 2) : 0;   // «Comprobando» sale en el botón que se tocó
     p.className = 'bccf-pie';
     p.innerHTML = '<div class="bccf-tot"><span>Total a cobrar' + (d && d.cajero ? '<small class="bccf-cobra">' + esc((d.caja || 'Caja') + ' · ' + nombreCorto(d.cajero).split(' ')[0]) + '</small>' : '') + (d && Number(d.resumen.descuento) > 0 ? '<small class="bccf-cobra">Descuento ' + rd(d.resumen.descuento, true) + '</small>' : '') + '</span><b' + (d ? '>' + rd(total, true) : ' style="color:#cbd5e1">RD$ 0.00') + '</b></div>' +
-      '<div class="fx-btns"><button type="button" class="bccf-pri fx-solo" id="bccfCobrar" ' + (listo ? '' : 'disabled') + '><i class="ti ti-cash"></i>Cobrar<span class="bccf-kbd" style="background:rgba(15,23,42,.06)">F9</span></button>' +
-      '<button type="button" class="bccf-pri' + (duda && ESTADO.duda === 3 ? ' bccf-ocup' : '') + '" id="bccfFacturar" title="Ctrl+Enter" ' + (listo ? '' : 'disabled') + '>' + (duda && ESTADO.duda === 3 ? 'Comprobando' + PUNTOS : '<i class="ti ti-printer"></i>Cobrar e imprimir') + '</button></div>' +
+      '<div class="fx-btns"><button type="button" class="bccf-pri fx-solo' + (busca === 1 ? ' bccf-ocup' : '') + '" id="bccfCobrar" ' + (listo ? '' : 'disabled') + '>' + (busca === 1 ? 'Comprobando' + PUNTOS : '<i class="ti ti-cash"></i>Cobrar<span class="bccf-kbd" style="background:rgba(15,23,42,.06)">F9</span>') + '</button>' +
+      '<button type="button" class="bccf-pri' + (busca === 2 ? ' bccf-ocup' : '') + '" id="bccfFacturar" title="Ctrl+Enter" ' + (listo ? '' : 'disabled') + '>' + (busca === 2 ? 'Comprobando' + PUNTOS : '<i class="ti ti-printer"></i>Cobrar e imprimir') + '</button></div>' +
       '<div class="bccf-nota"><i class="ti ti-info-circle"></i>' + (duda ? (ESTADO.duda === 2 ? 'Factura creada · Avise al administrador' : ESTADO.duda === 3 ? 'No la facture otra vez' : 'No la facture otra vez · Avise al administrador') : !d || d.envio === undefined ? 'Factura real · Gasta un NCF' : d.envio ? 'Factura real · Gasta un NCF' : 'Envío apagado · Facture en Info Plus') + '</div>';
     // 01-dic-2026 · Paso 2: el botón llama al envío real (infoplus-factura-enviar). El servidor lo tiene APAGADO hasta
     // que Dagoberto confirme y el dueño apruebe la primera factura; mientras tanto contesta «apagado» y no guarda nada.
