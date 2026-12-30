@@ -2649,6 +2649,7 @@ function _bcCargarDiagnostico() {
     return _bcDiagProm;
 }
 function nav(v, btn) {
+    if(_verOrdenId) cerrarVerOrden(); // al cambiar de pantalla (p. ej. «Prefactura») la ventana de la orden no se queda encima
     // Salir del CRM: apagar la suscripcion en tiempo real de esa vista
     if(v !== 'crmLinea' && typeof _crmDetenerRealtime === 'function') _crmDetenerRealtime();
     if(v !== 'crmLinea' && typeof _igDetenerRealtime === 'function') _igDetenerRealtime();
@@ -3173,6 +3174,7 @@ function renderAll() {
     if(loteActualId) renderEquiposLote();
     renderProductividadEmpleados();
     if(_primera || _verVisible('tallerOrdenesLista')) renderTallerOrdenes();
+    _pintarVerOrden();
     if(typeof renderCargaTecnicos === 'function') renderCargaTecnicos();
     if(document.getElementById('v-miTrabajo')?.classList.contains('active')) renderMiTrabajo();
     if(document.getElementById('v-atencion')?.classList.contains('active')) renderAtencionCliente();
@@ -3308,7 +3310,7 @@ const _BCF_PASOS_ORDEN = ['Recibido', 'En proceso', 'Finalizado', 'Entregado'];
 function _ordAtrasada(o) {
     const est = normalizarEstadoOrden(o.estado);
     return !!o.fecha_estimada_entrega && !['finalizado','entregado','cancelado','no_reparado'].includes(est)
-        && o.fecha_estimada_entrega < new Date().toISOString().slice(0, 10);
+        && o.fecha_estimada_entrega < _fechaRD(); // hora de RD: después de las 8 p. m. no se adelanta un día
 }
 function _ordPasaFiltro(o, f) {
     if(!f) return true;
@@ -3334,7 +3336,7 @@ function _ordCardHTML(o) {
     const entrega = o.fecha_estimada_entrega ? new Date(o.fecha_estimada_entrega + 'T00:00:00').toLocaleDateString('es-DO', {day:'2-digit', month:'short'}) : '—';
     const dAsig = _bcfDias(o.fecha_asignacion);
     const upd = tec && dAsig != null ? 'Tomada ' + (dAsig === 0 ? 'hoy' : 'hace ' + _bcfDiasTxt(dAsig)) : (tec ? '' : 'Sin tomar');
-    return `<article class="bcf-card bcf-ord${atrasada ? ' bcf-alerta' : ''}" data-tono="${tono}">
+    return `<article class="bcf-card bcf-ord${atrasada ? ' bcf-alerta' : ''}" data-tono="${tono}" onclick="if(!event.target.closest('button,a,.access-mask')) verOrden('${o.id}')">
         <header class="bcf-h">
             <div class="bcf-tit"><b>${escapeHtml(equipoTxt)}</b></div>
             <span class="bcf-tag bcf-t-${tono}">${_BCF_ORD_TXT[est] || escapeHtml(est)}</span>
@@ -3354,6 +3356,7 @@ function _ordCardHTML(o) {
             <div class="access-mask bcf-clave">•••• <button class="bcf-ib" onclick="revelarClave('${o.id}', this)" title="Mostrar acceso del equipo" aria-label="Mostrar acceso del equipo"><i class="ti ti-key"></i></button></div>
             <span class="bcf-acc-sp"></span>
             <button class="btn btn-light bcf-btn-sec" onclick="cargarEnLabel('${o.id}')"><i class="ti ti-clipboard-list"></i> Label diagnóstico</button>
+            <button type="button" class="bcf-abrir" onclick="verOrden('${o.id}')" aria-label="Abrir ${formatoOrden(o.numero_orden)}">Abrir <i class="ti ti-chevron-right"></i></button>
         </div>
     </article>`;
 }
@@ -20946,19 +20949,22 @@ function notasSinLeerDeTecnico(tecnicoId) {
     const ordenesTec = (cache.ordenes || []).filter(o => o.tecnico_asignado_id === tecnicoId).map(o => o.id);
     return (cache.ordenNotas || []).filter(n => ordenesTec.includes(n.orden_id) && n.autor_rol === 'tecnico' && !n.leida_servicio).length;
 }
+let _notaGuardando = false; // candado: dos toques seguidos guardaban la nota dos veces
 async function agregarNotaOrden(ordenId) {
     const inp = document.getElementById('nota_input_' + ordenId);
     const msg = (inp?.value || '').trim();
-    if(!msg) return;
+    if(!msg || _notaGuardando) return;
+    _notaGuardando = true;
     try {
         const esTecnico = sessionUser?.tipo_empleado === 'tecnico' || (!isAdminUser() && !tienePermiso('recepcion_ver'));
-        await supabaseClient.from('orden_notas').insert([{
+        const { error } = await supabaseClient.from('orden_notas').insert([{
             orden_id: ordenId, mensaje: msg,
             autor_id: sessionUser?.id || null,
             autor_nombre: sessionUser?.nombre || 'Usuario',
             autor_rol: esTecnico ? 'tecnico' : 'servicio',
             leida_servicio: !esTecnico
         }]);
+        if(error) throw error; // si no se guardó, el texto se queda en el campo
         if(inp) inp.value = '';
         await loadAll();
         // Refrescar el chat dentro del modal de notas
@@ -20968,6 +20974,7 @@ async function agregarNotaOrden(ordenId) {
             cont.scrollTop = cont.scrollHeight;
         }
     } catch(e) { logError('Agregar nota orden', e); toastError(getFriendlyError(e)); }
+    finally { _notaGuardando = false; }
 }
 async function marcarNotasLeidas(ordenId) {
     try {
@@ -21165,20 +21172,23 @@ async function enviarNotaTecnicoTop(tecnicoId) {
     const ordenId = sel ? sel.value : '';
     const msg = (inp?.value || '').trim();
     if(!ordenId) return toast('Seleccione una orden para la nota.', 'error');
-    if(!msg) return;
+    if(!msg || _notaGuardando) return;
+    _notaGuardando = true;
     try {
-        await supabaseClient.from('orden_notas').insert([{
+        const { error } = await supabaseClient.from('orden_notas').insert([{
             orden_id: ordenId, mensaje: msg,
             autor_id: sessionUser?.id || null,
             autor_nombre: sessionUser?.nombre || 'Servicio',
             autor_rol: 'servicio',
             leida_servicio: true
         }]);
+        if(error) throw error;
         if(inp) inp.value = '';
         toast('✅ Nota enviada al técnico.', 'success');
         await loadAll();
         abrirDetalleTecnico(tecnicoId); // refrescar el módulo
     } catch(e) { logError('Nota al técnico', e); toastError(getFriendlyError(e)); }
+    finally { _notaGuardando = false; }
 }
 
 // Panel de carga de trabajo por técnico (dentro de Órdenes de Servicio)
@@ -21242,7 +21252,45 @@ function renderCargaTecnicos() {
     cont.innerHTML = `<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;">${tarjetas}</div>`;
 }
 
+// Ventana de UNA orden (30-dic-2026): la abren las tarjetas de Órdenes de servicio y los demorados.
+// Es la misma ficha de siempre (construirCardOrden), con las mismas acciones y permisos.
+let _verOrdenId = null;
+function verOrden(ordenId) {
+    if(!(cache.ordenes || []).some(o => o.id === ordenId)) return toast('Orden no encontrada', 'error');
+    let m = document.getElementById('modalVerOrden');
+    if(!m) {
+        m = document.createElement('div');
+        m.id = 'modalVerOrden'; m.className = 'modal-backdrop'; m.style.zIndex = '90'; // por debajo de las ventanas que abre la ficha
+        m.addEventListener('click', e => { if(e.target === m) cerrarVerOrden(); });
+        document.body.appendChild(m);
+    }
+    _verOrdenId = ordenId; m.dataset.html = '';
+    _pintarVerOrden();
+    m.classList.add('active');
+}
+function cerrarVerOrden() { _verOrdenId = null; const m = document.getElementById('modalVerOrden'); if(m) { m.classList.remove('active'); m.innerHTML = ''; } }
+document.addEventListener('keydown', e => {
+    if(e.key !== 'Escape' || !_verOrdenId || document.querySelector('#modalNotas, #modalConfirm, #modalPrompt')) return;
+    const abiertas = document.querySelectorAll('.modal-backdrop.active'); if(abiertas.length === 1) cerrarVerOrden();
+}, true); // en captura: mira qué hay abierto antes de que otra capa lo cierre
+function _pintarVerOrden() {
+    const m = document.getElementById('modalVerOrden'); if(!m || !_verOrdenId) return;
+    const o = (cache.ordenes || []).find(x => x.id === _verOrdenId); if(!o) return cerrarVerOrden();
+    const esAdmin = isAdminUser(), esTec = sessionUser?.tipo_empleado === 'tecnico';
+    const servicio = !esAdmin && !esTec && (tienePermiso('solo_atencion') || tienePermiso('recepcion_ver') || sessionUser?.tipo_empleado === 'servicio');
+    const tecs = (cache.tecnicos || []).filter(t => t.activo && (t.tipo_empleado === 'tecnico' || !t.tipo_empleado));
+    const ficha = construirCardOrden(o, esAdmin, sessionUser?.id, tecs, servicio);
+    if(m.dataset.html === ficha) return; // sin cambios: no se cierra lo que esté desplegado
+    const mas = !!m.querySelector('details.ord-mas[open]'), y = m.querySelector('.modal-body')?.scrollTop || 0;
+    m.innerHTML = `<div class="modal-box bco-ver" role="dialog" aria-modal="true" aria-label="${formatoOrden(o.numero_orden)}">
+        <div class="bco-ver-cab"><h3>${formatoOrden(o.numero_orden)}</h3><button type="button" onclick="cerrarVerOrden()" aria-label="Cerrar"><i class="ti ti-x"></i></button></div>
+        <div class="modal-body">${ficha}</div></div>`;
+    m.dataset.html = ficha;
+    if(mas) { const d = m.querySelector('details.ord-mas'); if(d) d.open = true; }
+    m.querySelector('.modal-body').scrollTop = y;
+}
 function renderTallerOrdenes() {
+    _pintarVerOrden();
     const cont = document.getElementById('tallerOrdenesLista');
     if(!cont) return;
     let ordenes = (cache.ordenes || []).slice();
@@ -21992,6 +22040,7 @@ function _prefRefHTML() {
     </div>`;
 }
 function _prefMostrarVista() {
+    if(_verOrdenId) cerrarVerOrden(); // la prefactura no pasa por nav()
     document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
     const v = document.getElementById('v-prefactura'); if(v) v.classList.add('active');
     const pt = document.getElementById('pageTitle'); if(pt) pt.textContent = 'Crear prefactura';
@@ -23279,7 +23328,7 @@ function construirCardOrden(o, esAdmin, miId, tecnicosActivos, modoServicio) {
                         if(!o.fecha_estimada_entrega) return '';
                         const fechaTxt = new Date(o.fecha_estimada_entrega + 'T00:00:00').toLocaleDateString('es-DO', {day:'2-digit', month:'2-digit', year:'numeric'});
                         const pendiente = !['finalizado','entregado','cancelado'].includes(estado);
-                        const vencida = pendiente && (o.fecha_estimada_entrega < new Date().toISOString().slice(0,10));
+                        const vencida = pendiente && (o.fecha_estimada_entrega < _fechaRD());
                         return `<div style="font-size:10px; font-weight:600; margin-top:1px; color:${vencida ? '#dc2626' : '#0d9488'};"><i class="ti ti-calendar-event"></i> Entrega estimada: ${fechaTxt}${vencida ? ' ⚠️ atrasada' : ''}</div>`;
                     })()}
                     ${o.nota_estado ? (estado === 'pendiente_cliente'
@@ -23624,7 +23673,7 @@ function construirAlertaDemoras(incluirReacond) {
             const c = findCliente(o.cliente_id), e = findEquipo(o.equipo_id);
             const dias = diasDesde(o.creado_en);
             return {
-                tipo: 'orden',
+                tipo: 'orden', abrir: `verOrden('${o.id}')`,
                 nombre: `${formatoOrden(o.numero_orden)} · ${c.nombre || 'Cliente'}`,
                 detalle: `${e.marca||''} ${e.modelo||''} · ${etiquetaEstadoTexto(o.estado)}`,
                 dias,
@@ -23634,7 +23683,7 @@ function construirAlertaDemoras(incluirReacond) {
         ...refDem.map(eq => {
             const dias = diasDesde(eq.creado_en);
             return {
-                tipo: 'refurb',
+                tipo: 'refurb', abrir: `irAEquipoDesdeBusqueda('${eq.id}')`,
                 nombre: `${eq.marca||''} ${eq.modelo||''}`.trim() || 'Equipo',
                 detalle: `Reacondicionado · ${(eq.estado_evaluacion||'').replace(/_/g,' ')}`,
                 dias,
@@ -23661,20 +23710,21 @@ function construirAlertaDemoras(incluirReacond) {
     if(total === 0) {
         html += `<div style="color:#16a34a; font-size:13px;"><i class="ti ti-circle-check"></i> No hay equipos demorados.</div>`;
     } else {
-        const fila = (nombre, detalle, dias, color) => `
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid #fecaca; background:#fef2f2; border-radius:8px; margin-bottom:5px;">
-                <div style="min-width:0;">
-                    <div style="font-weight:600; font-size:13px;">${escapeHtml(nombre)}</div>
-                    <div style="font-size:11px; color:var(--text-muted);">${escapeHtml(detalle)}</div>
-                </div>
-                <span style="background:${color}; color:#fff; font-size:11px; font-weight:700; padding:3px 9px; border-radius:12px; white-space:nowrap;">${dias} días</span>
-            </div>`;
+        const fila = (nombre, detalle, dias, color, abrir) => `
+            <button type="button" class="bc-dem" onclick="${abrir}" style="width:100%; min-height:52px; text-align:left; font:inherit; color:inherit; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid #fecaca; background:#fef2f2; border-radius:8px; margin-bottom:5px;">
+                <span style="min-width:0; flex:1;">
+                    <span style="display:block; font-weight:600; font-size:13px;">${escapeHtml(nombre)}</span>
+                    <span style="display:block; font-size:12px; color:#475569;">${escapeHtml(detalle)}</span>
+                </span>
+                <span style="background:${color}; color:#fff; font-size:12px; font-weight:700; padding:3px 9px; border-radius:12px; white-space:nowrap;">${dias} días</span>
+                <i class="ti ti-chevron-right" aria-hidden="true" style="color:#991b1b;"></i>
+            </button>`;
         let ultimoTipo = '';
         pagina.forEach(item => {
             if(item.tipo === 'refurb' && ultimoTipo !== 'refurb') {
                 html += `<div style="font-size:11px; font-weight:700; color:#9a3412; margin:8px 0 4px;">♻️ Reacondicionados demorados</div>`;
             }
-            html += fila(item.nombre, item.detalle, item.dias, item.color);
+            html += fila(item.nombre, item.detalle, item.dias, item.color, item.abrir);
             ultimoTipo = item.tipo;
         });
         const desde = inicio + 1;
