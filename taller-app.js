@@ -14616,6 +14616,18 @@ function construirSeccionTareas(tipo, refId, tareas, cerrada, soloAgregar) {
     const eqAsignadoId = tipo === 'equipo' ? ((cache.refurb || []).find(r => r.id === refId) || {}).tecnico_asignado_id : null;
     const _nrm = s => (s || '').trim().toLowerCase();
 
+    // 30-dic-2026: con todo resuelto y el equipo aún en el taller, el paso a revisión queda siempre a la vista
+    // (antes solo salía en la pregunta al marcar la última falla; si se cancelaba, no había botón claro).
+    let pieRevision = '', faltaPieza = false;
+    if(tipo === 'equipo' && todasHechas && !cerrada && !soloAgregar) {
+        const eqT = (cache.refurb || []).find(r => r.id === refId);
+        if(eqT && ['tecnico_recibio', 'en_reparacion', 'en_proceso', 'espera_pieza'].includes(eqT.estado_evaluacion || '')) {
+            faltaPieza = _reacondTienePiezasPendientes((cache.piezasReacond || []).filter(p => p.equipo_id === refId));
+            const puedeEnviar = isAdminUser() || eqAsignadoId === sessionUser?.id || tareas.some(t => t.tecnico_id === sessionUser?.id);
+            if(!faltaPieza && puedeEnviar) pieRevision = `<button type="button" class="btn btn-success" onclick="enviarEquipoARevision('${refId}',this)" style="width:100%; height:auto !important; min-height:54px !important; margin-top:8px; font-size:15px; justify-content:center;"><i class="ti ti-shield-check"></i> Enviar a revisión</button>`;
+        }
+    }
+
     const filas = tareas.map(t => {
         const tecNombre = t.tecnico_id ? nombreEmpleado(t.tecnico_id) : 'Sin asignar';
         const hecha = t.estado === 'hecha';
@@ -14640,7 +14652,7 @@ function construirSeccionTareas(tipo, refId, tareas, cerrada, soloAgregar) {
             }
         }
         return `<div style="display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid ${hecha ? '#bbf7d0' : '#e2e8f0'}; background:${hecha ? '#f0fdf4' : '#fff'}; border-radius:8px; margin-bottom:5px; max-width:600px;">
-            <input type="checkbox" ${hecha ? 'checked' : ''} ${(puedeCompletar && !cerrada && !soloAgregar) ? '' : 'disabled'} onchange="${hecha ? `reabrirTarea('${t.id}','${tipo}','${refId}')` : `completarTarea('${t.id}','${tipo}','${refId}')`}" style="width:20px; height:20px; cursor:pointer; accent-color:#16a34a; flex-shrink:0;" title="${hecha ? 'Desmarcar (reabrir)' : 'Marcar como lista'}">
+            <input type="checkbox" ${hecha ? 'checked' : ''} ${(puedeCompletar && !cerrada && !soloAgregar) ? '' : 'disabled'} onchange="${hecha ? `reabrirTarea('${t.id}','${tipo}','${refId}',this)` : `completarTarea('${t.id}','${tipo}','${refId}',this)`}" style="width:20px; height:20px; cursor:pointer; accent-color:#16a34a; flex-shrink:0;" title="${hecha ? 'Desmarcar (reabrir)' : 'Marcar como lista'}">
             <div style="flex:1; min-width:0;">
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                     <span style="font-weight:600; font-size:13px; ${hecha ? 'text-decoration:line-through; color:#16a34a;' : ''}">${escapeHtml(t.descripcion)}</span>
@@ -14680,7 +14692,7 @@ function construirSeccionTareas(tipo, refId, tareas, cerrada, soloAgregar) {
                     </div>
                 </div>
                 ${filas}
-                ${todasHechas ? `<div style="background:#f0fdf4; border:1px solid #86efac; padding:8px; border-radius:8px; margin-top:6px; text-align:center; font-size:12px; color:#166534;"><i class="ti ti-circle-check"></i> Todas las fallas resueltas. El equipo está listo.</div>` : ''}
+                ${todasHechas ? `<div style="background:#f0fdf4; border:1px solid #86efac; padding:8px; border-radius:8px; margin-top:6px; text-align:center; font-size:12px; color:#166534;"><i class="ti ti-circle-check"></i> ${faltaPieza ? 'Fallas resueltas. Falta recibir una pieza.' : 'Todas las fallas resueltas. El equipo está listo.'}</div>${pieRevision}` : ''}
             ` : `<div style="color:var(--text-muted); font-size:12px; padding:8px 0;">${cerrada ? 'Esta orden está cerrada. No se pueden agregar tareas.' : 'No hay fallas registradas. Use el botón "Agregar tarea".'}</div>`}
         </div>`;
 }
@@ -14719,14 +14731,17 @@ async function crearTarea(tipo, refId) {
 }
 
 // Marcar tarea como hecha
-async function completarTarea(tareaId, tipo, refId) {
+// chk: la casilla tocada. El navegador la marca al tocarla; si no se guarda, vuelve a como estaba.
+async function completarTarea(tareaId, tipo, refId, chk) {
     const nota = await pedirTexto('Nota sobre el trabajo (opcional):');
-    if(nota === null) return; // El usuario canceló: no completar la tarea
+    if(nota === null) { if(chk) chk.checked = false; return; } // El usuario canceló: no completar la tarea
+    let guardada = false;
     try {
         const upd = { estado: 'hecha', fecha_completada: new Date().toISOString() };
         if(nota && nota.trim()) upd.notas = nota.trim();
         const { error } = await supabaseClient.from('tareas_trabajo').update(upd).eq('id', tareaId);
         if(error) throw error;
+        guardada = true;
         toast('✅ Tarea completada.');
         await loadAll();
         
@@ -14743,7 +14758,7 @@ async function completarTarea(tareaId, tipo, refId) {
                 const enTaller = ['tecnico_recibio', 'en_reparacion', 'en_proceso'].includes(estAct);
                 const yaAdelante = ['listo_revision', 'listo_venta', 'vendido', 'entregado'].includes(estAct);
                 if(enTaller) {
-                    if(await confirmar('✅ Todas las tareas completadas.\n\n¿Marcar el equipo como FINALIZADO para que la administración lo reciba?', {peligro:false, ok:'Sí, continuar'})) {
+                    if(await confirmar('Todas las fallas resueltas.\n\n¿Enviar el equipo a revisión?', {peligro:false, ok:'Enviar a revisión'})) {
                         await cambiarEstadoProceso(refId, 'listo_revision');
                     }
                 } else if(yaAdelante) {
@@ -14764,17 +14779,27 @@ async function completarTarea(tareaId, tipo, refId) {
         // Refrescar el panel correspondiente
         if(tipo === 'equipo' && typeof abrirPanelProceso === 'function') { await abrirPanelProceso(refId); }
         else if(tipo === 'orden') { renderTallerOrdenes(); }
-    } catch(e) { logError('Completar tarea', e); toastError(getFriendlyError(e)); }
+    } catch(e) { if(!guardada && chk) chk.checked = false; logError('Completar tarea', e); toastError(getFriendlyError(e)); }
+}
+
+// Botón «Enviar a revisión»: mismo paso y mismas validaciones de siempre, con candado contra el doble toque.
+async function enviarEquipoARevision(equipoId, btn) {
+    if(btn && btn.disabled) return;
+    if(btn) btn.disabled = true;
+    try { await cambiarEstadoProceso(equipoId, 'listo_revision'); }
+    finally { if(btn) btn.disabled = false; }
 }
 
 // Reabrir una tarea completada
-async function reabrirTarea(tareaId, tipo, refId) {
+async function reabrirTarea(tareaId, tipo, refId, chk) {
+    let guardada = false;
     try {
         const { error } = await supabaseClient.from('tareas_trabajo').update({ estado: 'pendiente', fecha_completada: null }).eq('id', tareaId);
         if(error) throw error;
+        guardada = true;
         toast('Tarea reabierta.');
         await refrescarPanelTareas(tipo, refId);
-    } catch(e) { logError('Reabrir tarea', e); toastError(getFriendlyError(e)); }
+    } catch(e) { if(!guardada && chk) chk.checked = true; logError('Reabrir tarea', e); toastError(getFriendlyError(e)); }
 }
 
 // Eliminar una tarea
