@@ -121,7 +121,7 @@
       // Celular: fija abajo. Va fuera de .bcaq-fondo, porque dentro de un contenedor medido «fixed» no sale igual en todos los Safari.
       '.bcaq-ctp.fija{position:fixed;left:0;right:0;z-index:60;margin:0;border-radius:0;border-width:1px 0 0}.bcaq-ct.conpie{padding-bottom:100px}',
       'html:has(#v-arqueo.active .bcaq-ctp.fija) #toast.toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}',   // el aviso no tapa «Guardar»
-      '.bcaq-dic{border-radius:18px;padding:18px;text-align:center;font-size:15px;font-weight:600}.bcaq-dic b{display:block;font-size:32px;font-variant-numeric:tabular-nums}.bcaq-dic.ok{background:#dcfce7;color:#14602f}.bcaq-dic.am{background:#fef3c7;color:#8a3d06}.bcaq-dic.mal{background:#fee2e2;color:#991b1b}.bcaq-dic.gr{background:#eaf0f8;color:#1e3a5f}',
+      '.bcaq-dic{border-radius:18px;padding:18px;text-align:center;font-size:15px;font-weight:600}.bcaq-dic b{display:block;font-size:32px;font-variant-numeric:tabular-nums}.bcaq-dic small{display:block;font-size:14px;margin-top:4px}.bcaq-dic.ok{background:#dcfce7;color:#14602f}.bcaq-dic.am{background:#fef3c7;color:#8a3d06}.bcaq-dic.mal{background:#fee2e2;color:#991b1b}.bcaq-dic.gr{background:#eaf0f8;color:#1e3a5f}',
       '.bcaq-bts{display:grid;gap:8px}.bcaq-bts .bcaq-contar{margin:0}.bcaq-contar.sec{background:#fff;color:#0f172a;border:1px solid rgba(15,23,42,.18)}.bcaq-dic.tx b{font-size:22px}#bcaqEnv{display:grid;gap:12px}#bcaqEnv .bcaq-conf{margin:0}#bcaqEnv .bcaq-conf>b{font-size:17px}',
       '.bcaq-avi{display:grid;gap:8px;margin-bottom:12px}.bcaq-avi .bcaq-it{border:1px solid rgba(15,23,42,.1);background:#fff}.bcaq-avi .bcaq-it span{font-size:13px}',
       '.bcaq-mot{display:grid;gap:8px}.bcaq-mot label{font-size:14px;color:#475569}.bcaq-pila{display:grid;gap:12px;max-width:620px}'
@@ -264,9 +264,9 @@
   // El conteo comparado. Sale solo o dentro del arqueo (pestaña Billetes).
   function cuerpoConteo(r) {
     var c = r.conteo, i = r.infoplus, dif = Number(i.diferencia) || 0, ya = i.estado === 'listo';
-    var dic = !ya ? ['gr', { sin_arqueo: 'Falta el arqueo de Info Plus', varios: 'Hay más de un arqueo ese día', sin_leer: 'No se pudo leer Info Plus' }[i.estado], rd(c.total)] : Math.abs(dif) < 0.01 ? ['ok', 'Cuadra', rd(0)] : [dif > 0 ? 'am' : 'mal', dif > 0 ? 'Sobran' : 'Faltan', rd(Math.abs(dif))];
+    var dic = !ya ? ['gr', 'Contado', rd(c.total), { sin_arqueo: 'Arqueo sin hacer en Info Plus', varios: 'Hay más de un arqueo ese día', sin_leer: 'No se pudo leer Info Plus' }[i.estado]] : Math.abs(dif) < 0.01 ? ['ok', 'Cuadra', rd(0)] : [dif > 0 ? 'am' : 'mal', dif > 0 ? 'Sobran' : 'Faltan', rd(Math.abs(dif))];
     var f = function (l, v) { return '<div class="bcaq-f"><span class="l">' + l + '</span><span class="v">' + v + '</span></div>'; };
-    return '<div class="bcaq-dic ' + dic[0] + '" role="status">' + dic[1] + '<b>' + dic[2] + '</b></div>' +
+    return '<div class="bcaq-dic ' + dic[0] + '" role="status">' + dic[1] + '<b>' + dic[2] + '</b>' + (dic[3] ? '<small>' + dic[3] + '</small>' : '') + '</div>' +
       (c.motivo ? '<div class="bcaq-card"><h4>Motivo</h4>' + esc(c.motivo) + '<div class="bcaq-nota">' + esc(titulo(c.motivo_por)) + '</div></div>' : ya && Math.abs(dif) >= 0.01 ? '<div class="bcaq-card bcaq-mot"><label for="bcaqMot">Falta el motivo de la diferencia</label><input id="bcaqMot" maxlength="300" autocomplete="off"><button type="button" class="bcaq-contar" id="bcaqMotOk" style="margin:0">Guardar motivo</button></div>' : '') +
       '<div class="bcaq-card"><h4>Conteo del taller</h4>' + (ya ? f('Contado', rd(c.total)) + f('Esperado', rd(i.esperado)) + (i.fondo ? f('Fondo de caja', rd(i.fondo)) : '') + f('A depositar', rd(i.deposito)) + (Math.abs(i.contado_info - c.total) > 0.009 ? f('Contado en Info Plus', rd(i.contado_info)) : '') : '') +
       '<div class="bcaq-bil" style="margin-top:8px">' + c.billetes.map(function (b) { return '<div>' + num(b.den, 0) + ' × ' + b.cant + '<b>' + num(b.den * b.cant, 0) + '</b></div>'; }).join('') + '</div>' +
