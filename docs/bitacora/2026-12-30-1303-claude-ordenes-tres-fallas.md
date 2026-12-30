@@ -11,6 +11,8 @@
 **También:** «Atrasada» usaba la hora de Londres; después de las 8 p. m. marcaba atrasadas las que vencen ese mismo día. Ahora usa la fecha de RD.
 
 **Archivos:** `taller-app.js`, `taller-ui-ordenes.css`, `taller.html`.
+**Segunda revisión:** se tocó cada botón de la ventana a 390 y 1280 px; «Prefactura» cambiaba de pantalla y la orden quedaba encima, ahora `nav()` y `_prefMostrarVista()` la cierran. Administración, técnico y servicio ven en la ventana los mismos botones que en su lista. «Atrasada» se probó con el reloj a las 9 p. m. de RD.
+
 **Sin cambios:** base de datos, permisos y lo que hace cada botón.
 **Pruebas:** `ordenes-tres-fallas.cjs` (nueva: 300, 390 y 1280 px), `tecnico-revision`, `tecnico-panel`, `reacond-ui`. Datos simulados; no se probó con cuenta real ni en iPhone.
 **Estado:** rama `claude/ordenes-tres-fallas`, sin publicar. Espera el OK del dueño.

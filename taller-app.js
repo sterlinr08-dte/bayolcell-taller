@@ -2649,6 +2649,7 @@ function _bcCargarDiagnostico() {
     return _bcDiagProm;
 }
 function nav(v, btn) {
+    if(_verOrdenId) cerrarVerOrden(); // al cambiar de pantalla (p. ej. «Prefactura») la ventana de la orden no se queda encima
     // Salir del CRM: apagar la suscripcion en tiempo real de esa vista
     if(v !== 'crmLinea' && typeof _crmDetenerRealtime === 'function') _crmDetenerRealtime();
     if(v !== 'crmLinea' && typeof _igDetenerRealtime === 'function') _igDetenerRealtime();
@@ -22039,6 +22040,7 @@ function _prefRefHTML() {
     </div>`;
 }
 function _prefMostrarVista() {
+    if(_verOrdenId) cerrarVerOrden(); // la prefactura no pasa por nav()
     document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
     const v = document.getElementById('v-prefactura'); if(v) v.classList.add('active');
     const pt = document.getElementById('pageTitle'); if(pt) pt.textContent = 'Crear prefactura';
