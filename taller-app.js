@@ -160,8 +160,9 @@ setInterval(function(){ try { _sesComprobarVigente(); } catch(e) {} }, 60 * 1000
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') _bcRefreshSession(); });
 window.addEventListener('focus', _bcRefreshSession);
 setInterval(_bcRefreshSession, 10 * 60 * 1000);
-// Aviso del navegador si hay cambios sin guardar en la prefactura (recargar/cerrar pestaña)
+// Aviso del navegador si hay cambios sin guardar en la prefactura o en la nómina (recargar/cerrar pestaña)
 window.addEventListener('beforeunload', function(e) {
+    if(typeof _nominaGen !== 'undefined' && _nominaGen && _nominaGen._dirty) { e.preventDefault(); e.returnValue = ''; return ''; }
     if(typeof _rpState !== 'undefined' && _rpState && (_rpState.estado === 'cambios' || _rpState.estado === 'error_historial')) { e.preventDefault(); e.returnValue = ''; return ''; }
 });
 
@@ -834,7 +835,10 @@ async function doLogin() {
     } catch(e) { logError("Login", e); toast("Error de autenticación.", 'error'); }
 }
 
-async function logout() { try { await supabaseClient.auth.signOut(); } catch(e) {} localStorage.removeItem("bayol_session"); location.reload(); }
+// Botón «Salir»: con una nómina a medias, primero pregunta (guardar, salir sin guardar o quedarse).
+function salirSesion() { if(_nominaGen && _nominaGen._dirty) return _nominaConfirmarSalida(logout); logout(); }
+// Cierre real (también cuando cierran la sesión desde otro equipo): no se detiene por la nómina.
+async function logout() { if(_nominaGen) _nominaGen._dirty = false; try { await supabaseClient.auth.signOut(); } catch(e) {} localStorage.removeItem("bayol_session"); location.reload(); }
 
 // Abre el módulo de RIFAS (Nexus Pro) con la sesión del taller (SSO vía Edge Function puente-rifa)
 async function abrirRifas() {
