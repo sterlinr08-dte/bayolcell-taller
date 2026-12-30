@@ -8271,6 +8271,14 @@ function _reacondLimpiarFecha() {
     const b = document.getElementById('reacondFechaHasta'); if(b) b.value = '';
     renderDetalleLoteReacond();
 }
+// 30-dic-2026: una sola regla de búsqueda para la lista, los técnicos y el reporte del lote.
+// Con bc-reacond-buscar.js entiende modelo, IMEI, color, técnico, etapa y varios IMEI; sin esa capa, la de siempre.
+function _reacondCoincide(e, q) {
+    if(!q) return true;
+    if(typeof window._reacondBuscaSmart === 'function') { try { return !!window._reacondBuscaSmart(e, q); } catch(x) { logError('Buscar equipo', x); } }
+    const hay = [e.imei, e.articulo_codigo, e.modelo, e.marca, e.capacidad, e.color].filter(Boolean).join(' ').toLowerCase();
+    return q.split(/\s+/).filter(Boolean).every(p => hay.includes(p));
+}
 function _reacondTecnicosResumen() {
     // Técnicos con equipos asignados en el lote abierto, RESPETANDO el filtro de estado y la búsqueda.
     // Así, en "Listo" solo salen los técnicos con listos, y al hacer clic se filtran sus listos.
@@ -8279,14 +8287,9 @@ function _reacondTecnicosResumen() {
     const TERM = ['listo_venta', 'vendido', 'completado'];
     const fEstado = document.getElementById('reacondFiltroEstado')?.value || '';
     const q = (document.getElementById('reacondBusq')?.value || '').toLowerCase().trim();
-    const palabras = q ? q.split(/\s+/).filter(Boolean) : [];
     (cache.refurb || []).filter(r => r.lote_id === reacondLoteAbiertoId && r.tecnico_asignado_id)
         .filter(r => _reacondEquipoPasaEstado(r, fEstado))
-        .filter(r => {
-            if(!palabras.length) return true;
-            const hay = [r.imei, r.articulo_codigo, r.modelo, r.marca, r.capacidad, r.color].filter(Boolean).join(' ').toLowerCase();
-            return palabras.every(p => hay.includes(p));
-        })
+        .filter(r => _reacondCoincide(r, q))
         .forEach(r => {
             const k = r.tecnico_asignado_id;
             if(!res[k]) res[k] = { total: 0, term: 0 };
@@ -9902,7 +9905,7 @@ function _datosReporteCostosLote(sinCostos) {
         equipos = equipos.filter(e => _reacondEquipoPasaEstado(e, fEstado));
         filtrosTxt.push('Estado: ' + lbl);
     }
-    if(q) { equipos = equipos.filter(e => [e.imei, e.articulo_codigo, e.modelo, e.marca].filter(Boolean).join(' ').toLowerCase().includes(q)); filtrosTxt.push('Búsqueda: "' + q + '"'); }
+    if(q) { equipos = equipos.filter(e => _reacondCoincide(e, q)); filtrosTxt.push('Búsqueda: "' + q + '"'); }
     const _fd = document.getElementById('reacondFechaDesde')?.value || '';
     const _fh = document.getElementById('reacondFechaHasta')?.value || '';
     if(_fd || _fh) { equipos = equipos.filter(e => _reacondPasaFecha(e)); filtrosTxt.push('Fecha: ' + (_fd || '…') + ' a ' + (_fh || '…')); }
@@ -12644,15 +12647,10 @@ function renderDetalleLoteReacond() {
     if(_reacondFiltroTec) filtrados = filtrados.filter(x => x.eq.tecnico_asignado_id === _reacondFiltroTec);
     filtrados = filtrados.filter(x => _reacondEquipoPasaEstado(x.eq, fEstado));
     filtrados = filtrados.filter(x => _reacondPasaFecha(x.eq));
-    if(q) {
-        const palabras = q.split(/\s+/).filter(Boolean);
-        filtrados = filtrados.filter(x => {
-            const e = x.eq;
-            const hay = [e.imei, e.articulo_codigo, e.modelo, e.marca, e.capacidad, e.color].filter(v => v).join(' ').toLowerCase();
-            return palabras.every(p => hay.includes(p));
-        });
-    }
+    if(q) filtrados = filtrados.filter(x => _reacondCoincide(x.eq, q));
     if(!filtrados.length) {
+        _reacondVisibleEquipos = []; // sin resultados, «Marcar todos» no puede marcar los de la búsqueda anterior
+        const _pgV = document.getElementById('reacondEquiposPagination'); if(_pgV) _pgV.innerHTML = '';
         cont.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding:20px;">Ningún equipo coincide con la búsqueda/filtro.</p>';
         return;
     }
