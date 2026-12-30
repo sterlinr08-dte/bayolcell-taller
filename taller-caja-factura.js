@@ -133,6 +133,7 @@
       '.bccf-bancos button[aria-pressed="true"]{border-color:#1d4ed8;background:rgba(59,130,246,.1);color:#1d4ed8;box-shadow:0 0 0 3px rgba(59,130,246,.14)}',
       '.bccf-conf{width:100%;min-height:48px;margin-top:8px;border:1px solid rgba(15,23,42,.12);border-radius:12px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:15px;font-weight:600;color:#334155;cursor:pointer}.bccf-conf i{font-size:22px;color:#94a3b8}.bccf-conf[aria-checked="true"]{border-color:#86efac;background:#f0fdf4;color:#15803d}.bccf-conf[aria-checked="true"] i{color:#15803d}',
       '.bccf-pide{display:flex;gap:6px;align-items:center;margin:0 2px 8px;font-size:14px;font-weight:600;color:#b45309}',
+      '.bccf-imal{font-size:14px;font-weight:600;color:#b91c1c}.bccf-imal:not(:empty){margin-top:8px}',
       '.bccf-cuadre{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 0}',
       '.bccf-cuadre span{font-size:14px;font-weight:700;display:inline-flex;gap:6px;align-items:center}.bccf-cuadre .ok{color:#15803d}.bccf-cuadre .mal{color:#b45309}',
       '.bccf-otro{min-height:44px;border:0;background:transparent;color:#1d4ed8;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:0 6px}',
@@ -804,8 +805,8 @@
       h += '<div class="bccf-imei' + (faltan.length ? '' : ' listo') + '">';
       if (faltan.length) h += '<div class="lb"><i class="ti ti-barcode"></i>Escanee el IMEI de: ' + esc(faltan.map(function (x) { return titulo(x.descripcion || x.codarticulo) + (x.faltan > 1 ? ' (' + x.faltan + ')' : ''); }).join(', ')) + '</div>';
       else h += '<div class="lb" style="color:#15803d"><i class="ti ti-circle-check"></i>Equipos listos</div>';
-      if (faltan.length) h += '<label class="bccf-campo" for="bccfImei"><i class="ti ti-scan"></i><input id="bccfImei" inputmode="numeric" autocomplete="off" placeholder="Escanee el IMEI" aria-label="IMEI">' +
-        '<button type="button" class="bccf-scan" id="bccfImeiAdd" aria-label="Agregar IMEI">Agregar</button></label>';
+      if (faltan.length) h += '<label class="bccf-campo" for="bccfImei"><i class="ti ti-scan"></i><input id="bccfImei" inputmode="numeric" autocomplete="off" placeholder="Escanee el IMEI" aria-label="IMEI" aria-describedby="bccfImeiMal">' +
+        '<button type="button" class="bccf-scan" id="bccfImeiAdd" aria-label="Agregar IMEI">Agregar</button></label><div class="bccf-imal" id="bccfImeiMal" role="alert"></div>';
       if (ESTADO.imeis.length) {
         h += '<div class="bccf-chips">';
         ESTADO.imeis.forEach(function (im, i) { h += '<span class="bccf-chip">' + esc(im) + '<button type="button" aria-label="Quitar IMEI ' + esc(im) + '" data-i="' + i + '"><i class="ti ti-x"></i></button></span>'; });
@@ -833,7 +834,10 @@
 
     var ii = document.getElementById('bccfImei');
     if (ii) {
-      var add = function () { if (!ESTADO.imeis) ESTADO.imeis = []; var v = String(ii.value || '').replace(/\D/g, ''); if (v.length < 14) { ii.focus(); return; } if (ESTADO.imeis.indexOf(v) < 0) ESTADO.imeis.push(v); preparar(); };
+      var add = function () { if (!ESTADO.imeis) ESTADO.imeis = []; var v = String(ii.value || '').replace(/\D/g, ''); if (v.length < 14) return no(v ? 'IMEI incompleto: ' + v.length + ' de 15 dígitos' : 'Escanee o escriba el IMEI');
+        if (ESTADO.imeis.indexOf(v) >= 0) return no('Ese IMEI ya está puesto'); ESTADO.imeis.push(v); preparar(); };
+      var im = document.getElementById('bccfImeiMal'), no = function (t) { im.textContent = t; ii.setAttribute('aria-invalid', 'true'); ii.focus(); };
+      ii.addEventListener('input', function () { if (im.textContent) { im.textContent = ''; ii.removeAttribute('aria-invalid'); } });
       ii.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } });
       document.getElementById('bccfImeiAdd').onclick = add;
       if (!escribiendo) setTimeout(function () { if (!enCampo()) ii.focus(); }, 30);
@@ -1060,10 +1064,24 @@
     var pide = (d.falta || []).filter(function (k) { return k !== 'existencia'; }).map(function (k) { return { precio: 'precio', banco: 'banco', referencia: 'referencia', confirmar: 'confirmación', equipo: 'equipo recibido' }[k] || k; });
     if (pide.length) h += '<div class="bccf-pide" role="status"><i class="ti ti-arrow-up"></i>Falta ' + esc(pide.join(', ').replace(/, ([^,]*)$/, ' y $1')) + '</div>';
     if (sin) return h;
-    var falta = Math.round((total - sumaPagos()) * 100) / 100;
-    h += '<div class="bccf-cuadre"><span id="bccfFalta" class="' + (Math.abs(falta) < 0.01 ? 'ok' : 'mal') + '">' + (Math.abs(falta) < 0.01 ? '<i class="ti ti-circle-check"></i> Pago completo' : (falta > 0 ? 'Falta ' + rd(falta, true) : 'Sobra ' + rd(-falta, true))) + '</span>' +
+    var cu = cuadre(total);
+    h += '<div class="bccf-cuadre"><span id="bccfFalta" role="status" class="' + cu[0] + '">' + cu[1] + '</span>' +
       (pagos.length < 3 ? '<button type="button" class="bccf-otro" id="bccfOtroPago"><i class="ti ti-plus"></i>Dividir pago</button>' : '') + '</div>';
     return h;
+  }
+  // «Pago completo» solo cuando de verdad lo está (30-dic-2026): cuadra el monto, se recibió el efectivo y el banco tiene
+  // sus datos. Si falta algo que ya se dice arriba («Falta RD$ …», «Falta referencia»), aquí no se repite.
+  function cuadre(total) {
+    var f = Math.round((total - sumaPagos()) * 100) / 100;
+    if (Math.abs(f) >= 0.01) return ['mal', f > 0 ? 'Falta ' + rd(f, true) : 'Sobra ' + rd(-f, true)];
+    if (efectivo() > 0 && !Number(ESTADO.recibido)) return ['mal', 'Falta lo recibido'];
+    var ok = !(efectivo() > 0 && faltaRecibir() > 0) && ESTADO.pagos.every(function (x) {
+      return x.forma && (!esBanco(x) || (x.cuenta && String(x.referencia || '').replace(/\W/g, '').length > 3 && x.confirmado)) && (x.forma !== 'equipo' || String(x.detalle || '').trim().length > 2); });
+    return ok ? ['ok', '<i class="ti ti-circle-check"></i> Pago completo'] : ['', ''];
+  }
+  function pintarCuadre() {
+    var el = document.getElementById('bccfFalta'); if (!el || !ESTADO.ultimo) return;
+    var c = cuadre(Number(ESTADO.ultimo.resumen.total || 0)); if (el.className !== c[0]) el.className = c[0]; if (el.innerHTML !== c[1]) el.innerHTML = c[1];
   }
   // Recibido y devuelta son solo de la caja: a Info Plus va el monto de la venta.
   function efectivo(est) { return Math.round((est || ESTADO).pagos.reduce(function (a, x) { return a + (x.forma === 'efectivo' ? Number(x.monto) || 0 : 0); }, 0) * 100) / 100; }
@@ -1074,6 +1092,7 @@
     var el = document.getElementById('bccfDev'); if (!el) return;
     var f = faltaRecibir(), n = Number(ESTADO.recibido) || 0;
     el.className = 'bccf-dev' + (n && f > 0 ? ' mal' : ''); el.innerHTML = '<span>' + (n && f > 0 ? 'Falta' : 'Devuelta') + '</span><b>' + rd(n ? Math.abs(f) : 0, true) + '</b>';
+    pintarCuadre();
     if (!ESTADO.ocupado) apagar(!!ESTADO.duda || !(ESTADO.ultimo && ESTADO.ultimo.listo && f <= 0) || _sucio);
   }
   var _sucio = false;
@@ -1097,7 +1116,7 @@
         var k = inp.getAttribute('data-k');
         inp.addEventListener('input', function () {
           x[k] = k === 'monto' ? Number(String(inp.value).replace(/[^\d.]/g, '')) || 0 : inp.value; validarLuego();
-          if (k === 'monto') { var el = document.getElementById('bccfFalta'), tot = Number(ESTADO.ultimo.resumen.total || 0), fl = Math.round((tot - sumaPagos()) * 100) / 100; if (el) { el.className = Math.abs(fl) < 0.01 ? 'ok' : 'mal'; el.innerHTML = Math.abs(fl) < 0.01 ? '<i class="ti ti-circle-check"></i> Pago completo' : (fl > 0 ? 'Falta ' + rd(fl, true) : 'Sobra ' + rd(-fl, true)); } apagar(true); }
+          pintarCuadre(); if (k === 'monto') apagar(true);
         });
         inp.addEventListener('change', function () { if (_sucio) validarPagos(); });
         inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
