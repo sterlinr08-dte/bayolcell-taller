@@ -19,7 +19,7 @@ async function caso(b, W, o) {
     window.loadAll = async () => {}; const hace = d => new Date(Date.now() - d * 86400000).toISOString();
     cache.tecnicos = [{ id: 't1', nombre: 'LUIS MIGUEL BRETON', activo: true, tipo_empleado: 'tecnico' }]; cache.lotes = [{ id: 'L', codigo_lote: 'PRUEBA', enviado_reacond: true, fecha_compra: hace(9) }];
     const m = ['CELULAR IPHONE 16 PRO MAX', 'CELULAR IPHONE 11 NORMAL', 'IPHONE 16 PRO MAX 256GB', 'CELULAR SAMSUNG S21 ULTRA', 'CELULAR IPHONE 16 PRO MAX', 'CELULAR IPHONE 11 NORMAL', 'CELULAR IPHONE 16 PRO MAX', 'CELULAR SAMSUNG S21 ULTRA', 'CELULAR IPHONE 16 PRO MAX', 'CELULAR IPHONE 11 NORMAL', 'CELULAR IPHONE 16 PRO MAX', 'CELULAR IPHONE 16 PRO MAX', 'CELULAR IPHONE 16 PRO MAX', 'CELULAR IPHONE 16 PRO MAX'];
-    const e = ['pendiente', 'evaluado', 'en_proceso', 'listo_venta', 'espera_pieza', 'vendido', 'listo_revision', 'pendiente', 'listo_venta', 'en_proceso', 'pendiente', 'pendiente', 'pendiente', 'pendiente'];
+    const e = ['pendiente', 'evaluado', 'en_proceso', 'listo_venta', 'espera_pieza', 'vendido', 'listo_revision', 'pendiente', 'listo_venta', 'en_proceso', 'vendido', 'evaluado', 'reparacion_externa', 'pendiente'];
     cache.refurb = m.map((x, i) => ({ id: 'L' + i, lote_id: 'L', modelo: x, capacidad: i % 3 ? '256GB' : '1TB', imei: '3530000000000' + String(i).padStart(2, '0'), estado_evaluacion: e[i], tecnico_asignado_id: i % 2 ? 't1' : null, fecha_asignacion: hace(12), creado_en: hace(13), costo_compra: 10000 + i * 1000.5, color: i % 3 === 1 ? 'Titanio Negro' : null, notas_diagnostico: i === 2 ? 'Face ID no funciona y la pantalla tiene una raya' : '' }));
     cache.tareas = [{ id: 'k1', tipo: 'equipo', ref_id: 'L2', descripcion: 'Pantalla', estado: 'pendiente' }, { id: 'k2', tipo: 'equipo', ref_id: 'L2', descripcion: 'Batería', estado: 'hecha' }];
     cache.piezasReacond = [{ id: 'z', equipo_id: 'L4', pieza_nombre: 'PANTALLA IPHONE 16 PRO MAX', cantidad: 1, estado: 'pendiente' }];
@@ -37,10 +37,10 @@ async function caso(b, W, o) {
     // Encimado: partes de una fila que se pisan
     o.pisa = []; F.forEach((f, i) => { const E = ['.bcf-chk-wrap', '.bcf-media', '.bcf-sub', '.bcf-tag', '.rcu-pend', '.bcf-per', '.rcu-res > div:not(.rcu-pend):not(.rcu-ok) b', '.bcf-f>:nth-child(1)', '.bcf-color', '.bcf-f>:nth-child(3)', '.bcf-acc', '.bcf-chips', '.bcf-nota', '.bcf-pzs'].map(s => [s, f.querySelector(s)]).filter(x => vis(x[1])).map(x => [x[0], R(x[1])]);
       for (let a = 0; a < E.length; a++) for (let b = a + 1; b < E.length; b++) { const x = E[a][1], y = E[b][1]; if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 2) o.pisa.push(i + ':' + E[a][0] + '/' + E[b][0]); } });
-    o.chico = [...L.querySelectorAll('.bcf-abrir,.bcf-ib,.bcf-color,.bcf-btn-salida')].filter(e => vis(e) && R(e).height < 43.5).length; const d = document.documentElement; o.sw = d.scrollWidth - d.clientWidth; o.fuera = F.filter(f => R(f.querySelector('.bcf-acc')).right > R(f).right + 1).length;
+    o.chico = [...L.querySelectorAll('.bcf-abrir,.bcf-ib,.bcf-color,.bcf-btn-salida')].filter(e => vis(e) && R(e).height < 43.5).length; const d = document.documentElement; o.sw = d.scrollWidth - d.clientWidth; const lim = R(L).right + 1; o.fuera = F.filter(f => R(f).right > lim || [...f.querySelectorAll('*')].some(e => vis(e) && R(e).right > lim)).length;
     const G = [...document.querySelectorAll('#reacondDetalleLote .rcu-grupo')].filter(vis).map(x => Math.round(R(x).top)); o.barra = new Set(G).size; return o; });
   const revisar = (r, s) => {
-    c(`${t}${s} filas del mismo ancho y a todo lo ancho`, r.w.length === 1 && r.L - r.w[0] <= 3, [r.w, r.L]);
+    c(`${t}${s} filas del mismo ancho y a todo lo ancho`, r.w.length === 1 && Math.abs(r.L - r.w[0]) <= 3, [r.w, r.L]);
     if (W > 900) { c(`${t}${s} cada columna en un solo punto`, Object.values(r.col).every(x => x.length <= 1), r.col);
       const par = { t: 'estado', p: 'tec', c: 'costo', g: 'gb', k: 'color', d: 'dias' }; c(`${t}${s} los títulos caen sobre su columna`, Object.keys(r.cab).length >= 1 && Object.keys(r.cab).every(k => Math.abs(r.cab[k] - r.col[par[k]][0]) <= 2), [r.cab, r.col]); }
     c(`${t}${s} nada cortado, encimado ni fuera`, !r.corte && !r.pisa.length && !r.fuera && r.sw <= 0, [r.corte, r.pisa, r.fuera, r.sw]);
@@ -64,6 +64,6 @@ async function caso(b, W, o) {
   c(`${t} sin errores de JS`, !errs.length, errs); await ctx.close();
 }
 (async () => { const b = await chromium.launch();
-  const casos = (anchos.length ? anchos : [390, 768, 1024, 1280, 1440, 1905]).map(W => [W, {}]); if (!anchos.length || anchos.includes(1280)) casos.push([1280, { off: true }], [1280, { vendedor: true }], [390, { vendedor: true }]);
+  const casos = (anchos.length ? anchos : [390, 768, 905, 1024, 1100, 1120, 1240, 1280, 1360, 1440, 1500, 1510, 1700, 1905]).map(W => [W, {}]); if (!anchos.length || anchos.includes(1280)) casos.push([1280, { off: true }], [1280, { vendedor: true }], [390, { vendedor: true }]);
   for (const [W, o] of casos) await caso(b, W, o);
   await b.close(); console.log(fallos ? `\n${fallos} FALLO(S)` : '\nTodo OK'); process.exit(fallos ? 1 : 0); })();

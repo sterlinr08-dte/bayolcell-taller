@@ -13,3 +13,5 @@
 - **Fallos que ya estaban en `main`, iguales:** `reacond-pistola` (campo de 47 px, espera 48) y `reacond-costado-funciones` (paso «Aprobar calidad»).
 - **No probado:** con cuenta y datos reales, ni en un iPhone de verdad.
 - **Sin cambios** en la base, Info Plus ni funciones del servidor. Rama `claude/reacond-orden`. Espera su «Publícalo».
+- **Corregido antes de enseñarlo (revisión del asesor):** la prueba no detectaba filas cortadas por la derecha. Ahora sí; salieron dos anchos con corte (1080, y 1325 con la ficha abierta) y se movieron los límites. Barrido final de 390 a 1905 px, incluidos los anchos límite, y `reacond-ui`: todo OK.
+- **Botones que se esconden con poco ancho** (ojo, imprimir, lápiz, «Abrir», «Registrar salida»): siguen en la ficha del costado (historial, «Label», «Editar evaluación» y el paso siguiente).
