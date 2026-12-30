@@ -28,7 +28,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
   const t = `[${W}${apagar ? ' apagada' : ''}]`;
   if (SHOTS && !apagar) await p.screenshot({ path: `${SHOTS}/antes-${W}.png` });
   const antes = await p.evaluate(() => { const L = document.getElementById('reacondEquiposLista'); return { w: Math.round(L.getBoundingClientRect().width), modales: document.querySelectorAll('.modal-backdrop.active').length }; });
-  await p.locator('#reacondEquiposLista .bcf-card').nth(3).locator('.bcf-tit').click(); await p.waitForTimeout(500);
+  await p.locator('#reacondEquiposLista .bcf-card').nth(3).locator('.bcf-sub').click(); await p.waitForTimeout(500);
   if (apagar) {
     const o = await p.evaluate(() => ({ api: !!window.BayolReacondCostado, panel: !!document.getElementById('rcsPanel') }));
     c(`${t} apagada: no hay panel ni se intercepta el toque`, !o.api && !o.panel, o);
@@ -57,7 +57,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
     if (W >= 1100) await p.keyboard.press('Escape'); else await p.locator('#rcsFondo').click({ position: { x: 20, y: 20 } }); await p.waitForTimeout(350);
     const f = await p.evaluate(() => ({ id: BayolReacondCostado.abierto(), cls: document.documentElement.classList.contains('rcs-abierto'), w: Math.round(document.getElementById('reacondEquiposLista').getBoundingClientRect().width), act: document.querySelectorAll('.rcs-act').length }));
     c(`${t} se cierra y la lista vuelve a su ancho`, f.id === null && !f.cls && f.w === antes.w && f.act === 0, f);
-    await p.locator('#reacondEquiposLista .bcf-card').nth(3).locator('.bcf-tit').click(); await p.waitForTimeout(300); await p.locator('#rcsAbrir').click(); await p.waitForTimeout(700);
+    await p.locator('#reacondEquiposLista .bcf-card').nth(3).locator('.bcf-sub').click(); await p.waitForTimeout(300); await p.locator('#rcsAbrir').click(); await p.waitForTimeout(700);
     const m = await p.evaluate(() => ({ id: BayolReacondCostado.abierto(), modales: document.querySelectorAll('.modal-backdrop.active').length }));
     c(`${t} «Abrir equipo» abre la ventana de siempre y cierra el costado`, m.id === null && m.modales > antes.modales, m);
   }

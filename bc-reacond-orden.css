@@ -1,0 +1,112 @@
+/* BAYOL CELL · Reacondicionados ordenado por modelo (29-dic-2026, dueño: «Dale con B»). Va con bc-reacond-orden.js.
+   Causa del desorden: la lista heredaba align-items:start y cada fila se encogía a su contenido, con columnas propias.
+   Ahora la lista es UNA rejilla y cada fila usa sus columnas (subgrid): todo cae debajo de su título.
+   Apagar: BC_RORD=false o localStorage.bc_reacond_orden_off='1'. */
+@supports (grid-template-columns: subgrid) {
+@media (min-width: 901px) {
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord { display:grid !important; align-items:stretch !important; gap:0 14px !important; border:1px solid var(--rl-line); border-radius:16px; background:#fff; overflow:clip;
+  --cols:44px 46px minmax(max-content,1.6fr) minmax(max-content,1fr) minmax(max-content,1.2fr) minmax(max-content,1fr) minmax(max-content,.7fr) minmax(max-content,1fr) minmax(max-content,.7fr) max-content;
+  --a1:"chk img tit tag per cost gb col dias acc"; --a2:"chk img sub tag per cost gb col dias acc"; grid-template-columns:var(--cols); }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord.rord-sin-costo { --cols:44px 46px minmax(max-content,1.6fr) minmax(max-content,1fr) minmax(max-content,1.2fr) minmax(max-content,.7fr) minmax(max-content,1fr) minmax(max-content,.7fr) max-content;
+  --a1:"chk img tit tag per gb col dias acc"; --a2:"chk img sub tag per gb col dias acc"; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > * { grid-column:1 / -1; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-g, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .bcf-card { display:grid !important; grid-template-columns:subgrid; column-gap:14px !important; row-gap:0; grid-template-areas:var(--a1) var(--a2); padding:6px 12px !important; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab { align-items:center; min-height:40px; padding-block:0 !important; background:#f8fafc; color:#475569; font-size:13px; font-weight:600; text-align:center; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .e { grid-row:1 / 3; grid-column:2 / 4; text-align:left; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .t { grid-area:tag; } html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .p { grid-area:per; } html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .c { grid-area:cost; text-align:right; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .g { grid-area:gb; } html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .k { grid-area:col; } html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .d { grid-area:dias; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-g { align-items:center; min-height:40px; padding-block:0 !important; border-top:1px solid var(--rl-line); background:#eef2f7; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-g .n { grid-row:1 / 3; grid-column:1 / 5; padding-left:11px; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-g .c { grid-area:cost; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .bcf-card { border:0 !important; border-top:1px solid var(--rl-line) !important; border-radius:0 !important; min-height:60px; transform:none !important; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .bcf-card.bcf-sel, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .bcf-card.rcs-act { box-shadow:inset 3px 0 0 #2563eb !important; background:rgba(59,130,246,.08) !important; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .bcf-card.bcf-sel { box-shadow:inset 3px 0 0 #f59e0b !important; background:rgba(245,158,11,.09) !important; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-chk-wrap { margin:0 !important; min-width:44px; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-tag { justify-self:center; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-per { justify-self:center; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-per-txt b { max-width:130px; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .rcu-res { display:contents; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .rcu-res > div { grid-area:cost; text-align:right; border:0 !important; background:none !important; padding:0 !important; display:block; }
+/* Fallas del equipo: debajo del estado (antes ocupaban el sitio del costo). */
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .rcu-res > .rcu-pend, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .rcu-res > .rcu-ok { grid-area:tag; align-self:end; justify-self:center; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .rcu-res > .rcu-pend b, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .rcu-res > .rcu-ok b { font-size:12px; font-weight:600; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .bcf-card:has(.rcu-pend, .rcu-ok) .bcf-tag { align-self:start; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-f { display:contents; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-f > :nth-child(1) { grid-area:gb; } html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-f > :nth-child(2) { grid-area:col; } html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-f > :nth-child(3) { grid-area:dias; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-f > * { justify-self:center; white-space:nowrap; font-size:13px; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-f > span { color:#475569; font-variant-numeric:tabular-nums; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-f > span > .ti { display:none; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-f > .bcf-color { margin:0; max-width:none; min-width:max-content; overflow:visible; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-acc { justify-self:end; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-acc:has(.bcf-btn-salida) .bcf-ib:first-child { display:none; } /* ahí el ojo hace lo mismo que «Abrir» */
+}
+/* Con menos ancho (pantalla chica o ficha abierta) quedan los datos principales; el resto está en la ficha. */
+@media (min-width: 901px) and (max-width: 1499px) {
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord { --cols:44px 46px minmax(max-content,1.6fr) minmax(max-content,1fr) minmax(max-content,1fr) minmax(max-content,1fr) max-content; --a1:"chk img tit tag per cost acc"; --a2:"chk img sub tag per cost acc"; }
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord.rord-sin-costo { --cols:44px 46px minmax(max-content,1.6fr) minmax(max-content,1fr) minmax(max-content,1fr) max-content; --a1:"chk img tit tag per acc"; --a2:"chk img sub tag per acc"; }
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-f, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .g, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .k, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .d { display:none !important; }
+}
+@media (min-width: 901px) and (max-width: 1239px) {
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord { --cols:44px 46px minmax(max-content,1.6fr) minmax(max-content,1fr) minmax(max-content,1fr) minmax(max-content,1fr) max-content; --a1:"chk img tit tag per cost acc"; --a2:"chk img sub tag per cost acc"; }
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord.rord-sin-costo { --cols:44px 46px minmax(max-content,1.6fr) minmax(max-content,1fr) minmax(max-content,1fr) max-content; --a1:"chk img tit tag per acc"; --a2:"chk img sub tag per acc"; }
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-f, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .g, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .k, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .d, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-ib, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-acc:has(.bcf-btn-salida) .bcf-abrir { display:none !important; }
+}
+@media (min-width: 901px) and (max-width: 1119px) {
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord { --cols:44px 46px minmax(max-content,1.6fr) minmax(max-content,1fr) minmax(max-content,1fr) max-content; --a1:"chk img tit tag cost acc"; --a2:"chk img sub tag cost acc"; }
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord.rord-sin-costo { --cols:44px 46px minmax(max-content,1.6fr) minmax(max-content,1fr) max-content; --a1:"chk img tit tag acc"; --a2:"chk img sub tag acc"; }
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-f, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .g, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .k, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .d, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-per, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .p, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-ib, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-acc:has(.bcf-btn-salida) .bcf-abrir { display:none !important; }
+}
+@media (min-width: 1100px) and (max-width: 1899px) {
+  html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord { --cols:44px 46px minmax(max-content,1.6fr) minmax(max-content,1fr) minmax(max-content,1fr) minmax(max-content,1fr) max-content; --a1:"chk img tit tag per cost acc"; --a2:"chk img sub tag per cost acc"; }
+  html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord.rord-sin-costo { --cols:44px 46px minmax(max-content,1.6fr) minmax(max-content,1fr) minmax(max-content,1fr) max-content; --a1:"chk img tit tag per acc"; --a2:"chk img sub tag per acc"; }
+  html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-f, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .g, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .k, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .d, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-ib, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-acc:has(.bcf-btn-salida) .bcf-abrir { display:none !important; }
+}
+@media (min-width: 1100px) and (max-width: 1509px) {
+  html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord { --cols:44px 46px minmax(max-content,1.6fr) minmax(max-content,1fr) minmax(max-content,1fr) max-content; --a1:"chk img tit tag cost acc"; --a2:"chk img sub tag cost acc"; }
+  html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord.rord-sin-costo { --cols:44px 46px minmax(max-content,1.6fr) minmax(max-content,1fr) max-content; --a1:"chk img tit tag acc"; --a2:"chk img sub tag acc"; }
+  html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-f, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .g, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .k, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .d, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-per, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .p, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-ib, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-acc:has(.bcf-btn-salida) .bcf-abrir { display:none !important; }
+}
+@media (min-width: 1100px) and (max-width: 1359px) {
+  html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord { --cols:44px 46px minmax(max-content,1.6fr) minmax(max-content,1fr); --a1:"chk img tit tag"; --a2:"chk img sub tag"; }
+  html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord.rord-sin-costo { --cols:44px 46px minmax(max-content,1.6fr) minmax(max-content,1fr); --a1:"chk img tit tag"; --a2:"chk img sub tag"; }
+  html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-f, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .g, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .k, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .d, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-per, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .p, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-ib, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-acc:has(.bcf-btn-salida) .bcf-abrir, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .rcu-res, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab .c, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-g .c, html.rcs-abierto.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-acc { display:none !important; }
+}
+}
+/* Lo común: el modelo va en el título del grupo, así que en la fila manda el IMEI. */
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .rord-g .n { display:flex; align-items:center; gap:8px; min-width:0; color:#0f172a; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .rord-g .n b { font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .rord-g .n em { flex:none; font-style:normal; font-size:13px; font-weight:700; color:#334155; background:#fff; border-radius:999px; padding:2px 9px; font-variant-numeric:tabular-nums; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .rord-g .c { font-size:13px; font-weight:700; color:#0f172a; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-tit { display:none; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-sub { font-size:14px; font-weight:600; color:#0f172a; align-self:center; }
+@media (min-width: 901px) { html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-sub { grid-row:1 / 3; } }
+@media (max-width: 900px) {
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord { gap:6px !important; align-items:stretch !important; }
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab { display:none; }
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-g { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:40px; padding:0 12px; border-radius:12px; background:#eef2f7; }
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-g:not(:nth-child(2)) { margin-top:8px; }
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .rcu-res > div { border:0 !important; background:none !important; padding:0 !important; }
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-chk-wrap { min-width:44px; margin:0 !important; }
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .bcf-card { grid-template-columns:44px 44px minmax(0,1fr) auto auto !important; column-gap:8px; grid-template-areas:"chk img sub sub sub" "tag tag tag per per" "foot foot foot cost acc" !important; }
+  /* «Listo»: «Registrar salida» es ancho; los botones bajan a su propia línea. */
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .bcf-card:has(.bcf-btn-salida) { grid-template-areas:"chk img sub sub sub" "tag tag tag per per" "foot foot foot cost cost" "acc acc acc acc acc" !important; }
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .rcu-res > .rcu-pend, html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .rcu-res > .rcu-ok { display:none; }
+  html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .rcu-res > div:nth-child(2) { display:block; }
+}
+
+/* Cabecera del lote: búsqueda y fechas junto al título; los botones en una sola línea. */
+html.bc-rlim.bc-rord #app #v-refurb .rcu-cab { flex-wrap:wrap; }
+html.bc-rlim.bc-rord #app #v-refurb .rcu-cab .rcu-filtros { margin:0; min-width:0; max-width:100%; }
+@media (min-width: 901px) {
+  html.bc-rlim.bc-rord #app #v-refurb .rcu-barra { align-items:stretch; }
+  html.bc-rlim.bc-rord #app #v-refurb .rcu-grupo-t { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  html.bc-rlim.bc-rord #app #v-refurb .rcu-chk-card { margin:0 !important; }
+}
+@media (min-width: 1700px) { html:not(.rcs-abierto).bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord .bcf-per-txt b { max-width:200px; } }
+@media (max-width: 480px) { html.bc-rlim.bc-rord #app #v-refurb .rcu-fechas > span:first-child { display:none; } html.bc-rlim.bc-rord #app #v-refurb .rcu-fechas input[type="date"] { padding:0 8px !important; } html.bc-rlim.bc-rord #app #v-refurb .rcu-cab .rcu-filtros { flex:1 1 100%; } }
+/* Navegador viejo sin subgrid: sin títulos de columna, pero las filas a todo lo ancho. */
+@supports not (grid-template-columns: subgrid) {
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord { align-items:stretch !important; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-cab { display:none; }
+html.bc-rlim.bc-rord #app #v-refurb #reacondEquiposLista.rord > .rord-g { display:flex; justify-content:space-between; padding:8px 12px; border-radius:12px; background:#eef2f7; }
+}

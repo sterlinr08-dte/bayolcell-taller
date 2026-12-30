@@ -29,7 +29,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
   });
   await p.waitForTimeout(1000); await p.evaluate(() => { reacondTabActual = 'todos'; abrirLoteReacond('L'); }); await p.waitForTimeout(1000);
   const t = `[${W}]`;
-  const abrir = async i => { await p.evaluate(() => BayolReacondCostado.cerrar(true)); await p.locator('#reacondEquiposLista .bcf-card').nth(i).locator('.bcf-tit').click(); await p.waitForTimeout(350); };
+  const abrir = async i => { await p.evaluate(() => BayolReacondCostado.cerrar(true)); await p.locator('#reacondEquiposLista .bcf-card').nth(i).locator('.bcf-sub').click(); await p.waitForTimeout(350); };
   const ver = () => p.evaluate(() => { const P = document.getElementById('rcsPanel'), B = document.getElementById('rcsPaso'), T = window.__BD.tablas, o = {};
     o.id = BayolReacondCostado.abierto(); o.paso = B.hidden ? null : B.innerText.trim(); o.pasoH = B.hidden ? 0 : Math.round(B.getBoundingClientRect().height);
     o.acs = [...P.querySelectorAll('#rcsAcs .rcs-ac')].map(x => x.innerText.trim()); o.tecs = [...P.querySelectorAll('[data-tec].rcs-ac')].map(x => x.innerText.trim());

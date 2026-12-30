@@ -30,7 +30,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
     o.img = Math.round(cards[0].querySelector('.bcf-media').getBoundingClientRect().height);
     o.abrir = cards.map(x => Math.round(x.querySelector('.bcf-abrir').getBoundingClientRect().height)); o.chk = cards.map(x => Math.round(x.querySelector('.bcf-chk-wrap').getBoundingClientRect().height));
     o.cortado = cards.filter(x => x.scrollWidth > x.clientWidth + 1).length;
-    o.datos = ['.bcf-tit', '.bcf-sub', '.bcf-tag', '.bcf-per', '.rcu-res'].every(s => { const e = cards[3].querySelector(s); return e && e.offsetParent && e.getBoundingClientRect().width > 10; });
+    o.datos = ['.bcf-sub', '.bcf-tag', '.bcf-per', '.rcu-res b'].every(s => { const e = cards[3].querySelector(s); return e && e.offsetParent && e.getBoundingClientRect().width > 10; });
     const k = cards[1].querySelector('.bcf-chk'); k.click(); await new Promise(r => setTimeout(r, 80)); o.marca = k.checked && cards[1].classList.contains('bcf-sel'); k.click();
     const d = document.documentElement; o.sw = d.scrollWidth - d.clientWidth;
     const oscuros = [...document.querySelectorAll('#reacondDetalleLote .rcu-barra .btn.btn-dark')].filter(x => x.offsetParent).map(x => getComputedStyle(x).backgroundColor); o.oscuros = oscuros; return o; });

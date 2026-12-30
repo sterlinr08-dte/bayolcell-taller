@@ -1835,6 +1835,9 @@ body{
 <!-- Reacondicionados «limpio» (12-nov-2026): apagar BC_RLIM=false o localStorage bc_reacond_limpio_off=1 -->
 <script>var BC_RLIM=true;try{if(BC_RLIM&&localStorage.getItem('bc_reacond_limpio_off')!=='1')document.documentElement.classList.add('bc-rlim');}catch(e){if(BC_RLIM)document.documentElement.classList.add('bc-rlim');}</script>
 <link rel="stylesheet" href="bc-reacond-limpio.css?v=20261217-rl3">
+<!-- Reacondicionados «ordenado por modelo» (29-dic-2026): apagar BC_RORD=false o localStorage bc_reacond_orden_off=1 -->
+<script>var BC_RORD=true;try{if(BC_RORD&&localStorage.getItem('bc_reacond_orden_off')!=='1')document.documentElement.classList.add('bc-rord');}catch(e){if(BC_RORD)document.documentElement.classList.add('bc-rord');}</script>
+<link rel="stylesheet" href="bc-reacond-orden.css?v=20261229-ro1">
 <link rel="stylesheet" href="bc-lote-arrastrar.css?v=20261106-la2">
 <!-- Buscar artículo con movimiento (dueño 31-oct-2026, opción C). Apagar: BC_BMO=false o localStorage bc_bmo_off=1 -->
 <script>var BC_BMO=true;try{if(BC_BMO&&localStorage.getItem('bc_bmo_off')!=='1')document.documentElement.classList.add('bc-bmo');}catch(e){if(BC_BMO)document.documentElement.classList.add('bc-bmo');}</script>
@@ -2021,7 +2024,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
                     <h2 style="margin:0;"><i class="ti ti-headset" style="color:#0891b2;"></i> Atención al Cliente</h2>
                     <div style="display:flex; gap:6px;">
-                        <button class="btn btn-blue" onclick="nav('recepcion')" style="font-size:12px;"><i class="ti ti-plus"></i> Nueva prefactura</button>
+                        <button class="btn btn-blue" onclick="_rpNuevaDesdeFuera()" style="font-size:12px;"><i class="ti ti-plus"></i> Nueva prefactura</button>
                         <button class="btn btn-light" onclick="refrescarVista(renderAtencionCliente, this)" style="font-size:12px;"><i class="ti ti-refresh"></i> Actualizar</button>
                     </div>
                 </div>
@@ -2772,7 +2775,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
                     </div>
                     <div class="card">
                         <h3 style="margin:0 0 15px 0; font-size:15px; font-weight:700;">Acciones del Sistema</h3>
-                        <button id="accion-recepcion" class="btn btn-blue" style="width:100%; margin-bottom:10px;" onclick="nav('recepcion')"><i class="ti ti-plus"></i> Nueva prefactura</button>
+                        <button id="accion-recepcion" class="btn btn-blue" style="width:100%; margin-bottom:10px;" onclick="_rpNuevaDesdeFuera()"><i class="ti ti-plus"></i> Nueva prefactura</button>
                         <button id="accion-compras" class="btn btn-light" style="width:100%; margin-bottom:10px;" onclick="nav('proveedores')"><i class="ti ti-shopping-cart"></i> Compras</button>
                         <button id="accion-articulos" class="btn btn-light" style="width:100%; margin-bottom:10px;" onclick="nav('articulos')"><i class="ti ti-database"></i> Catálogo</button>
                         <button id="accion-refurb" class="btn btn-light" style="width:100%;" onclick="nav('refurb')"><i class="ti ti-refresh"></i> Módulo Reacondicionados</button>
@@ -5811,7 +5814,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 
 <!-- taller-app.min.js la genera scripts/minificar.sh (robot de GitHub al cambiar taller-app.js). El código fuente sigue en taller-app.js. -->
 <script defer src="crm-ortografia.js?v=20261102-or1"></script>
-<script defer src="taller-app.min.js?v=20261228-desp7"></script>
+<script defer src="taller-app.min.js?v=20261229-tres2"></script>
 <script defer src="crm-estilos.js?v=20261110-c1"></script>
 <script defer src="taller-app-movil.js?v=20261027-m3"></script>
 <script defer src="conta-base.js?v=20261108-cb2"></script>
@@ -5821,7 +5824,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 <script defer src="conta-equilibrio.js?v=20261214-pe37"></script>
 <script defer src="conta-asientos-auto.js?v=20261109-aa1"></script>
 <script defer src="taller-recepcion.js?v=20261227-g30"></script>
-<script defer src="taller-prefactura.js?v=20261227-bfx1"></script>
+<script defer src="taller-prefactura.js?v=20261229-nva1"></script>
 <script defer src="bc-prefactura-pro.js?v=20261031-p2"></script>
 <script defer src="bc-prefactura-compacta.js?v=20261109-c2"></script>
 <script defer src="bc-etiquetas-pro.js?v=20261030-e1"></script>
@@ -5841,6 +5844,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 <script defer src="taller-ui-global.js?v=20261223-u2"></script>
 <script defer src="taller-ui-reacond.js?v=20261119-trt1"></script>
 <script defer src="bc-reacond-lotes.js?v=20261030-rlc1"></script>
+<script defer src="bc-reacond-orden.js?v=20261229-ro1"></script>
 <script defer src="bc-pistola-imei.js?v=20261103-pi1"></script>
 <script defer src="bc-buscador-motion.js?v=20261227-bmo3"></script>
 <script defer src="bc-rueda-fecha.js?v=20261227-rf3"></script>
@@ -5852,7 +5856,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 <script defer src="taller-reponer.js?v=20261126-rep2"></script>
 <script defer src="taller-esim.js?v=20261130-esim3"></script>
 <script defer src="taller-empleado-infoplus.js?v=20261223-emp1"></script>
-<script defer src="taller-caja-factura.js?v=20261227-caja41"></script>
+<script defer src="taller-caja-factura.js?v=20261230-caja43"></script>
 <script defer src="taller-arqueo.js?v=20261229-arq13"></script>
 <script defer src="bc-dialogos.js?v=20261024-d1"></script>
 <script defer src="bc-excel-real.js?v=20261105-x1"></script>
