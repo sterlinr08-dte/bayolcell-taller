@@ -14787,7 +14787,11 @@ async function enviarEquipoARevision(equipoId, btn) {
     if(btn && btn.disabled) return;
     if(btn) btn.disabled = true;
     try { await cambiarEstadoProceso(equipoId, 'listo_revision'); }
-    finally { if(btn) btn.disabled = false; }
+    finally {
+        // Si ya se envió, queda apagado hasta que la ventana se redibuje (con internet lento se podía tocar otra vez).
+        const eq = (cache.refurb || []).find(r => r.id === equipoId);
+        if(btn && (!eq || eq.estado_evaluacion !== 'listo_revision')) btn.disabled = false;
+    }
 }
 
 // Reabrir una tarea completada

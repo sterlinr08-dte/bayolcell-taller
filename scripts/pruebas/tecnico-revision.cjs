@@ -38,7 +38,13 @@ const ok = (n, v, d) => { if (!v) mal++; console.log((v ? 'PASS ' : 'FALLA ') + 
   await val(async () => { window.__falla = false; window.__D.equipo_piezas_pedidas = [{ id: 'z', equipo_id: 'eq1', pieza_nombre: 'Pantalla', cantidad: 1, estado: 'entregada', agregada_por_tecnico: true }]; await loadAll(); await abrirPanelProceso('eq1'); });
   ok(n('con una pieza pendiente avisa y no deja enviar'), await val(() => _reacondTienePiezasPendientes(cache.piezasReacond)) && await boton.count() === 0 && /Falta recibir una pieza/.test(await p.locator('#modalPanelProceso').innerText()));
   await val(async () => { window.__D.equipo_piezas_pedidas = []; sessionUser.id = 'otro'; await loadAll(); await abrirPanelProceso('eq1'); }); ok(n('a otro técnico no le sale'), await boton.count() === 0);
-  await val(async () => { sessionUser.id = 'tec1'; window.__esc = []; await abrirPanelProceso('eq1'); }); await boton.dblclick(); await p.waitForTimeout(900);
-  ok(n('el botón lo manda a revisión'), await val(() => window.__D.equipos_refurbish[0].estado_evaluacion === 'listo_revision')); ok(n('doble toque: una sola vez en el historial'), await val(() => window.__D.equipo_historial.length === 1), await val(() => window.__esc));
-  ok(n('ya enviado, el botón desaparece'), await boton.count() === 0); ok(n('sin errores'), !errs.length, errs);
+  await val(async () => { sessionUser.id = 'tec1'; window.__esc = []; await abrirPanelProceso('eq1'); }); 
+  await val(() => { const o = window.abrirPanelProceso; window.abrirPanelProceso = async id => { await new Promise(r => setTimeout(r, 700)); return o(id); }; }); // red lenta al redibujar
+  await boton.dblclick(); await p.waitForTimeout(450); await p.evaluate(() => { const x = [...document.querySelectorAll('#modalPanelProceso button')].find(b => /Enviar a revisión/.test(b.textContent)); if (x) x.click(); }); await p.waitForTimeout(1300);
+  ok(n('el botón lo manda a revisión'), await val(() => window.__D.equipos_refurbish[0].estado_evaluacion === 'listo_revision')); ok(n('doble toque y otro toque con la red lenta: una sola vez en el historial'), await val(() => window.__D.equipo_historial.length === 1), await val(() => window.__esc));
+  ok(n('ya enviado, el botón desaparece'), await boton.count() === 0); 
+  // Órdenes de clientes: misma casilla
+  await val(() => { window.__esc = []; window.__nota = null; const d = document.createElement('div'); d.id = 'zOrden'; d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#fff'; d.innerHTML = construirSeccionTareas('orden', 'o1', [{ id: 'to', tipo: 'orden', ref_id: 'o1', descripcion: 'Pantalla', tecnico_id: 'tec1', estado: 'pendiente' }], false, false); document.body.appendChild(d); });
+  const co = p.locator('#zOrden input[type=checkbox]'); await co.click(); await p.waitForTimeout(200); ok(n('orden: cancelar la nota desmarca y no guarda'), !(await co.isChecked()) && await val(() => window.__esc.length === 0)); ok(n('orden: no ofrece enviar a revisión'), !/Enviar a revisión/.test(await p.locator('#zOrden').innerText()));
+  ok(n('sin errores'), !errs.length, errs);
 })); await b.close(); console.log(mal ? mal + ' FALLAS' : 'TODO BIEN'); process.exit(mal ? 1 : 0); })().catch(e => { console.error(e); process.exit(1); });

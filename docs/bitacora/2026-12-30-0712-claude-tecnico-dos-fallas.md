@@ -12,6 +12,8 @@
 - La casilla vuelve a como estaba al cancelar la nota o si no se pudo guardar (al marcar y al reabrir).
 - Textos: «¿Marcar el equipo como FINALIZADO para que la administración lo reciba?» → «¿Enviar el equipo a revisión?»; «Sí, continuar» → «Enviar a revisión».
 
-**Pruebas:** `scripts/pruebas/tecnico-revision.cjs` (nueva, 390 y 1280 px) y las de Reacondicionados (proceso, orden, flujo completo, pistola del técnico, costado y asignar). No se probó con una cuenta real.
+**Pruebas:** `scripts/pruebas/tecnico-revision.cjs` (nueva, 390 y 1280 px) y las de Reacondicionados (proceso, orden, pistola del técnico, costado, asignar, interfaz, fase 2 y limpio). La casilla se probó también en las órdenes de clientes.
+
+**No termina:** `reacond-flujo-completo.cjs` se cuelga igual en `main`: no conoce la ventana de probar el eSIM que salió después. Aquí pasa hasta el paso 7b (tareas hechas → calidad), que es el tramo de este cambio; del paso 8 en adelante no se verificó con ella. No se probó con una cuenta real.
 
 **Estado:** rama `claude/tecnico-dos-fallas`, sin publicar. Espera el OK del dueño.
