@@ -16,6 +16,7 @@
   // Mismo modelo aunque venga con o sin «CELULAR», GB o espacios de más.
   function clave(m) {
     return String(m || 'Sin modelo').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+      .replace(/^\s*(IPHONE|APPLE|SAMSUNG|ALCATEL|XIAOMI)\s+(?=CELULAR\b)/, '') // «IPHONE CELULAR IPHONE 11» es el mismo modelo
       .replace(/\b(CELULAR|APPLE)\b/g, ' ').replace(/\b\d+\s*(GB|TB)\b/g, ' ').replace(/\s+/g, ' ').trim() || 'SIN MODELO';
   }
   // El mismo costo que muestra cada fila: compra + repuestos + envío.
@@ -26,7 +27,7 @@
     var orden = []; grupos = {};
     lista.forEach(function (x) {
       var k = clave(x.eq.modelo), g = grupos[k];
-      if (!g) { g = grupos[k] = { nombre: String(x.eq.modelo || 'Sin modelo').replace(/^\s*celular\s+/i, ''), items: [], costo: 0 }; orden.push(g); }
+      if (!g) { g = grupos[k] = { nombre: String(x.eq.modelo || 'Sin modelo').replace(/^\s*(?:(?:iphone|apple|samsung|alcatel|xiaomi)\s+)?celular\s+/i, ''), items: [], costo: 0 }; orden.push(g); }
       g.items.push(x); g.costo += costoDe(x.eq);
     });
     return orden.reduce(function (a, g) { return a.concat(g.items); }, []);
