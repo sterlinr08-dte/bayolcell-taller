@@ -8,6 +8,7 @@ const ok = (n, v, d) => { if (!v) mal++; console.log((v ? 'PASS ' : 'FALLA ') + 
   await ctx.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://127.0.0.1')) return r.continue(); if (/supabase-js/.test(u)) return r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(STUB, 'utf8') });
     if (TB && /tabler/.test(u)) { const f = /css(\?|$)/.test(u) ? TB + '/t.css' : TB + '/fonts/' + u.split('?')[0].split('/').pop(); if (fs.existsSync(f)) return r.fulfill({ contentType: /css$/.test(f) ? 'text/css' : 'font/woff2', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) }); }
     r.fulfill({ status: 200, contentType: /css/.test(u) ? 'text/css' : 'application/javascript', body: '' }); });
+  await ctx.addInitScript(() => { window.BC_PTEC = false; }); // aquí se prueba la ventana anterior y las órdenes; la nueva, en tecnico-panel.cjs
   const p = await ctx.newPage(), errs = []; p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message.slice(0, 160)));
   await p.goto('http://127.0.0.1:' + (process.env.PUERTO || 8788) + '/taller.html'); await p.waitForTimeout(3000);
   await p.evaluate(async () => {

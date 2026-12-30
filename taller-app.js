@@ -14901,19 +14901,22 @@ async function abrirPanelProceso(equipoId) {
     let fallas = [];
     let devsPrev = [];
     let tareas = [];
+    let malCarga = false; // no se pudieron leer las piezas o las fallas
     try {
         const [pzRes, flRes, devRes, tkRes] = await Promise.all([
             supabaseClient.from('equipo_piezas_pedidas').select('*').eq('equipo_id', equipoId).order('creado_en', { ascending: true }),
             supabaseClient.from('equipo_fallas').select('*').eq('equipo_id', equipoId),
             supabaseClient.from('equipo_devoluciones').select('*').eq('equipo_id', equipoId).order('fecha_devolucion', { ascending: false }),
-            supabaseClient.from('tareas_trabajo').select('*').eq('tipo', 'equipo').eq('ref_id', equipoId).order('creado_en', { ascending: true }).then(r => r, () => ({ data: [], error: null }))
+            supabaseClient.from('tareas_trabajo').select('*').eq('tipo', 'equipo').eq('ref_id', equipoId).order('creado_en', { ascending: true }).then(r => r, (e) => ({ data: [], error: e || true }))
         ]);
+        malCarga = !!(pzRes.error || tkRes.error);
         piezas = pzRes.data || [];
         fallas = flRes.data || [];
         devsPrev = devRes.data || [];
         tareas = (tkRes && tkRes.data) || [];
         _tareasEquipoActual = tareas;
     } catch(e) {
+        malCarga = true;
         logError('Cargar panel proceso', e);
     }
     
@@ -15249,7 +15252,11 @@ async function abrirPanelProceso(equipoId) {
         modal.className = 'modal-backdrop';
         document.body.appendChild(modal);
     }
-    modal.innerHTML = modalHtml;
+    // 30-dic-2026: ventana nueva del técnico (taller-panel-tecnico.js). Si está apagada o falla, sale la de siempre.
+    let htmlNuevo = null;
+    try { htmlNuevo = window.bcPanelTecnico ? window.bcPanelTecnico({ eq, piezas, tareas, devsPrev, estado, tecnico, tecnicoAnterior, malCarga, pasos: pasos.filter((p, i) => canGoto(i)).map(p => p.id) }) : null; }
+    catch(e) { logError('Panel del técnico', e); }
+    modal.innerHTML = htmlNuevo || modalHtml;
     modal.classList.add('active');
     // Re-inyectar botón Volver en este modal dinámico
     if(typeof inyectarBotonesVolver === 'function') inyectarBotonesVolver();
@@ -15428,7 +15435,7 @@ async function cambiarEstadoProceso(equipoId, nuevoEstado, notaHistorial) {
         }]);
         toast('Estado actualizado.');
         await loadAll();
-        abrirPanelProceso(equipoId);
+        await abrirPanelProceso(equipoId);
         if(reacondLoteAbiertoId) renderDetalleLoteReacond();
     } catch(e) {
         logError('Cambiar estado proceso', e);
@@ -15445,7 +15452,7 @@ async function marcarPiezaEntregada(piezaId) {
         }).eq('id', piezaId);
         if(error) throw error;
         toast('📦 Pieza marcada como entregada. Esperando confirmación del técnico.');
-        if(_panelProcesoEquipoId) abrirPanelProceso(_panelProcesoEquipoId);
+        if(_panelProcesoEquipoId) await abrirPanelProceso(_panelProcesoEquipoId);
     } catch(e) {
         logError('Marcar pieza entregada', e);
         toastError(getFriendlyError(e));
@@ -15466,7 +15473,7 @@ async function marcarPiezaRecibida(piezaId) {
         if(!upd || !upd.length) {
             toast('Ya estaba recibida. No se descontó stock de nuevo.');
             await loadAll();
-            if(_panelProcesoEquipoId) abrirPanelProceso(_panelProcesoEquipoId);
+            if(_panelProcesoEquipoId) await abrirPanelProceso(_panelProcesoEquipoId);
             return;
         }
         // Bajar del stock del inventario (solo si está vinculada con pieza_id)
@@ -15475,7 +15482,7 @@ async function marcarPiezaRecibida(piezaId) {
         }
         toast('✅ Pieza confirmada como recibida. Stock actualizado.');
         await loadAll();
-        if(_panelProcesoEquipoId) abrirPanelProceso(_panelProcesoEquipoId);
+        if(_panelProcesoEquipoId) await abrirPanelProceso(_panelProcesoEquipoId);
     } catch(e) {
         logError('Marcar pieza recibida', e);
         toastError(getFriendlyError(e));
@@ -15511,7 +15518,7 @@ async function solicitarDevolucionPieza(piezaId) {
         }).eq('id', piezaId);
         if(error) throw error;
         toast('🔄 Devolución solicitada. Esperando aprobación del admin.');
-        if(_panelProcesoEquipoId) abrirPanelProceso(_panelProcesoEquipoId);
+        if(_panelProcesoEquipoId) await abrirPanelProceso(_panelProcesoEquipoId);
     } catch(e) {
         logError('Solicitar devolución pieza', e);
         toastError(getFriendlyError(e));
@@ -15553,7 +15560,7 @@ async function aprobarDevolucionPieza(piezaId) {
         
         toast('✅ Devolución aprobada. Pieza devuelta y costo actualizado.');
         await loadAll();
-        if(_panelProcesoEquipoId) abrirPanelProceso(_panelProcesoEquipoId);
+        if(_panelProcesoEquipoId) await abrirPanelProceso(_panelProcesoEquipoId);
     } catch(e) {
         logError('Aprobar devolución pieza', e);
         toastError(getFriendlyError(e));
@@ -15570,7 +15577,7 @@ async function rechazarDevolucionPieza(piezaId) {
         }).eq('id', piezaId);
         if(error) throw error;
         toast('La devolución fue rechazada. La pieza sigue asignada.');
-        if(_panelProcesoEquipoId) abrirPanelProceso(_panelProcesoEquipoId);
+        if(_panelProcesoEquipoId) await abrirPanelProceso(_panelProcesoEquipoId);
     } catch(e) {
         logError('Rechazar devolución pieza', e);
         toastError(getFriendlyError(e));
@@ -15687,7 +15694,7 @@ async function recibirEquipoReasignado(equipoId, modo) {
         
         toast(modo === 'limpio' ? '📦 Equipo recibido limpio. Puede solicitar piezas nuevas.' : '📦 Equipo recibido con sus piezas.');
         await loadAll();
-        if(_panelProcesoEquipoId) abrirPanelProceso(_panelProcesoEquipoId);
+        if(_panelProcesoEquipoId) await abrirPanelProceso(_panelProcesoEquipoId);
     } catch(e) {
         logError('Recibir equipo reasignado', e);
         toastError(getFriendlyError(e));
@@ -15703,7 +15710,7 @@ async function aprobarPiezaExtra(piezaId) {
         }).eq('id', piezaId);
         if(error) throw error;
         toast('Pieza extra aprobada.');
-        if(_panelProcesoEquipoId) abrirPanelProceso(_panelProcesoEquipoId);
+        if(_panelProcesoEquipoId) await abrirPanelProceso(_panelProcesoEquipoId);
     } catch(e) {
         logError('Aprobar pieza extra', e);
         toastError(getFriendlyError(e));
@@ -15717,7 +15724,7 @@ async function rechazarPiezaExtra(piezaId) {
         const { error } = await supabaseClient.from('equipo_piezas_pedidas').update({ estado: 'rechazada' }).eq('id', piezaId);
         if(error) throw error;
         toast('Pieza rechazada.');
-        if(_panelProcesoEquipoId) abrirPanelProceso(_panelProcesoEquipoId);
+        if(_panelProcesoEquipoId) await abrirPanelProceso(_panelProcesoEquipoId);
     } catch(e) {
         logError('Rechazar pieza', e);
         toastError(getFriendlyError(e));
@@ -18933,7 +18940,7 @@ async function agregarPiezaExtra(equipoId) {
         }]);
         if(error) throw error;
         toast('Pieza extra · espera aprobación');
-        if(_panelProcesoEquipoId) abrirPanelProceso(_panelProcesoEquipoId);
+        if(_panelProcesoEquipoId) await abrirPanelProceso(_panelProcesoEquipoId);
     } catch(e) {
         logError('Agregar pieza extra', e);
         toastError(getFriendlyError(e));
@@ -18954,7 +18961,7 @@ async function solicitarPiezaDeFalla(equipoId, nombreEnc) {
         if(error) throw error;
         toast('✅ Pieza solicitada: ' + nombre + '. Aparece en Piezas Solicitadas.');
         await loadAll();
-        if(_panelProcesoEquipoId) abrirPanelProceso(_panelProcesoEquipoId);
+        if(_panelProcesoEquipoId) await abrirPanelProceso(_panelProcesoEquipoId);
     } catch(e) { logError('Solicitar pieza de falla', e); toastError(getFriendlyError(e)); }
 }
 // Acceso rápido: ir a Piezas Solicitadas en la pestaña de Reacondicionados
@@ -18975,7 +18982,7 @@ async function agregarFallaAdicional(equipoId) {
         if(e2) throw e2;
         toast('Falla adicional agregada');
         await loadAll();
-        if(_panelProcesoEquipoId) abrirPanelProceso(_panelProcesoEquipoId);
+        if(_panelProcesoEquipoId) await abrirPanelProceso(_panelProcesoEquipoId);
     } catch(e) { logError('Agregar falla adicional', e); toastError(getFriendlyError(e)); }
 }
 
