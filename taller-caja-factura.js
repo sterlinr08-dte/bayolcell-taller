@@ -781,7 +781,7 @@
   function decir(x, msg) {
     if (!window.bcMov) { aviso(msg, 'error'); return; }
     if (_dice) clearTimeout(_dice.t); var yo = _dice = { x: x, msg: msg, est: ESTADO, nuevo: true };
-    yo.t = setTimeout(function () { if (_dice !== yo) return; _dice = null; var i = campoDe(yo); if (i && i._bcm) window.bcMov.quita(i); }, 6000);
+    yo.t = setTimeout(function () { if (_dice !== yo) return; _dice = null; var i = campoDe(yo); if (i && i._bcm) window.bcMov.quita(i); }, 4000);
   }
   function campoDe(z) { return z.est !== ESTADO ? null : z.x ? document.querySelector('#bccfCuerpo input[data-p="' + (ESTADO.carro || []).indexOf(z.x) + '"]') : document.getElementById('bccfDesc'); }
   function ponerDice() {
