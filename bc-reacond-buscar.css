@@ -1,0 +1,19 @@
+/* BAYOL CELL · Buscador del lote al lado de «Marcar todos» (30-dic-2026). Va con bc-reacond-buscar.js. */
+#v-refurb .rcu-grupo > .bcbp-marco { flex: none; align-self: center; margin: 0; }
+#rbusPie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; min-height: 44px; }
+html body #app #v-refurb .bcBusca.open #reacondBusq#reacondBusq#reacondBusq:is(:focus, :focus-visible) { box-shadow: none !important; outline: none !important; }
+#reacondEquiposLista { scroll-margin-top: 70px; }
+.rcu-barra > #rbusPie { flex: 1 1 100%; min-width: 0; margin: 0; }
+#rbusPie[hidden] { display: none; }
+#rbusPie .rbus-n { font-size: 14px; font-weight: 700; color: #0f172a; padding: 0 4px; font-variant-numeric: tabular-nums; }
+#rbusPie .rbus-no { font-size: 14px; font-weight: 600; color: #b91c1c; background: #fef2f2; border-radius: 22px; min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; }
+#rbusPie .rbus-ch { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid rgba(15,23,42,.12); background: #fff; color: #1d4ed8; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: none; }
+#rbusPie .rbus-ch b { color: #475569; font-variant-numeric: tabular-nums; }
+#rbusPie .rbus-ch:active { transform: scale(.97); }
+#rbusPie .rbus-ch:focus-visible { outline: 3px solid #2563eb; outline-offset: 1px; }
+@media (hover: hover) { #rbusPie .rbus-ch:hover { background: #eff6ff; } }
+#reacondEquiposLista .rbus-m { background: #fde68a; color: inherit; border-radius: 4px; padding: 0 1px; }
+/* Celular: el campo abierto toma su propia línea y «Marcar todos», «Asignar» y «Pasar a» siguen a la vista. */
+@media (max-width: 768px) { html #app #v-refurb .rcu-grupo > .bcbp-marco.open { order: -1; flex: 1 1 100%; width: 100% !important; } }
+@media (max-width: 600px) { #rbusPie { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #rbusPie > * { flex: none; } }
+@media print { #rbusPie { display: none; } }

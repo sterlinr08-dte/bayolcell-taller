@@ -134,11 +134,11 @@
   }
   function calcularComision() {
     var D = st.datos, C = st.com; if (!D || !C) return null;
-    var por = {}; function f(v) { return por[v] || (por[v] = { v: v, contado: 0, devCont: 0, ingresos: 0, nIng: 0 }); }
+    var por = {}; function f(v) { return por[v] || (por[v] = { v: v, contado: 0, devCont: 0, ingresos: 0, nIng: 0, rec: {} }); }
     D.lineas.forEach(function (l) { if (/^CO/.test(l[0])) f(l[2]).contado += l[6]; });
     (D.devoluciones || []).forEach(function (d) { if (/^CNCO/.test(d.factura)) f(d.vendedora).devCont += d.monto; });
-    (C.cobros || []).forEach(function (c) { var x = f(c.vendedora); x.ingresos += c.monto; x.nIng++; });
-    var pct = C.pct, filas = Object.keys(por).map(function (k) { var x = por[k]; x.base = x.contado - x.devCont + x.ingresos; x.com = pct != null ? x.base * pct / 100 : null; return x; })
+    (C.cobros || []).forEach(function (c) { var x = f(c.vendedora); x.ingresos += c.monto; if (!x.rec[c.recibo]) { x.rec[c.recibo] = 1; x.nIng++; } });
+    var pct = C.pct, filas = Object.keys(por).map(function (k) { var x = por[k]; x.base = x.contado - x.devCont + x.ingresos; x.com = pct != null && x.v ? x.base * pct / 100 : null; return x; })
       .filter(function (x) { return Math.abs(x.base) > 0.005 || x.contado || x.ingresos; })
       .sort(function (a, b) { return b.base - a.base; });
     var tot = filas.reduce(function (t, x) { t.contado += x.contado; t.devCont += x.devCont; t.ingresos += x.ingresos; t.base += x.base; t.com += x.com || 0; return t; }, { contado: 0, devCont: 0, ingresos: 0, base: 0, com: 0 });
