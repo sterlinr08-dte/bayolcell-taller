@@ -1531,6 +1531,10 @@ function _incEnRango(r) {
 // Rango de la quincena actual, independiente del filtro que tenga puesto
 // el admin en su pantalla (esa es una variable global compartida que no
 // debe usarse como fuente de verdad para el resumen propio del técnico).
+// 29-dic-2026 · Fecha y hora de República Dominicana (UTC-4 todo el año). toISOString() da la hora universal: después de
+// las 8 p. m. ya decía «mañana» y así salían la prefactura y el ticket.
+function _fechaRD(d) { return new Date((d || new Date()).getTime() - 4 * 3600000).toISOString().slice(0, 10); }
+function _horaRD(d) { return new Date((d || new Date()).getTime() - 4 * 3600000).toISOString().slice(11, 19); }
 function _quincenaActualRango() {
     const hoy = new Date(); hoy.setHours(0,0,0,0);
     const y = hoy.getFullYear(), m = hoy.getMonth(), primera = hoy.getDate() <= 15;
@@ -1573,7 +1577,7 @@ async function renderIncentivos() {
     const tecs = (cache.tecnicos || []).filter(t => t.activo !== false).sort((a,b) => (a.nombre||'').localeCompare(b.nombre||''));
     const opts = tecs.map(t => `<option value="${t.id}" ${t.id===_incUltimoTecnico?'selected':''}>${escapeHtml(t.nombre || t.usuario || 'Técnico')}</option>`).join('');
     const selTipo = t => _incUltimoTipo===t ? 'selected' : '';
-    const hoy = new Date().toISOString().slice(0,10);
+    const hoy = _fechaRD();
 
     // ===== Estilos compactos del módulo (scoped a #incentivosContenido) =====
     const _incCSS = `<style>
@@ -1729,7 +1733,10 @@ async function renderIncentivos() {
     { const _ce = document.getElementById('incListaCount'); if(_ce) _ce.textContent = '(' + _incUltimoTotal + ')'; }
 }
 function _incLimpiarFiltros() { _incFiltroTec=''; _incFiltroEstado=''; _incDesde=''; _incHasta=''; _incQuincenaSel=null; _incBuscar=''; _incPage=1; renderIncentivos(); }
+// 29-dic-2026 · Candado: dos toques seguidos en «Guardar» registraban el mismo servicio dos veces.
+let _incGuardando = false;
 async function guardarIncentivo() {
+    if(_incGuardando) return;
     if(!isAdminUser()) { toast('Solo administradores.', 'error'); return; }
     const tecSel = document.getElementById('incTecnico');
     const tecnico_id = tecSel?.value || '';
@@ -1738,7 +1745,7 @@ async function guardarIncentivo() {
     const mf = parseFloat(document.getElementById('incMontoFactura')?.value) || 0;
     if(mf <= 0) { toast('El monto de la factura es obligatorio.', 'error'); const e = document.getElementById('incMontoFactura'); if(e) e.focus(); return; }
     const ticket = (document.getElementById('incTicket')?.value || '').trim() || null;
-    const fecha = document.getElementById('incFecha')?.value || new Date().toISOString().slice(0,10);
+    const fecha = document.getElementById('incFecha')?.value || _fechaRD();
     const servicios = _srvLeer('inc').filter(s => Number(s.incentivo) > 0);
     if(!servicios.length) { toast('Agregue al menos un servicio con incentivo.', 'error'); return; }
     // BLOQUEO de duplicados exactos: mismo ticket + mismo tipo + mismo técnico (reparación/pulido)
@@ -1758,6 +1765,7 @@ async function guardarIncentivo() {
         tipo: s.tipo, monto_incentivo: Number(s.incentivo), estado: 'validado',
         nota: s.nota || null, creado_por
     }));
+    _incGuardando = true;
     try {
         const { error } = await supabaseClient.from('taller_incentivos').insert(filas);
         if(error) throw error;
@@ -1766,6 +1774,7 @@ async function guardarIncentivo() {
         await renderIncentivos();
         setTimeout(() => { const t = document.getElementById('incTicket'); if(t) t.focus(); }, 60);
     } catch(e) { console.error('guardarIncentivo', e); toast('No se pudo registrar.', 'error'); }
+    finally { _incGuardando = false; }
 }
 async function setEstadoIncentivo(id, estado) {
     // Pagar/revertir pago = solo admin. Validar/quitar validación = admin o permiso.
@@ -2366,7 +2375,7 @@ async function renderMisIncentivos(targetId) {
         const { data } = await supabaseClient.from('taller_incentivos').select('*').eq('tecnico_id', yo).order('creado_en', { ascending: false });
         _incCache = data || [];
     } catch(e) { _incCache = []; }
-    const hoy = new Date().toISOString().slice(0,10);
+    const hoy = _fechaRD();
     const ci = 'style="padding:6px 9px; font-size:12px; border-radius:8px;" onkeydown="if(event.key===\'Enter\')guardarMiIncentivo()"';
     const srvIni = [{ tipo: _incUltimoTipo || 'reparacion', incentivo: (_incUltimoTipo === 'pulido' ? INC_PULIDO : INC_REPARACION), nota: '' }];
     let html = `<div class="card" style="margin-bottom:10px; padding:12px;">
@@ -2445,12 +2454,13 @@ function renderRegistroTickets() {
     cont.innerHTML = html;
 }
 async function guardarMiIncentivo() {
+    if(_incGuardando) return;
     const yo = sessionUser?.id;
     if(!yo) { toast('No se pudo identificar su usuario.', 'error'); return; }
     const mf = parseFloat(document.getElementById('miMontoFactura')?.value) || 0;
     if(mf <= 0) { toast('El monto de la factura es obligatorio.', 'error'); const e = document.getElementById('miMontoFactura'); if(e) e.focus(); return; }
     const ticket = (document.getElementById('miTicket')?.value || '').trim() || null;
-    const fecha = document.getElementById('miFecha')?.value || new Date().toISOString().slice(0,10);
+    const fecha = document.getElementById('miFecha')?.value || _fechaRD();
     const servicios = _srvLeer('mi').filter(s => Number(s.incentivo) > 0);
     if(!servicios.length) { toast('Agregue al menos un servicio con incentivo.', 'error'); return; }
     const nombre = sessionUser?.nombre || sessionUser?.usuario || 'Técnico';
@@ -2470,6 +2480,7 @@ async function guardarMiIncentivo() {
         fecha, ticket, monto_factura: mf, tipo: s.tipo, monto_incentivo: Number(s.incentivo), estado: 'pendiente',
         nota: s.nota || null, creado_por: nombre
     }));
+    _incGuardando = true;
     try {
         const { error } = await supabaseClient.from('taller_incentivos').insert(filas);
         if(error) throw error;
@@ -2478,6 +2489,7 @@ async function guardarMiIncentivo() {
         await renderMisIncentivos();
         setTimeout(() => { const t = document.getElementById('miTicket'); if(t) t.focus(); }, 60);
     } catch(e) { console.error('guardarMiIncentivo', e); toast('No se pudo registrar.', 'error'); }
+    finally { _incGuardando = false; }
 }
 async function renderWebVisitas() {
     if(!isAdminUser()) return;
@@ -2527,7 +2539,7 @@ function _iniciarVistaRestaurada(v) {
         else if(v === 'misIncentivos' && typeof renderMisIncentivos === 'function') renderMisIncentivos();
         else if(v === 'proveedores') { if(typeof volverListaProveedores === 'function') volverListaProveedores(); var sc = localStorage.getItem('bayol_subtab_compras'); if(sc && sc !== 'compras' && typeof cambiarTab === 'function') cambiarTab(sc); }
         else if(v === 'configuracion' && typeof cambiarMainTabConfig === 'function') cambiarMainTabConfig(localStorage.getItem('bayol_subtab_config') || 'tecnicos');
-        else if(v === 'recepcion') { if(typeof _rpCargarPrefacturas === 'function') _rpCargarPrefacturas().then(function(){ if(typeof _rpInit === 'function') _rpInit(); if(typeof renderRecepcionesRealizadas === 'function') renderRecepcionesRealizadas(); }); }
+        else if(v === 'recepcion') { if(typeof _rpCargarPrefacturas === 'function') _rpCargarPrefacturas().then(function(){ if(typeof _rpAlEntrar === 'function') _rpAlEntrar(); if(typeof renderRecepcionesRealizadas === 'function') renderRecepcionesRealizadas(); }); }
         else if(v === 'arqueo' && typeof window.renderArqueo === 'function') window.renderArqueo();
         else if(v === 'facturar' && typeof window.renderFacturar === 'function') window.renderFacturar();
         else if(v === 'despachos' && typeof renderDespachos === 'function') renderDespachos();
@@ -2739,7 +2751,7 @@ function nav(v, btn) {
     if(v === 'arqueo') { setTimeout(() => { if(typeof window.renderArqueo === 'function') window.renderArqueo(); }, 50); }
     if(v === 'recepcion') { setTimeout(async () => {
         if(typeof _rpCargarPrefacturas === 'function') await _rpCargarPrefacturas();
-        if(typeof _rpInit === 'function') _rpInit();
+        if(typeof _rpAlEntrar === 'function') _rpAlEntrar();
         if(typeof renderRecepcionesRealizadas === 'function') renderRecepcionesRealizadas();
         // Recargar fallas comunes desde la BD para reflejar cambios hechos en Config
         try {
@@ -22046,8 +22058,8 @@ async function _prefCrear() {
     if(!_pref.items.length) return toast('Agregue al menos un artículo.', 'error');
     const total = _pref.items.reduce((s, it) => s + (Number(it.precio) * Number(it.cant)), 0);
     const now = new Date();
-    const fecha = now.toISOString().slice(0, 10);
-    const hora = now.toTimeString().slice(0, 8);
+    const fecha = _fechaRD(now);
+    const hora = _horaRD(now);
     const model = {
         codprefactura: '', total, codcliente: _pref.codcliente || '1', impuesto: 0, descuento: 0, descuentototal: 0,
         nombre: (_pref.nombre || 'CONTADO').trim() || 'CONTADO', codempleado: _codVendedorPrefactura(_pref.codempleado), codnivelprecio: Number(_pref.nivel) || 1,
@@ -22162,7 +22174,35 @@ function _prefCliElegir(cod) {
 //   La recepción arma la prefactura de Info Plus en la misma pantalla.
 // ============================================================
 let _rpState = null;
+// 29-dic-2026 · Al volver a Prefactura no se borra lo que está a medias. Solo se empieza en blanco si no hay nada sin
+// guardar, si viene una prefactura u orden por cargar, o si lo anterior ya se guardó con su equipo (_rpSoltar).
+let _rpSoltar = false;
+function _rpSinGuardar() {
+    const s = _rpState;
+    if(!s || s.estado === 'facturada' || (s.codprefactura && s.estado === 'sincronizada')) return false;
+    return !!((s.items || []).length || s.ordenId || s.codprefactura || String(s.codcliente || '1') !== '1');
+}
+function _rpAlEntrar() {
+    if(_rpPendingLoad || _rpSoltar || !_rpSinGuardar()) return _rpInit();
+    // Lo que está a medias se guarda aparte: _rpInit vuelve a armar las listas (tienda, vendedor y técnico, con sus
+    // candados) y después se repone. Una lista fija no se cambia, salvo que sea la de una prefactura ya creada.
+    const st = _rpState, el = id => document.getElementById(id);
+    const antes = ['rxAlmacen', 'rxVendedor', 'rxTecnico', 'rxNivel'].map(id => [id, (el(id) || {}).value]);
+    const chip = (el('rxClienteChip') || {}).innerHTML, tocado = el('rxAlmacen')?.dataset.tocado;
+    _rpInit();
+    _rpState = st;
+    antes.forEach(([id, v]) => { const x = el(id); if(x && v && (st.codprefactura || !x.disabled) && [...x.options].some(o => o.value === v)) x.value = v; });
+    if(tocado && el('rxAlmacen')) el('rxAlmacen').dataset.tocado = tocado;
+    if(chip && el('rxClienteChip')) el('rxClienteChip').innerHTML = chip;
+    _rpRenderCart(); _rpRenderResumen();
+}
+// Botones «Nueva prefactura» de Inicio y Atención: si hay una a medias, pregunta antes (el mismo aviso de «Nueva»).
+function _rpNuevaDesdeFuera() {
+    const hay = _rpSinGuardar(); nav('recepcion');
+    if(hay && typeof window.bcPrefacturaNueva === 'function') window.bcPrefacturaNueva();
+}
 function _rpInit() {
+    _rpSoltar = false;
     _rpState = { items: [], codcliente: '1', infoNombre: 'CLIENTE DE CONTADO', codprefactura: null, localId: null, estado: 'pendiente', nivel: (document.getElementById('c_tipo')?.value === 'tienda' ? 2 : 1) };
     const nvSel = document.getElementById('rxNivel'); if(nvSel) nvSel.value = String(_rpState.nivel);
     const alm = document.getElementById('rxAlmacen');
@@ -22590,7 +22630,7 @@ async function _rpArmarModelo() {
         // nunca se cuente dos veces. El total que ve el cliente aquí es el que calcula Info Plus.
         descuento: _tt.subtotal > 0 ? Math.round((_tt.descuento || 0) / _tt.subtotal * 1000000) / 10000 : 0, descuentototal: _tt.descuento || 0,
         nombre, codempleado: vend, codnivelprecio: nivel, codlocalidad: String(almacen), credito: false,
-        fecha: now.toISOString().slice(0, 10), hora: now.toTimeString().slice(0, 8),
+        fecha: _fechaRD(now), hora: _horaRD(now),
         // 22-oct-2026 · Comprobado por el dueño (prefactura 118932): el comentario sale en Info Plus en el campo
         // «Comentario» (`comentario`). `contrato` va vacío, como pide el modelo.
         // 22-oct-2026 (dueño): toda prefactura hecha desde el taller se identifica en Info Plus con el comentario fijo
@@ -26413,6 +26453,7 @@ async function guardarRecepcion(imprimir) {
             imprimirTicketRecepcion(insO.data, imprimirCredenciales);
         }
         limpiarRecepcion();
+        _rpSoltar = true; // ya quedó guardado: al volver se empieza en blanco
         await loadAll();
         nav("ordenes");
         return insO.data;
