@@ -11854,6 +11854,24 @@ function _nominaMesShift(delta) {
     _nominaCalcPeriodo(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, _nominaGen.quincena);
     _renderNominaGenerar();
 }
+// Días descontados (30-dic-2026, dueño: «que solo ponga la cantidad de días y calcule automáticamente»).
+// Se escriben DÍAS; el monto = sueldo ÷ días laborables × días. En la base se sigue guardando el monto (dias_descontado), que es lo
+// que usan la contabilidad, los reportes y el banco. Al reabrir, los días salen de ese monto.
+const NOM_MAX_DIAS_DESC = 16; // una quincena no tiene más: si pasa de ahí, casi seguro escribieron el dinero
+function _nominaMontoDias(sueldo, base, dias) { return Math.round((Number(sueldo) || 0) / (Number(base) || 23.83) * dias * 100) / 100; }
+// Días que dan exactamente ese monto (al centavo); null si fue un monto puesto a mano.
+function _nominaDiasDeMonto(l, base) {
+    const m = Number(l.dias_descontado) || 0, d = (Number(l.salario_mensual) || 0) / (Number(base) || 23.83);
+    if(!m) return 0;
+    const n = d > 0 ? Math.round(m / d * 100) / 100 : 0;
+    return n > 0 && n <= NOM_MAX_DIAS_DESC && Math.abs(_nominaMontoDias(l.salario_mensual, base, n) - m) < 0.006 ? n : null;
+}
+// Con días mal escritos no se guarda ni se saca nada: saldría un pago de más.
+function _nominaDiasMal() {
+    const mal = ((_nominaGen && _nominaGen.lineas) || []).filter(l => l.dias_mal);
+    if(mal.length) toast(`Revise los días de ${mal[0].nombre}`, 'error');
+    return mal.length > 0;
+}
 // Construye una línea de quincena a partir de un empleado (se reutiliza al armar y al agregar uno)
 function _nominaLineaEmp(e) {
     const q = Math.round((Number(e.salario_mensual) || 0) / 2 * 100) / 100;
@@ -11961,7 +11979,7 @@ function _renderNominaGenerar() {
         <td class="nq-afp" style="padding:4px 6px; border:1px solid #e2e8f0; text-align:right; color:#b45309;">${money(l.afp)}</td>
         <td style="padding:2px; border:1px solid #e2e8f0;"><input class="nq-inc" type="number" step="0.01" value="${l.incentivos}" oninput="_nominaEdit()" style="width:85px; text-align:right; border:none; background:transparent;"></td>
         <td style="padding:2px; border:1px solid #e2e8f0;"><input class="nq-cxc" type="number" step="0.01" value="${l.cuentas_por_cobrar}" oninput="_nominaEdit()" style="width:85px; text-align:right; border:none; background:transparent;"></td>
-        <td style="padding:2px; border:1px solid #e2e8f0;"><input class="nq-dd" type="number" step="0.01" value="${l.dias_descontado}" oninput="_nominaEdit()" style="width:80px; text-align:right; border:none; background:transparent;"></td>
+        <td style="padding:2px; border:1px solid #e2e8f0; text-align:right;"><input class="nq-dd" type="number" step="0.5" min="0" max="${NOM_MAX_DIAS_DESC}" inputmode="decimal" value="${l.dias_desc ?? (_nominaDiasDeMonto(l, g.diasBase) || '')}" placeholder="0" aria-label="Días a descontar a ${escapeHtml(l.nombre)}" oninput="_nominaEdit()" style="width:80px; text-align:right; border:none; background:transparent;"><div class="nq-ddm" style="font-size:12px; line-height:1.2; padding:5px 8px 4px; color:#b91c1c; white-space:nowrap;"></div></td>
         <td class="nq-total" style="padding:4px 6px; border:1px solid #e2e8f0; text-align:right; font-weight:800; color:#166534; background:#f0fdf4;">${money(l.total)}</td>
         <td style="padding:4px 6px; border:1px solid #e2e8f0; text-align:center;"><a class="nq-com" onclick="_nominaComentario(${i}, this)" title="${escapeHtml(l.comentario || 'Agregar comentario')}" style="cursor:pointer; font-size:16px; color:${l.comentario ? '#0369a1' : '#cbd5e1'};"><i class="ti ${l.comentario ? 'ti-message-circle-2-filled' : 'ti-message-plus'}"></i></a></td>
         <td style="padding:4px 6px; border:1px solid #e2e8f0; text-align:center;" title="Marcar al verificar que esta línea está correcta"><input type="checkbox" class="nq-ok" ${l.revisado ? 'checked' : ''} onchange="_nominaToggleOk(this, ${i})" style="width:17px; height:17px; cursor:pointer; accent-color:#16a34a;"></td>
@@ -11996,7 +12014,7 @@ function _renderNominaGenerar() {
         <span style="font-size:11.5px; color:#475569;"><i class="ti ti-calendar-stats"></i> Días laborables del mes (para pago por día):</span>
         <input id="nom_diasbase" type="number" step="0.01" value="${g.diasBase || 23.83}" oninput="_nominaEdit()" style="width:72px; padding:4px 7px; border:1px solid #cbd5e1; border-radius:6px; text-align:right;">
       </div>
-      <p style="font-size:11.5px; color:#475569; margin:0 0 8px;">El <b>SFS/ARS (3.04%)</b> y la <b>AFP (2.87%)</b> se descuentan solos sobre el sueldo quincenal cotizable. Si registra <b>Días trab.</b>, el quincenal se prorratea por día (sueldo ÷ días laborables × días); si lo deja vacío, va el quincenal completo (editable).</p>
+      <p style="font-size:11.5px; color:#475569; margin:0 0 8px;">El <b>SFS/ARS (3.04%)</b> y la <b>AFP (2.87%)</b> se descuentan solos sobre el sueldo quincenal cotizable. Si registra <b>Días trab.</b>, el quincenal se prorratea por día (sueldo ÷ días laborables × días); si lo deja vacío, va el quincenal completo (editable). En <b>Días desc.</b> escriba solo los días: el monto se calcula igual.</p>
       <div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12px; min-width:980px;">
         <thead><tr style="background:#0f172a; color:#fff;">
           <th style="padding:6px; text-align:left;">Nombre</th><th style="padding:6px;">Puesto</th><th style="padding:6px; text-align:right;">Salario/mes</th><th style="padding:6px;">Días trab.</th><th style="padding:6px; text-align:right;">Quincenal</th><th style="padding:6px;">ARS</th><th style="padding:6px;">AFP</th><th style="padding:6px;">Incentivos</th><th style="padding:6px;">Ctas. cobrar</th><th style="padding:6px;">Días desc.</th><th style="padding:6px;">TOTAL</th><th style="padding:6px;" title="Comentarios"><i class="ti ti-message"></i></th><th style="padding:6px;" title="Verificado">OK</th><th style="padding:6px;"></th>
@@ -12069,7 +12087,17 @@ function _nominaRecalc() {
         else { quin = Number(quinInput?.value) || 0; }
         const inc = Number(tr.querySelector('.nq-inc')?.value) || 0;
         const cxc = Number(tr.querySelector('.nq-cxc')?.value) || 0;
-        const dd = Number(tr.querySelector('.nq-dd')?.value) || 0;
+        // Días a descontar → monto. Un monto viejo puesto a mano se respeta mientras no se escriban días.
+        const ddIn = tr.querySelector('.nq-dd'), ddTxt = ddIn ? ddIn.value.trim() : '', ddN = Number(ddTxt) || 0;
+        l.dias_mal = !!(ddIn && ddIn.validity && ddIn.validity.badInput) || ddN < 0 || ddN > NOM_MAX_DIAS_DESC;
+        if(l.dd_a_mano === undefined) l.dd_a_mano = !!Number(l.dias_descontado) && _nominaDiasDeMonto(l, diasBase) === null;
+        if(ddTxt !== '' || l.dias_mal) l.dd_a_mano = false;
+        const dd = l.dias_mal ? 0 : l.dd_a_mano ? Number(l.dias_descontado) || 0 : _nominaMontoDias(l.salario_mensual, diasBase, ddN);
+        if(!l.dias_mal && !l.dd_a_mano && dd > quin) l.dias_mal = true; // descuenta más que la quincena: el neto saldría en negativo
+        l.dias_desc = l.dd_a_mano || ddTxt === '' ? undefined : ddN;
+        const ddM = tr.querySelector('.nq-ddm');
+        if(ddM) ddM.textContent = l.dias_mal ? (ddN > 0 && ddN <= NOM_MAX_DIAS_DESC ? 'Pasa del quincenal' : 'Escriba días') : dd ? '− ' + money(dd) : '';
+        if(ddIn) { ddIn.setAttribute('aria-invalid', l.dias_mal ? 'true' : 'false'); ddIn.style.color = l.dias_mal ? '#b91c1c' : ''; }
         const ars = l.deduce_ley ? Math.round(quin * NOM_ARS * 100) / 100 : 0;
         const afp = l.deduce_ley ? Math.round(quin * NOM_AFP * 100) / 100 : 0;
         const total = Math.round((quin + inc - ars - afp - cxc - dd) * 100) / 100;
@@ -12111,6 +12139,7 @@ async function _nominaGuardarPeriodo() {
     if(!isAdminUser()) return toast('Solo el administrador.', 'error');
     _nominaRecalc();
     const g = _nominaGen; if(!g || !g.lineas.length) return toast('No hay empleados en la quincena.', 'error');
+    if(_nominaDiasMal()) return;
     const titulo = (g.titulo || '').trim();
     if(!titulo) return toast('No se pudo determinar el período. Reinicie la quincena.', 'error');
     // ¿Es una CORRECCIÓN de una quincena ya guardada? → motivo obligatorio (queda registrado)
@@ -12207,6 +12236,7 @@ async function _nominaImprimir(periodoId) {
     } else {
         if(!_nominaGen) return toast('Genere una quincena primero.', 'error');
         _nominaRecalc();
+        if(_nominaDiasMal()) return;
         titulo = (_nominaGen.titulo || '').trim(); pago = _nominaGen.pago || null; lineas = _nominaGen.lineas;
     }
     if(!lineas.length) return toast('No hay datos para imprimir.', 'error');
@@ -12235,11 +12265,12 @@ async function _nominaGetLineas(periodoId) {
     if(periodoId) {
         const p = (cache.nominaPeriodos || []).find(x => x.id === periodoId);
         const { data } = await supabaseClient.from('nomina_lineas').select('*').eq('periodo_id', periodoId).order('orden');
-        return { titulo: p ? (p.titulo || '') : '', pago: p ? p.fecha_pago : null, lineas: data || [] };
+        return { titulo: p ? (p.titulo || '') : '', pago: p ? p.fecha_pago : null, base: p ? p.dias_base : null, lineas: data || [] };
     }
     if(!_nominaGen) return null;
     _nominaRecalc();
-    return { titulo: (_nominaGen.titulo || '').trim(), pago: _nominaGen.pago || null, lineas: _nominaGen.lineas };
+    if(_nominaDiasMal()) return { mal: true, lineas: [] };
+    return { titulo: (_nominaGen.titulo || '').trim(), pago: _nominaGen.pago || null, base: _nominaGen.diasBase, lineas: _nominaGen.lineas };
 }
 function _descargarXls(html, filename) {
     const blob = new Blob(['﻿' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
@@ -12250,6 +12281,7 @@ function _descargarXls(html, filename) {
 // Exporta el archivo que pide BHD para la carga de nómina (Cuenta · Nombre · Referencia · Monto · Concepto · Correo)
 async function _nominaExportarBHD(periodoId) {
     const d = await _nominaGetLineas(periodoId);
+    if(d && d.mal) return; // días mal escritos: ya se avisó
     if(!d || !d.lineas.length) return toast('No hay datos para exportar.', 'error');
     let ref = '';
     if(d.pago) { const p = new Date(d.pago + 'T00:00:00'); ref = String(p.getDate()).padStart(2, '0') + String(p.getMonth() + 1).padStart(2, '0') + p.getFullYear(); }
@@ -12263,6 +12295,7 @@ async function _nominaExportarBHD(periodoId) {
 }
 async function _nominaExcel(periodoId) {
     const d = await _nominaGetLineas(periodoId);
+    if(d && d.mal) return; // días mal escritos: ya se avisó
     if(!d || !d.lineas.length) return toast('No hay datos para exportar.', 'error');
     const cfg = cache.configTaller || {};
     const n2 = v => (Number(v) || 0).toFixed(2);
@@ -12277,6 +12310,7 @@ async function _nominaExcel(periodoId) {
 // Imprime un VOLANTE DE PAGO por cada empleado (uno por página)
 async function _nominaVolantes(periodoId) {
     const d = await _nominaGetLineas(periodoId);
+    if(d && d.mal) return; // días mal escritos: ya se avisó
     if(!d || !d.lineas.length) return toast('No hay datos.', 'error');
     const cfg = cache.configTaller || {};
     const fecha = d.pago ? new Date(d.pago + 'T00:00:00').toLocaleDateString('es-DO') : '';
@@ -12291,7 +12325,7 @@ async function _nominaVolantes(periodoId) {
           <tr><td>ARS (salud 3.04%)</td><td class="n">${money(l.ars)}</td></tr>
           <tr><td>AFP (pensión 2.87%)</td><td class="n">${money(l.afp)}</td></tr>
           ${Number(l.cuentas_por_cobrar) ? `<tr><td>Cuentas por cobrar</td><td class="n">${money(l.cuentas_por_cobrar)}</td></tr>` : ''}
-          ${Number(l.dias_descontado) ? `<tr><td>Días descontado</td><td class="n">${money(l.dias_descontado)}</td></tr>` : ''}
+          ${Number(l.dias_descontado) ? `<tr><td>Días descontados${_nominaDiasDeMonto(l, d.base) ? ' (' + _nominaDiasDeMonto(l, d.base) + ')' : ''}</td><td class="n">${money(l.dias_descontado)}</td></tr>` : ''}
           <tr class="neto"><td><b>NETO A PAGAR</b></td><td class="n"><b>${money(l.total)}</b></td></tr>
         </table>
         <div class="firma">_______________________<br>Recibí conforme</div>
