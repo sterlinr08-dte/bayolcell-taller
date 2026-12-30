@@ -669,6 +669,8 @@
     var sc = doc.querySelector('#v-recepcion .bcpf-doc'); if (sc) sc.scrollIntoView({ block: 'start' });
   }
 
+  window.bcPrefacturaNueva = nueva; // la usan los botones «Nueva prefactura» de Inicio y Atención
+
   // 21-oct-2026 (dueño, «Limpiar sola»): al guardar una prefactura SOLO de artículos, la pantalla queda lista para la siguiente.
   // Se conservan el almacén y el vendedor; «Facturar a» vuelve a CONTADO (1). La guardada se vuelve a ver con la lupa.
   // Con equipo no se toca: guardarRecepcion ya limpia y lleva a Órdenes.

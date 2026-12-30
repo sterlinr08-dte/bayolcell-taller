@@ -22184,7 +22184,22 @@ function _rpSinGuardar() {
 }
 function _rpAlEntrar() {
     if(_rpPendingLoad || _rpSoltar || !_rpSinGuardar()) return _rpInit();
+    // Lo que está a medias se guarda aparte: _rpInit vuelve a armar las listas (tienda, vendedor y técnico, con sus
+    // candados) y después se repone. Una lista fija no se cambia, salvo que sea la de una prefactura ya creada.
+    const st = _rpState, el = id => document.getElementById(id);
+    const antes = ['rxAlmacen', 'rxVendedor', 'rxTecnico', 'rxNivel'].map(id => [id, (el(id) || {}).value]);
+    const chip = (el('rxClienteChip') || {}).innerHTML, tocado = el('rxAlmacen')?.dataset.tocado;
+    _rpInit();
+    _rpState = st;
+    antes.forEach(([id, v]) => { const x = el(id); if(x && v && (st.codprefactura || !x.disabled) && [...x.options].some(o => o.value === v)) x.value = v; });
+    if(tocado && el('rxAlmacen')) el('rxAlmacen').dataset.tocado = tocado;
+    if(chip && el('rxClienteChip')) el('rxClienteChip').innerHTML = chip;
     _rpRenderCart(); _rpRenderResumen();
+}
+// Botones «Nueva prefactura» de Inicio y Atención: si hay una a medias, pregunta antes (el mismo aviso de «Nueva»).
+function _rpNuevaDesdeFuera() {
+    const hay = _rpSinGuardar(); nav('recepcion');
+    if(hay && typeof window.bcPrefacturaNueva === 'function') window.bcPrefacturaNueva();
 }
 function _rpInit() {
     _rpSoltar = false;
