@@ -12644,6 +12644,8 @@ function renderDetalleLoteReacond() {
         cont.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding:20px;">Ningún equipo coincide con la búsqueda/filtro.</p>';
         return;
     }
+    // 29-dic-2026 · Orden por modelo ANTES de paginar (bc-reacond-orden.js). Sin esa capa queda el orden de siempre.
+    if(typeof window._reacondOrdenar === 'function') { try { filtrados = window._reacondOrdenar(filtrados) || filtrados; } catch(e) { logError('Ordenar por modelo', e); } }
     _reacondVisibleEquipos = filtrados.map(x => x.eq); // para "Marcar Listo/Desp." (respeta filtros)
     const _reacondPage = _uiListPage('reacondEquipos', filtrados.length);
     const _reacondPagina = filtrados.slice(_reacondPage.start, _reacondPage.start + UI_LIST_PAGE_SIZE);
