@@ -14,8 +14,8 @@ const ARTS = [{ codigo: '10', descripcion: 'CARGADOR 20W', niveles: { 1: 300, 2:
     return { ok: true, regla: 'subir', envio: 'general', listo: !!pg.length && !errores.length, falta_pago: !pg.length, falta: [], errores, avisos: [], sin_dato: [], faltan_imeis: [], revision: { estado: 'libre' }, imeis: [], resumen: { codprefactura: b.codprefactura || '', tienda: 'Navarrete', vendedor: '1', vendedor_nombre: 'YOSMEIRY PRUEBA', cliente: '1', nivel: r.nivel, subtotal: total, descuento: 0, total },
       lineas: r.lineas.map((l) => ({ codarticulo: String(l.codarticulo), descripcion: l.descripcion, cantidad: l.cantidad, precio: l.precio, niveles: (arts.get(String(l.codarticulo)) || {}).niveles })), pagos: pg, cuentas: [{ id: '1111', etiqueta: 'BHD ···1111' }], cajero: 'YOSMEIRY PRUEBA', caja: 'Caja Navarrete' };
   };
-  const abrir = async (b, W, H) => {
-    const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: SH ? 2 : 1 });
+  const abrir = async (b, W, H, quieto) => {
+    const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: SH ? 2 : 1, hasTouch: W < 600, reducedMotion: quieto ? 'reduce' : 'no-preference' });
     await ctx.route(/supabase-js|googleapis|gstatic|unpkg|jsdelivr|cdnjs/, (r) => { const u = r.request().url(); if (/supabase-js/.test(u)) return r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(__dirname + '/supabase-stub.js', 'utf8') });
       if (TB && /tabler/.test(u)) { const nom = u.split('?')[0].split('/').pop(), f = /css$/.test(nom) ? TB + '/t.css' : TB + '/fonts/' + nom; if (fs.existsSync(f)) return r.fulfill({ contentType: /css$/.test(f) ? 'text/css' : 'font/woff2', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) }); } r.fulfill({ body: '' }); });
     const p = await ctx.newPage(); p.E = []; p.on('pageerror', (e) => p.E.push(e.message.slice(0, 160))); await p.exposeFunction('__revisar', revisar);
@@ -55,7 +55,7 @@ const ARTS = [{ codigo: '10', descripcion: 'CARGADOR 20W', niveles: { 1: 300, 2:
   // ---- 3. Precio que traía ----
   const precio = async (b) => { const p = await abrir(b, 390, 844);
     await jala(p, '122305'); await quita(p, 0); await art(p, '10'); ok('precio: quitar y agregar vuelve con el que traía', (await precios(p)).join() === '450' && !/no puede bajar/.test(await cuerpo(p)), await precios(p));
-    await pone(p, 0, 300); ok('precio: no deja bajarlo a la lista', (await precios(p)).join() === '450' && await p.evaluate(() => T.some((t) => /Mín\. RD\$ 450\.00/.test(t[0]))), [await precios(p), await p.evaluate(() => T)]);
+    await pone(p, 0, 300); ok('precio: no deja bajarlo a la lista', (await precios(p)).join() === '450' && await p.evaluate(() => /Mín\. RD\$ 450\.00/.test((document.querySelector('.fx-it .bcm-dice') || {}).textContent || '')), [await precios(p), await p.evaluate(() => T)]);
     await art(p, '10'); await pone(p, 0, 600); ok('precio: sí deja subirlo', (await precios(p)).join() === '600' && !/no puede bajar/.test(await cuerpo(p)), await precios(p));
     await p.click('#bccfNueva'); await w(p, 300); await jala(p, '122383'); await quita(p, 0); await art(p, '10'); let v = await precios(p); ok('dos precios: vuelve la línea quitada, no se suma a la barata', v.sort().join() === '350,450', v);
     await quita(p, 0); await quita(p, 0); await art(p, '10'); await art(p, '10'); v = await precios(p); ok('dos precios: quitadas las dos, vuelven las dos', v.sort().join() === '350,450', v);
@@ -97,7 +97,23 @@ const ARTS = [{ codigo: '10', descripcion: 'CARGADOR 20W', niveles: { 1: 300, 2:
     // Reabierta, pero su primer envío había llegado tarde: el servidor la frena y la pantalla encuentra la factura.
     await p.evaluate(() => { ENVIA = { r: 'ya' }; SALE = 1; }); await p.click('#bccfCobrar'); await w(p, 500); ok(n('reintento de una que sí llegó: muestra su factura, no deja cobrar otra'), await p.locator('.bccf-fin').count() === 1 && /CO00101777/.test(await cuerpo(p)), await cuerpo(p));
     ok(n('sin errores'), !p.E.length, p.E); await p.context().close(); };
-  await Promise.all([cabecera(chromium, 'chromium'), process.env.SOLO ? 0 : cabecera(webkit, 'webkit').catch((e) => /Executable/.test(e.message) ? console.log('(sin webkit aquí)') : ok('webkit', false, e.message)),
-    (async () => { const b = await chromium.launch(); await Promise.all([precio(b), vuelve(b, 390, 844), vuelve(b, 1280, 800)].map((x) => x.catch((e) => ok('prueba cortada', false, e.message.slice(0, 300))))); await b.close(); })()]);
+  // ---- 30-dic-2026 · Movimientos (bc-movimientos.js): el botón tocado, lo que falta y la fila cobrada ----
+  const mueve = async (b, W, H, quieto) => { const p = await abrir(b, W, H, quieto), n = (t) => `movimientos ${W}${quieto ? ' sin movimiento' : ''}: ${t}`, num = () => p.locator('#bccfNum').innerText(), foto = async (k) => { if (SH) await p.screenshot({ path: `${SH}/mov-${W}${quieto ? 'q' : ''}-${k}.png` }); };
+    await p.evaluate((q) => { if (!q) document.documentElement.classList.remove('bc-ligero'); __bccfTope = 5000; __bccfSeguir = 4000; }, quieto); await jala(p, '122305');
+    await pone(p, 0, 300); const m = await p.evaluate(() => { const i = document.querySelector('.fx-it input[data-p]'), d = i.closest('.fx-it').querySelector('.bcm-dice'); return { v: i.value, t: d && d.textContent, c: getComputedStyle(i).borderTopColor, cerca: d && Math.round(d.getBoundingClientRect().top - i.getBoundingClientRect().bottom), av: T.length, cuantos: document.querySelectorAll('.bcm-dice').length, fila: Math.abs(i.getBoundingClientRect().top - i.closest('.fx-it').querySelector('[data-m]').getBoundingClientRect().top) < 6, ancho: i.scrollWidth <= i.clientWidth + 1 }; });
+    ok(n('precio bajo: lo dice junto al precio, en rojo y una sola vez'), m.v === '450.00' && /^Mín\. RD\$ 450\.00$/.test(m.t) && m.c === 'rgb(220, 38, 38)' && m.cerca >= 0 && m.cerca < 30 && !m.av && m.cuantos === 1 && m.fila && m.ancho, m); await foto('1-precio');
+    await p.locator('.fx-it input[data-p]').fill('500'); ok(n('al escribir se quita'), await p.locator('.bcm-dice').count() === 0); await p.locator('.fx-it input[data-p]').press('Enter'); await w(p, 750);
+    await p.click('.bccf-seg button[data-f="efectivo"]'); await w(p, 700); await p.click('.bccf-bill button'); await w(p, 700); await p.evaluate(() => { ENVIA = { ms: 900 }; });
+    await p.click('#bccfCobrar'); await w(p, 250); const t = await p.evaluate(() => ['bccfCobrar', 'bccfFacturar'].map((i) => { const e = document.getElementById(i); return [e.innerText.trim(), e.disabled, e.scrollWidth <= e.clientWidth + 1]; })); ok(n('«Enviando» sale en el botón que se tocó, y ninguno se puede tocar otra vez'), /^Enviando/.test(t[0][0]) && /imprimir/.test(t[1][0]) && t.every((x) => x[1] && x[2]), t); await foto('2-enviando');
+    await w(p, 1100); ok(n('termina con el visto'), await p.locator('.bccf-visto').count() === 1); await p.click('#bccfOtra'); await w(p, 200);
+    // El servidor simulado la sigue devolviendo: la pantalla ya la saca.
+    await p.click('#bccfJalar'); await w(p, 200);
+    if (!(await p.evaluate(() => bcMov.mueve()))) ok(n('la cobrada ya no está'), await p.locator('.bccf-pe').count() === 2 && await num() === '2', await num());
+    else { const f = p.locator('.bccf-pe.bcm-ido'); ok(n('la cobrada se marca, en su sitio y sin poderse tocar'), await p.locator('.bccf-pe').count() === 3 && await f.count() === 1 && await f.isDisabled() && await f.getAttribute('data-p') === '122305' && await num() === '3', await num()); await foto('3-fila');
+      await w(p, 1300); ok(n('sale y baja el número'), await p.locator('.bccf-pe').count() === 2 && await f.count() === 0 && await num() === '2' && await p.locator('#bccfCuantas').innerText() === '2', await num()); }
+    await foto('4-lista'); await p.locator('.fx-velo:not([hidden]) [data-cierra]').first().click(); await p.click('#bccfJalar'); await w(p, 200); ok(n('no se repite al abrir otra vez'), await p.locator('.bcm-ido').count() === 0 && await p.locator('.bccf-pe').count() === 2);
+    await p.click('.bccf-pe[data-p="122383"]'); await w(p, 500); ok(n('las demás se abren normal'), (await precios(p)).join() === '450,350', await precios(p)); ok(n('sin errores'), !p.E.length, p.E); await p.context().close(); };
+  await Promise.all([process.env.MOV ? 0 : cabecera(chromium, 'chromium'), process.env.SOLO || process.env.MOV ? 0 : cabecera(webkit, 'webkit').catch((e) => /Executable/.test(e.message) ? console.log('(sin webkit aquí)') : ok('webkit', false, e.message)),
+    (async () => { const b = await chromium.launch(); await Promise.all([...(process.env.MOV ? [] : [precio(b), vuelve(b, 390, 844), vuelve(b, 1280, 800)]), mueve(b, 390, 844), mueve(b, 1280, 800), mueve(b, 390, 844, true)].map((x) => x.catch((e) => ok('prueba cortada', false, e.message.slice(0, 300))))); await b.close(); })()]);
   console.log(mal ? mal + ' FALLOS' : 'TODO BIEN'); process.exit(mal ? 1 : 0);
 })();

@@ -22771,6 +22771,8 @@ let _rpGuardando = false;
 function _rpBotonesGuardar(on) {
     document.querySelectorAll('#v-recepcion [onclick^="_rpGuardar("], #v-recepcion .bcpf-bar .bg, #v-recepcion .bcpf-bar .bgi').forEach(b => { b.disabled = !on; b.setAttribute('aria-busy', on ? 'false' : 'true'); });
 }
+// Avisa a bc-movimientos.js por dónde va el guardado (va, ok, fin). Es solo para el botón.
+function _rpPaso(paso) { document.dispatchEvent(new CustomEvent('prefactura:guardar', { detail: { paso } })); }
 async function _rpCrearPrefactura() {
     if(!_rpState || !_rpState.items.length) return toast('Agregue al menos un artículo o servicio.', 'error');
     if(_rpState.estado === 'facturada') return toast('Ya facturada', 'error');
@@ -22780,8 +22782,8 @@ async function _rpCrearPrefactura() {
     const bloqueo = _rpDescCambioBloqueado();
     if(bloqueo) { _rpState.estado = 'cambios'; _rpRenderResumen(); return toastError(bloqueo); }
     // El candado se pone ANTES del primer await: dos clics seguidos entraban los dos mientras se armaba el modelo.
-    _rpGuardando = true; _rpBotonesGuardar(false);
-    let armado; try { armado = await _rpArmarModelo(); } catch(e) { _rpGuardando = false; _rpBotonesGuardar(true); throw e; }
+    _rpGuardando = true; _rpBotonesGuardar(false); _rpPaso('va');
+    let armado; try { armado = await _rpArmarModelo(); } catch(e) { _rpGuardando = false; _rpBotonesGuardar(true); _rpPaso('fin'); throw e; }
     const { model, nombre, obs, almacen, vend, nivel, _tt, total, ref } = armado;
     // 24-oct-2026 (auditoría): UN solo documento. Todo lo que se guarda, imprime o envía sale de esta foto, no de la
     // pantalla (que el usuario puede cambiar mientras Info Plus responde).
@@ -22813,6 +22815,8 @@ async function _rpCrearPrefactura() {
         }
         _rpOlvidarPendiente(num);
         _rpRenderResumen();
+        // Con equipo todavía falta crear la orden: el botón no dice «Guardado» hasta que de verdad quede todo.
+        if(!['e_marca', 'e_modelo', 'e_imei'].some(id => (document.getElementById(id)?.value || '').trim()) || _rpState.soloPrefactura) _rpPaso('ok');
         toast('✅ Prefactura ' + (eraUpdate ? 'actualizada' : 'creada') + ' en Info Plus: Nº ' + num);
         // 23-oct-2026 (dueño: «enviar la prefactura al WhatsApp que sea después que se le dé a guardar»):
         // si hay un WhatsApp escrito, la prefactura sale sola al guardar. Sin número, no se envía ni se molesta.
@@ -22820,7 +22824,7 @@ async function _rpCrearPrefactura() {
         if(String(foto.telefono || '').replace(/\D/g, '').length >= 10) { try { await _rpEnviarWhatsApp(); } catch(e) { logError('envío automático prefactura', e); } }
         return true;
     } catch(e) { logError('crear prefactura recepcion', e); _rpState.estado = 'error'; _rpRenderResumen(); toastError(getFriendlyError(e, 'No se pudo crear la prefactura.')); return false; }
-    finally { _rpGuardando = false; _rpBotonesGuardar(true); }
+    finally { _rpGuardando = false; _rpBotonesGuardar(true); _rpPaso('fin'); }
 }
 // Historial del taller (recepcion_prefacturas): devuelve true solo si quedó guardado. Reintenta una vez.
 async function _rpGuardarHistorial(row) {
@@ -23107,6 +23111,7 @@ function _rpWhatsAppMal() {
     // Una orden que ya existe conserva el número viejo con que se guardó: no se tranca por eso.
     if(!el || !_waIncompleto(el.value) || (_rpState && _rpState.ordenId)) return false;
     const plegado = el.closest('details'); if(plegado) plegado.open = true;
+    if(window.bcMov) { el.focus(); return window.bcMov.falta(el, 'Escriba los 10 números'); }
     el.setAttribute('aria-invalid', 'true'); el.style.setProperty('border-color', '#dc2626', 'important'); el.style.setProperty('box-shadow', '0 0 0 3px rgba(220,38,38,.25)', 'important');
     el.addEventListener('input', () => { el.removeAttribute('aria-invalid'); el.style.removeProperty('border-color'); el.style.removeProperty('box-shadow'); }, { once: true });
     el.focus();
@@ -23130,6 +23135,11 @@ async function _rpGuardar(imprimir) {
             const faltan = [!g('c_nombre') && 'nombre del cliente', !g('c_whatsapp') && 'WhatsApp', !g('e_modelo') && 'modelo del equipo'].filter(Boolean);
             if(faltan.length) {
                 const mas = document.querySelector('#v-recepcion .bcpf-mas'); if(mas) mas.open = true;
+                if(window.bcMov) {
+                    const vacios = [['c_whatsapp', 'Falta el WhatsApp'], ['c_nombre', 'Falta el nombre'], ['e_modelo', 'Falta el modelo']].filter(x => !g(x[0]));
+                    vacios.forEach(x => window.bcMov.falta(document.getElementById(x[0]), x[1]));
+                    document.getElementById(vacios[0][0])?.focus(); return;
+                }
                 return toast('Para crear la orden del equipo falta: ' + faltan.join(', ') + '.', 'error');
             }
         }
