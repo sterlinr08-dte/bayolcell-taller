@@ -443,6 +443,7 @@ listas y sincronización.
 - **30-dic-2026 · Órdenes, tres fallas:** nota sin repetir, tarjetas y demorados abren la orden (`verOrden`) y el modelo se lee con letra grande. **PUBLICADO, PR #493.**
 - **30-dic-2026 · Nómina, «Días desc.»:** se escriben días y el monto sale solo (sueldo ÷ 23.83 × días); en la base se guarda el monto, como siempre. **PUBLICADO, PR #494.**
 - **30-dic-2026 · Nómina, aviso al salir:** con cambios sin guardar, el navegador pregunta al recargar o cerrar, y «Salir» pregunta antes de cerrar la sesión. **PUBLICADO, PR #495.**
+- **30-dic-2026 · Referencia Open UI:** muestra de tres movimientos (botón, error, fila cobrada) enviada; falta que el dueño elija.
 - **30-dic-2026 · Conteo y WhatsApp:** el conteo sin arqueo dice «Contado» (no «Falta»); la prefactura no guarda un WhatsApp incompleto (vacío o «no dejó» sí). **PUBLICADO, PR #496.**
 - **30-dic-2026 · Buscador del lote en Reacondicionados:** justo antes de «Marcar todos» («Ponerlo antes»), con búsqueda inteligente y listas de IMEI (`bc-reacond-buscar.js`; se apaga con `bc_reacond_buscar_off`). **PUBLICADO, PR #491.**
 - **30-dic-2026 · Técnico:** botón «Enviar a revisión» a la vista con todas las fallas resueltas, y la casilla vuelve a su lugar si se cancela la nota. Prueba `tecnico-revision.cjs`. La prueba vieja `reacond-flujo-completo.cjs` se cuelga también en `main` (paso 8, ventana del eSIM): hay que actualizarla. **PUBLICADO, PR #492.** Pidió la ventana «hiper smart» y eligió la B: construida en `taller-panel-tecnico.js` (se apaga con `bc_panel_tecnico_off`).
