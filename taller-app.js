@@ -11949,9 +11949,9 @@ function _nominaConfirmarSalida(accion) {
         <div style="font-size:17px; font-weight:800; color:#0f172a; margin-bottom:6px;"><i class="ti ti-alert-triangle" style="color:#f59e0b;"></i> Hay cambios sin guardar</div>
         <p style="font-size:13.5px; color:#475569; margin:0 0 18px;">Está saliendo de la quincena en preparación. ¿Qué desea hacer con los cambios?</p>
         <div style="display:flex; flex-direction:column; gap:9px;">
-          <button class="btn btn-blue" onclick="_nominaSalirGuardar()" style="width:100%;"><i class="ti ti-device-floppy"></i> Guardar y salir</button>
-          <button class="btn btn-light" onclick="_nominaSalirDescartar()" style="width:100%; color:#b91c1c; border-color:#fecaca;"><i class="ti ti-logout"></i> Salir sin guardar</button>
-          <button class="btn btn-light" onclick="_nominaSalirCancelar()" style="width:100%;">Cancelar (quedarme aquí)</button>
+          <button class="btn btn-blue" onclick="_nominaSalirGuardar()" style="width:100%; min-height:54px;"><i class="ti ti-device-floppy"></i> Guardar y salir</button>
+          <button class="btn btn-light" onclick="_nominaSalirDescartar()" style="width:100%; min-height:44px; color:#b91c1c; border-color:#fecaca;"><i class="ti ti-logout"></i> Salir sin guardar</button>
+          <button class="btn btn-light" onclick="_nominaSalirCancelar()" style="width:100%; min-height:44px;">Cancelar (quedarme aquí)</button>
         </div>
       </div>`;
     document.body.appendChild(m);

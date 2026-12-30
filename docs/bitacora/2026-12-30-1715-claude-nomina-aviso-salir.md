@@ -6,6 +6,7 @@
 - **Ahora:** el navegador pregunta, como en la prefactura. Sin cambios, o después de guardar, no pregunta.
 - **Botón «Salir»:** pregunta antes de cerrar la sesión, con la misma ventana que ya salía al cambiar de módulo.
 - Si la sesión se cierra desde otro equipo, el cierre no se frena.
+- Los botones de esa ventana ahora miden 54 y 44 px (medían unos 32).
 - **Límite:** el mensaje lo escribe el navegador. En iPhone, Safari puede no mostrarlo.
 
 **Archivos:** `taller-app.js`, `taller.html`.
