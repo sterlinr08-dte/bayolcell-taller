@@ -20,6 +20,8 @@
 
 **Sin cambios:** permisos, validaciones, historial, inventario, Info Plus y base de datos.
 
-**Pruebas:** `tecnico-panel.cjs` (nueva: 300, 390 y 1280 px), `tecnico-revision`, `reacond-proceso`, `-pistola-tecnico`, `-ui`, `-costado`, `-asignar-mejoras`, `-limpio`, `-fase2`. Datos simulados; no se probó con una cuenta real.
+**Segunda revisión (corregido antes de entregar):** dos fallas marcadas muy seguidas y «Enviar» enseguida ya no dice que quedan fallas; «Pedir pieza» sigue en los tres puntos aunque la falla tenga pieza de Info Plus o externa; una pieza externa de administración no frena el envío.
+
+**Pruebas:** `tecnico-panel.cjs` (nueva: 300, 390 y 1280 px), `tecnico-revision`, `reacond-proceso`, `-pistola-tecnico`, `-ui`, `-costado`, `-asignar-mejoras`, `-limpio`, `-fase2`. Datos simulados; no se probó con una cuenta real ni en Safari de iPhone (aquí solo hay Chromium; `MOTOR=webkit` queda listo). `reacond-flujo-completo` pasa hasta 7b, como antes.
 
 **Estado:** rama `claude/tecnico-dos-fallas`, sin publicar (incluye los dos arreglos anteriores). Espera el OK del dueño.

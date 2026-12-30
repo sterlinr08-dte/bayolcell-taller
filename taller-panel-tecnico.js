@@ -9,7 +9,7 @@
   'use strict';
   var off = window.BC_PTEC === false; try { off = off || localStorage.bc_panel_tecnico_off === '1'; } catch (e) {}
   if (off || window.bcPanelTecnico) return;
-  var D = null, ocupado = false, undo = null, undoT = 0, foco = null;
+  var D = null, ocupado = false, undo = null, undoT = 0, recarga = Promise.resolve(), foco = null;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function i(n) { return '<i class="ti ti-' + n + '" aria-hidden="true"></i>'; }
@@ -18,7 +18,7 @@
   function yo() { return (sessionUser || {}).id; }
   function corto(n) { var p = String(n || '').trim().split(/\s+/)[0] || ''; return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase(); }
   function nombre(id) { var t = (cache.tecnicos || []).find(function (x) { return x.id === id; }); return t ? corto(t.nombre) : ''; }
-  function marcas(s) { return s.replace(/\biphone\b/gi, 'iPhone').replace(/\b(samsung|xiaomi|redmi|motorola|huawei|ultra|plus|pro|max|mini)\b/gi, function (x) { return x.charAt(0).toUpperCase() + x.slice(1).toLowerCase(); }).replace(/\b(x[rs]|se|[a-z]\d{1,3}[a-z]?|\d+\s?gb?)\b/gi, function (x) { return x.toUpperCase(); }); }
+  function marcas(s) { return s.replace(/\biphone\b/gi, 'iPhone').replace(/\b(samsung|xiaomi|redmi|motorola|huawei|ultra|plus|pro|max|mini)\b/gi, function (x) { return x.charAt(0).toUpperCase() + x.slice(1).toLowerCase(); }).replace(/\b(x[rs]|[a-z]\d{1,3}[a-z]?|\d+\s?gb?)\b/gi, function (x) { return x.toUpperCase(); }); }
   function frase(s) { s = String(s || '').trim().replace(/\s+/g, ' '); return s === s.toUpperCase() ? marcas(s.charAt(0) + s.slice(1).toLowerCase()) : s; }
   function modelo(m) { return frase(String(m || 'Equipo').replace(/^\s*CELULAR\s+/i, '')); }
   // Tipo de pieza que nombra una falla o una pieza. Pulir, subir o verificar no llevan pieza.
@@ -29,6 +29,7 @@
   function fecha(f) { var d = new Date(f); return isNaN(d) ? '' : d.toLocaleDateString('es-DO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Santo_Domingo' }); }
   function apruebaPiezas() { return !!tienePermiso('piezas_aprobar_extra'); }
   function soloCosto(p) { return !p.agregada_por_tecnico && !p.pieza_id && !!p.pieza_codigo; } // pieza de Info Plus: solo suma al costo
+  function operativa(p) { return !!p.agregada_por_tecnico || !!p.pieza_id; } // la que el técnico pide y recibe (la misma regla que bloquea el envío)
   function viva(p) { return p.estado !== 'rechazada' && p.estado !== 'devuelta'; }
   function entregada(p) { return !soloCosto(p) && (p.estado === 'entregada' || p.estado === 'aprobada'); }
   function buscar(L, id) { return (L || []).find(function (x) { return x.id === id; }); }
@@ -37,6 +38,7 @@
   /* ---------- estado de una pieza en palabras ---------- */
   function estPieza(p) {
     if (soloCosto(p)) return ['Info Plus', 'gr', 'shopping-cart'];
+    if (!operativa(p) && p.estado === 'aprobada') return ['Pieza externa', 'gr', 'package'];
     return { pendiente: ['Pieza pedida', 'av', 'clock'], solicitada: ['Pieza pedida', 'av', 'clock'], extra_pendiente: ['Falta aprobarla', 'av', 'clock'], entregada: ['Pieza entregada', 'av', 'truck'],
       aprobada: ['Pieza entregada', 'av', 'truck'], recibida: ['Pieza recibida', 'ok', 'package'], devolucion_pendiente: ['Devolución pedida', 'av', 'rotate-2'], devuelta: ['Devuelta', 'gr', 'rotate-2'], rechazada: ['Rechazada', 'mal', 'x'] }[p.estado] || [p.estado || '', 'gr', 'package'];
   }
@@ -70,7 +72,7 @@
     if ((x = f('pendiente'))) return { t: 'Entregar ' + nomPieza(x), ic: 'truck', a: 'pz-entregar', id: x.id };
     var empezado = todas.some(function (t) { return t.estado === 'hecha'; }) || pz.some(function (p) { return !soloCosto(p) && p.estado === 'recibida'; });
     if (e === 'en_proceso' && !empezado) return { t: 'Recibir equipo', ic: 'package-import', a: 'recibir' };
-    if ((x = pz.find(entregada))) return { t: 'Recibí ' + nomPieza(x), ic: 'check', a: 'pz-recibir', id: x.id };
+    if ((x = pz.find(function (p) { return entregada(p) && operativa(p); }))) return { t: 'Recibí ' + nomPieza(x), ic: 'check', a: 'pz-recibir', id: x.id };
     if (pend.length) return { t: pend.length === 1 ? 'Falta 1 falla' : 'Faltan ' + pend.length + ' fallas', a: 'mostrar', c: 'gris' };
     if (_reacondTienePiezasPendientes(D.piezas)) return { t: 'Espera la pieza', quieto: 1 };
     return { t: 'Enviar a revisión', ic: 'shield-check', a: 'revision', c: 'ver' };
@@ -97,7 +99,7 @@
     if (D.estado === 'vendido') return [];
     var m = [], p = D.par[t.id];
     if (p) m = m.concat(accPieza(p));
-    if (!p && t.estado !== 'hecha' && sinPieza(t.descripcion)) m.push({ ic: 'package', t: 'Pedir pieza', a: 'pedir', id: t.id });
+    if (t.estado !== 'hecha' && (p ? !operativa(p) : sinPieza(t.descripcion)) && (isAdminUser() || t.tecnico_id === yo() || D.eq.tecnico_asignado_id === yo())) m.push({ ic: 'package', t: 'Pedir pieza', a: 'pedir', id: t.id });
     if (mia(t)) m.push({ ic: 'note', t: 'Nota', a: 'nota', id: t.id });
     if (t.estado !== 'hecha') m.push({ ic: 'user-share', t: 'Pasar a otro técnico', a: 'pasar', id: t.id });
     if (isAdminUser()) m.push({ ic: 'trash', t: 'Eliminar falla', a: 'eliminar', id: t.id, c: 'mal' });
@@ -193,7 +195,8 @@
     if (undo) undoT = setTimeout(function () { undo = null; var u = document.querySelector('.bcpt-un'); if (u) u.remove(); }, 8000);
     foco = '[data-pt="falla"][data-id="' + id + '"]';
     await refrescar();
-    Promise.resolve(loadAll()).catch(function (e) { logError('Actualizar tras la falla', e); }); // lo demás de la pantalla, sin hacer esperar
+    // Lo demás de la pantalla, sin hacer esperar. En fila: enviar a revisión mira cache.tareas y debe esperar la última lectura.
+    recarga = recarga.then(function () { return loadAll(); }).catch(function (e) { logError('Actualizar tras la falla', e); });
   }
   async function nota(id) {
     var t = buscar(D.tareas, id); if (!t) return;
@@ -223,7 +226,8 @@
     if (a === 'menu-pieza') return hoja(frase(buscar(D.piezas, id).pieza_nombre || 'Pieza'), accPieza(buscar(D.piezas, id)));
     if (a === 'mostrar') { var f = caja().querySelector('.bcpt-f[data-tid]:not(.on)'); if (f) { f.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); f.classList.remove('mira'); void f.offsetWidth; f.classList.add('mira'); } return; }
     if (ocupado || !A[a]) return; ocupado = true; cerrarHoja(); b.classList.add('esp'); b.setAttribute('aria-busy', 'true');
-    try { await A[a](id, D.eq.id); } catch (e) { logError('Panel del técnico', e); toastError(getFriendlyError(e)); }
+    var eqId = D.eq.id;
+    try { if (a !== 'falla' && a !== 'un-no' && a !== 'nota' && a !== 'un-nota') await recarga; await A[a](id, eqId); } catch (e) { logError('Panel del técnico', e); toastError(getFriendlyError(e)); }
     finally { ocupado = false; b.classList.remove('esp'); b.removeAttribute('aria-busy'); }
   });
   // El aro de foco solo sale al usar el teclado (al abrir, la ventana pone el foco sola).
