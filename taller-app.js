@@ -160,8 +160,9 @@ setInterval(function(){ try { _sesComprobarVigente(); } catch(e) {} }, 60 * 1000
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') _bcRefreshSession(); });
 window.addEventListener('focus', _bcRefreshSession);
 setInterval(_bcRefreshSession, 10 * 60 * 1000);
-// Aviso del navegador si hay cambios sin guardar en la prefactura (recargar/cerrar pestaña)
+// Aviso del navegador si hay cambios sin guardar en la prefactura o en la nómina (recargar/cerrar pestaña)
 window.addEventListener('beforeunload', function(e) {
+    if(typeof _nominaGen !== 'undefined' && _nominaGen && _nominaGen._dirty) { e.preventDefault(); e.returnValue = ''; return ''; }
     if(typeof _rpState !== 'undefined' && _rpState && (_rpState.estado === 'cambios' || _rpState.estado === 'error_historial')) { e.preventDefault(); e.returnValue = ''; return ''; }
 });
 
@@ -834,7 +835,10 @@ async function doLogin() {
     } catch(e) { logError("Login", e); toast("Error de autenticación.", 'error'); }
 }
 
-async function logout() { try { await supabaseClient.auth.signOut(); } catch(e) {} localStorage.removeItem("bayol_session"); location.reload(); }
+// Botón «Salir»: con una nómina a medias, primero pregunta (guardar, salir sin guardar o quedarse).
+function salirSesion() { if(_nominaGen && _nominaGen._dirty) return _nominaConfirmarSalida(logout); logout(); }
+// Cierre real (también cuando cierran la sesión desde otro equipo): no se detiene por la nómina.
+async function logout() { if(_nominaGen) _nominaGen._dirty = false; try { await supabaseClient.auth.signOut(); } catch(e) {} localStorage.removeItem("bayol_session"); location.reload(); }
 
 // Abre el módulo de RIFAS (Nexus Pro) con la sesión del taller (SSO vía Edge Function puente-rifa)
 async function abrirRifas() {
@@ -11945,9 +11949,9 @@ function _nominaConfirmarSalida(accion) {
         <div style="font-size:17px; font-weight:800; color:#0f172a; margin-bottom:6px;"><i class="ti ti-alert-triangle" style="color:#f59e0b;"></i> Hay cambios sin guardar</div>
         <p style="font-size:13.5px; color:#475569; margin:0 0 18px;">Está saliendo de la quincena en preparación. ¿Qué desea hacer con los cambios?</p>
         <div style="display:flex; flex-direction:column; gap:9px;">
-          <button class="btn btn-blue" onclick="_nominaSalirGuardar()" style="width:100%;"><i class="ti ti-device-floppy"></i> Guardar y salir</button>
-          <button class="btn btn-light" onclick="_nominaSalirDescartar()" style="width:100%; color:#b91c1c; border-color:#fecaca;"><i class="ti ti-logout"></i> Salir sin guardar</button>
-          <button class="btn btn-light" onclick="_nominaSalirCancelar()" style="width:100%;">Cancelar (quedarme aquí)</button>
+          <button class="btn btn-blue" onclick="_nominaSalirGuardar()" style="width:100%; min-height:54px;"><i class="ti ti-device-floppy"></i> Guardar y salir</button>
+          <button class="btn btn-light" onclick="_nominaSalirDescartar()" style="width:100%; min-height:44px; color:#b91c1c; border-color:#fecaca;"><i class="ti ti-logout"></i> Salir sin guardar</button>
+          <button class="btn btn-light" onclick="_nominaSalirCancelar()" style="width:100%; min-height:44px;">Cancelar (quedarme aquí)</button>
         </div>
       </div>`;
     document.body.appendChild(m);
