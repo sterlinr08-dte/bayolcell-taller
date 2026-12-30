@@ -22409,7 +22409,7 @@ function _rpCliElegir(cod) {
             _rpState.codcliente = String(c.codcliente); _rpState.infoNombre = c.nombre || '';
             const chip = document.getElementById('rxClienteChip'); if(chip) chip.innerHTML = `<b>${escapeHtml(c.nombre || '')}</b> <span style="color:#94a3b8;">· cód. ${escapeHtml(c.codcliente)} (Info Plus)</span>`;
             const n = document.getElementById('c_nombre'); if(n && !n.value.trim()) n.value = c.nombre || '';
-            const tel = document.getElementById('c_whatsapp'); if(tel && !tel.value.trim() && c.telefono) tel.value = c.telefono;
+            const tel = document.getElementById('c_whatsapp'); if(tel && !tel.value.trim() && c.telefono && !_waIncompleto(c.telefono)) tel.value = c.telefono;
             const ced = document.getElementById('c_cedula'); if(ced && !ced.value.trim() && c.cedula) ced.value = c.cedula;
         }
     }
@@ -22855,7 +22855,7 @@ async function _rpGuardarClientePorWhatsApp() {
     const nombre = g('c_nombre');
     if(!waDig && !ced) return _rpState.clienteId || null;
     if(!cache.clientes) { try { const { data } = await supabaseClient.from('clientes').select('*'); cache.clientes = data || []; } catch(e) { cache.clientes = cache.clientes || []; } }
-    let c = (cache.clientes || []).find(x => (waDig && String(x.whatsapp || x.whatsapp_e164 || '').replace(/\D/g, '').endsWith(waDig.slice(-10))) || (ced && String(x.cedula || '').trim() === ced));
+    let c = (cache.clientes || []).find(x => (waDig && (waDig.length >= 10 ? String(x.whatsapp || x.whatsapp_e164 || '').replace(/\D/g, '').endsWith(waDig.slice(-10)) : String(x.whatsapp || '').replace(/\D/g, '') === waDig)) || (ced && String(x.cedula || '').trim() === ced));
     const tipo = (document.getElementById('c_tipo')?.value === 'tienda') ? 'tienda' : 'final';
     if(c) {
         const upd = {};
@@ -22867,7 +22867,7 @@ async function _rpGuardarClientePorWhatsApp() {
         return c.id;
     }
     if(!nombre && !waDig) return null;
-    const e164 = waDig ? ('+' + (waDig.length === 10 ? '1' + waDig : waDig)) : null;
+    const e164 = waDig.length >= 10 ? ('+' + (waDig.length === 10 ? '1' + waDig : waDig)) : null;
     const { data: ins, error } = await supabaseClient.from('clientes').insert([{ nombre: nombre || ('Cliente ' + wa), whatsapp: wa || null, whatsapp_e164: e164, cedula: ced || null, rnc: rnc || null, tipo_cliente: tipo }]).select('*').maybeSingle();
     if(error) throw error;
     if(ins) cache.clientes.push(ins);
@@ -23100,6 +23100,19 @@ function _rpHistListaHTML() {
 function _rpHistBuscar(v) { _rpHistQ = v; const el = document.getElementById('rpHistLista'); if(el) el.innerHTML = _rpHistListaHTML(); }
 // Guardar (imprimir=false) / Guardar e imprimir (imprimir=true) — se refieren a la PREFACTURA.
 // Crea/actualiza la prefactura en Info Plus; si imprimir, imprime el comprobante; y registra la recepción (orden) en el flujo nuevo.
+// 30-dic-2026 (dueño): un WhatsApp a medias no se guarda. Vacío o con palabras («no dejó») pasa como siempre.
+function _waIncompleto(v) { const d = String(v || '').replace(/\D/g, ''); return d.length > 0 && (d.length < 10 || d.length > 15); }
+function _rpWhatsAppMal() {
+    const el = document.getElementById('c_whatsapp');
+    // Una orden que ya existe conserva el número viejo con que se guardó: no se tranca por eso.
+    if(!el || !_waIncompleto(el.value) || (_rpState && _rpState.ordenId)) return false;
+    const plegado = el.closest('details'); if(plegado) plegado.open = true;
+    el.setAttribute('aria-invalid', 'true'); el.style.setProperty('border-color', '#dc2626', 'important'); el.style.setProperty('box-shadow', '0 0 0 3px rgba(220,38,38,.25)', 'important');
+    el.addEventListener('input', () => { el.removeAttribute('aria-invalid'); el.style.removeProperty('border-color'); el.style.removeProperty('box-shadow'); }, { once: true });
+    el.focus();
+    toast('Revise el WhatsApp: 10 números', 'error');
+    return true;
+}
 async function _rpGuardar(imprimir) {
     const hayItems = _rpState && _rpState.items.length;
     if((_rpState && _rpState.soloPrefactura) && !hayItems) return toast('Agregue al menos un artículo o servicio.', 'error');
@@ -23121,6 +23134,7 @@ async function _rpGuardar(imprimir) {
             }
         }
     }
+    if(_rpWhatsAppMal()) return; // antes de mandar nada a Info Plus
     if(hayItems) {
         if(_rpComprobando.size) { toast('Comprobando existencia…'); await Promise.all([..._rpComprobando]); }
         const probs = _rpProblemasFactura();
