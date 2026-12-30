@@ -1,6 +1,6 @@
 /* BAYOL CELL · Buscador del lote en Reacondicionados (30-dic-2026, dueño: «vamos a mover el buscador al lado de Marcar todos y
    ponerlo smart»). Va con bc-reacond-buscar.css.
-   · La lupa va al lado de «Marcar todos» (la misma lupa de bc-busqueda.js: abre y cierra igual).
+   · La lupa va justo antes de «Marcar todos» (la misma lupa de bc-busqueda.js: abre y cierra igual).
    · Entiende modelo («16 pro max», «16 pm»), GB, color, técnico, etapa, código, «#5», los últimos números del IMEI,
      «sin color» y «sin técnico». No importan los acentos.
    · Varios IMEI pegados o un IMEI completo: los busca en todas las etapas y dice cuáles faltan.
@@ -66,11 +66,11 @@
     else if (forzada !== null) { if (!f.value) f.value = previa; forzada = null; }
   }
 
-  /* ---------- lugar: al lado de «Marcar todos» ---------- */
+  /* ---------- lugar: justo antes de «Marcar todos» ---------- */
   function colocar() {
     var c = campo(), lbl = doc.querySelector('#reacondDetalleLote .rcu-chk-card'), barra = lbl && lbl.closest('.rcu-barra'); if (!c || !barra) return null;
     var B = window.bcBusquedaPremium, ins = B && B.instancia(c), pieza = ins ? ins.marco : c;
-    if (pieza.parentElement !== lbl.parentElement) { lbl.insertAdjacentElement('afterend', pieza); c.placeholder = 'Buscar modelo, IMEI, color…'; c.setAttribute('aria-label', 'Buscar en el lote'); }
+    if (pieza.parentElement !== lbl.parentElement) { lbl.insertAdjacentElement('beforebegin', pieza); c.placeholder = 'Buscar modelo, IMEI, color…'; c.setAttribute('aria-label', 'Buscar en el lote'); }
     if (ins && ins.cont !== barra) { ins.cont = barra; ins.o = Object.assign({}, ins.o, { anchoMax: 380, enLinea: true, alAbrir: pie, alCerrar: pie }); }
     var i = doc.getElementById('rbusPie'); if (!i) { i = doc.createElement('div'); i.id = 'rbusPie'; i.setAttribute('role', 'status'); }
     // En el celular va debajo de la lupa (los otros botones quedan más abajo); en la PC, debajo de la barra.

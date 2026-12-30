@@ -6,7 +6,7 @@
 **Apagar:** `window.BC_RBUS=false` o `localStorage.bc_reacond_buscar_off='1'`.
 
 **Qué hace:**
-- La lupa va al lado de «Marcar todos»; abre y cierra igual que las demás. Las fechas se quedan junto al título.
+- La lupa va justo antes de «Marcar todos» (el dueño, al ver la captura: «Ponerlo antes»); abre y cierra igual que las demás. Las fechas se quedan junto al título.
 - Entiende modelo («16 pm»), GB, color, técnico, etapa, código, «#5», últimos números del IMEI, «sin color» y «sin técnico», con o sin acentos.
 - Un número corto es el número completo: «12» no trae los de 128GB. Entre comillas, el modelo exacto.
 - En el celular el campo abierto toma su propia línea y «Marcar todos», «Asignar» y «Pasar a» siguen a la vista.
