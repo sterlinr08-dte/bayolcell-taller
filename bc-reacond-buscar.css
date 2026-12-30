@@ -13,5 +13,7 @@ html body #app #v-refurb .bcBusca.open #reacondBusq#reacondBusq#reacondBusq:is(:
 #rbusPie .rbus-ch:focus-visible { outline: 3px solid #2563eb; outline-offset: 1px; }
 @media (hover: hover) { #rbusPie .rbus-ch:hover { background: #eff6ff; } }
 #reacondEquiposLista .rbus-m { background: #fde68a; color: inherit; border-radius: 4px; padding: 0 1px; }
+/* Celular: el campo abierto toma su propia línea y «Marcar todos», «Asignar» y «Pasar a» siguen a la vista. */
+@media (max-width: 768px) { html #app #v-refurb .rcu-grupo > .bcbp-marco.open { order: -1; flex: 1 1 100%; width: 100% !important; } }
 @media (max-width: 600px) { #rbusPie { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #rbusPie > * { flex: none; } }
 @media print { #rbusPie { display: none; } }

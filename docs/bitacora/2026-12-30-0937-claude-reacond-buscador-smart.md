@@ -8,6 +8,8 @@
 **Qué hace:**
 - La lupa va al lado de «Marcar todos»; abre y cierra igual que las demás. Las fechas se quedan junto al título.
 - Entiende modelo («16 pm»), GB, color, técnico, etapa, código, «#5», últimos números del IMEI, «sin color» y «sin técnico», con o sin acentos.
+- Un número corto es el número completo: «12» no trae los de 128GB. Entre comillas, el modelo exacto.
+- En el celular el campo abierto toma su propia línea y «Marcar todos», «Asignar» y «Pasar a» siguen a la vista.
 - Al abrirla sugiere los modelos que hay, los que no tienen color y los que no tienen técnico.
 - Dice cuántos hay aquí y en las otras etapas; un toque lleva a esa etapa. Si está en otro lote, dice en cuál y lleva allá.
 - Lista de IMEI pegada (Excel o WhatsApp) o IMEI completo: busca en todas las etapas y dice cuáles no están. Con «Marcar todos» se marcan solo esos. Al limpiar vuelve la etapa de antes.
@@ -23,4 +25,4 @@
 
 **Pruebas:** `reacond-buscar.cjs` (nueva: 390, 1280 y 1905 px), `reacond-orden`, `reacond-ui`, `reacond-limpio`, `reacond-costado`, `reacond-asignar-mejoras`. Datos simulados; no se probó con cuenta real, pistola real ni iPhone.
 
-**Estado:** rama `claude/reacond-buscador-smart` (desde `main`, aparte de la ventana del técnico), sin publicar. Espera el OK del dueño.
+**Estado:** rama `claude/reacond-buscador-smart` (desde `main`, aparte de la ventana del técnico), sin publicar. Espera el OK del dueño. **Ojo al publicar:** la rama `claude/tecnico-dos-fallas` toca los mismos `taller-app.js`, `.min.js` y `?v=`; la segunda debe juntarse con `main`, volver a minificar y llevar un `?v=` nuevo.

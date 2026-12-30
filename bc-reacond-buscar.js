@@ -11,7 +11,7 @@
   'use strict';
   var off = window.BC_RBUS === false; try { off = off || localStorage.bc_reacond_buscar_off === '1'; } catch (e) {}
   if (off || window._reacondBuscaSmart) return;
-  var doc = document, forzada = null, previa = '', ultima = null, ritmo = [], memo = { q: null, p: null };
+  var doc = document, forzada = null, previa = '', ultima = null, memoPie = null, ritmo = [], memo = { q: null, p: null };
   var ETAPAS = [['recibido', 'Recibidos', 'recibido'], ['diagnostico', 'Diagnóstico', 'diagnostico evaluado'], ['reparacion', 'En reparación', 'reparacion proceso'], ['control_calidad', 'Control de calidad', 'control calidad revision'], ['listo_venta', 'Listo', 'listo'], ['despachado', 'Despachados', 'despachado vendido']];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -28,6 +28,8 @@
   function partes(q) {
     if (memo.q === q) return memo.p;
     var s = llano(q).replace(/[,;|/]+/g, ' ').replace(/\b(\d+)\s+(gb|tb)\b/g, '$1$2').replace(/\bpm\b|\bpromax\b/g, 'pro max').replace(/\b(\d{2})(pro|plus|max|mini)\b/g, '$1 $2');
+    // Entre comillas: ese modelo exacto (así van las sugerencias: «iPhone 16 Pro» no trae los Pro Max).
+    var ex = /^"([^"]+)"$/.exec(llano(q)); if (ex) { memo = { q: q, p: { exacto: ex[1], imeis: [], pal: [] } }; return memo.p; }
     var p = { color: false, tec: false, imeis: [], pal: [] };
     s = s.replace(/\bsin color(es)?\b/g, function () { p.color = true; return ' '; }).replace(/\bsin (tecnico|asignar)\b/g, function () { p.tec = true; return ' '; });
     var largos = s.split(' ').map(num).filter(function (n) { return n.length >= 4; }), completos = largos.filter(function (n) { return n.length >= 14; });
@@ -42,14 +44,16 @@
   }
   window._reacondBuscaSmart = function (e, q) {
     var p = partes(q);
+    if (p.exacto) return llano(lindo(modelo(e))) === p.exacto;
     if (p.color && _eqColorReal(e)) return false;
     if (p.tec && e.tecnico_asignado_id) return false;
     if (p.imeis.length) return p.imeis.some(function (n) { return tieneImei(e, n); });
     if (!p.pal.length) return true;
     var w = palabras(e), imei = num(e.imei), cod = llano(e.articulo_codigo);
     return p.pal.every(function (x) {
+      // Un número corto es el número completo: «12» es el 12, no los de 128GB. (El primer 1 o 2, mientras se escribe, no filtra.)
       if (/^#\d+$/.test(x)) return delLote().indexOf(e) + 1 === +x.slice(1);
-      if (/^\d+$/.test(x)) return x.length >= 4 ? imei.indexOf(x) >= 0 || cod.indexOf(x) === 0 : w.some(function (y) { return y.indexOf(x) === 0; }) || cod === x || (x.length === 3 && imei.slice(-3) === x);
+      if (/^\d+$/.test(x)) return x.length >= 4 ? imei.indexOf(x) >= 0 || cod.indexOf(x) === 0 : x === '1' || x === '2' || w.some(function (y) { var m = /^[a-z]?(\d+)/.exec(y); return !!m && m[1] === x; }) || cod === x || (x.length === 3 && imei.slice(-3) === x);
       return w.some(function (y) { return y.indexOf(x) === 0; }) || (/\d/.test(x) && cod.indexOf(x) === 0);
     });
   };
@@ -67,7 +71,7 @@
     var c = campo(), lbl = doc.querySelector('#reacondDetalleLote .rcu-chk-card'), barra = lbl && lbl.closest('.rcu-barra'); if (!c || !barra) return null;
     var B = window.bcBusquedaPremium, ins = B && B.instancia(c), pieza = ins ? ins.marco : c;
     if (pieza.parentElement !== lbl.parentElement) { lbl.insertAdjacentElement('afterend', pieza); c.placeholder = 'Buscar modelo, IMEI, color…'; c.setAttribute('aria-label', 'Buscar en el lote'); }
-    if (ins && ins.cont !== barra) { ins.cont = barra; ins.o = Object.assign({}, ins.o, { anchoMax: 380, alAbrir: pie, alCerrar: pie }); }
+    if (ins && ins.cont !== barra) { ins.cont = barra; ins.o = Object.assign({}, ins.o, { anchoMax: 380, enLinea: true, alAbrir: pie, alCerrar: pie }); }
     var i = doc.getElementById('rbusPie'); if (!i) { i = doc.createElement('div'); i.id = 'rbusPie'; i.setAttribute('role', 'status'); }
     // En el celular va debajo de la lupa (los otros botones quedan más abajo); en la PC, debajo de la barra.
     var cel = window.innerWidth <= 900, ref = cel ? lbl.parentElement : barra; if (ref.nextElementSibling !== i) ref.insertAdjacentElement('afterend', i);
@@ -82,7 +86,7 @@
       if (abierta) { // sugerencias de lo que hay en esta etapa
         var A = L.filter(function (e) { return _reacondEquipoPasaEstado(e, f.value); }), g = {}, sc = A.filter(function (e) { return !_eqColorReal(e); }).length, st = A.filter(function (e) { return !e.tecnico_asignado_id; }).length;
         A.forEach(function (e) { var k = lindo(modelo(e)); g[k] = (g[k] || 0) + 1; });
-        h = Object.keys(g).sort(function (a, b) { return g[b] - g[a]; }).slice(0, 5).map(function (k) { return chip(k, g[k], 'q', k); }).join('') + (sc ? chip('Sin color', sc, 'q', 'sin color') : '') + (st ? chip('Sin técnico', st, 'q', 'sin técnico') : '');
+        h = Object.keys(g).sort(function (a, b) { return g[b] - g[a]; }).slice(0, 5).map(function (k) { return chip(k, g[k], 'q', '"' + k + '"'); }).join('') + (sc ? chip('Sin color', sc, 'q', 'sin color') : '') + (st ? chip('Sin técnico', st, 'q', 'sin técnico') : '');
       }
     } else {
       var M = L.filter(function (e) { return window._reacondBuscaSmart(e, q); }), aqui = M.filter(function (e) { return _reacondEquipoPasaEstado(e, f.value); }), p = partes(q), ver = window.innerWidth <= 900 ? chip('Ver', '', 'ver', '') : '';
@@ -95,7 +99,7 @@
         if (!M.length && q.length > 2) h += otro(q);
       }
     }
-    if (i.innerHTML !== h) i.innerHTML = h; i.hidden = !h;
+    if (memoPie !== h || !i.firstChild) { i.innerHTML = memoPie = h; i.scrollLeft = 0; } i.hidden = !h;
   }
   // En otro lote: hasta 3, con el botón para ir.
   function otro(q) {
