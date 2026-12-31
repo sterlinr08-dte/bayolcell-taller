@@ -79,14 +79,14 @@ Deno.serve(async (req: Request) => {
 
   if (String(body.accion || "lista") === "lista") {
     const dias = Math.min(Math.max(Number(body.dias) || 14, 1), 62);
-    const desde = new Date(Date.now() - dias * 86400000).toISOString().slice(0, 10);
+    const desde = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santo_Domingo" }).format(new Date(Date.now() - dias * 86400000));
     const r = await fetch(API + "Arqueo?listar=true", { headers: H });
     const j: any = await r.json().catch(() => null);
     const d: any[] = Array.isArray(j?.Data) ? j.Data : [];
     const lista = d.filter((x) => String(x.fecha || "") >= desde).map((x) => { const t = TIENDA_DE(String(x.localidad || "")); return { codarqueo: String(x.codarqueo), fecha: String(x.fecha || "").slice(0, 10), tienda: t.nombre, codtienda: t.cod, total: n(x.total) }; })
       .filter((x) => per.admin || x.codtienda === mia).sort((a, b) => (b.fecha + b.codarqueo).localeCompare(a.fecha + a.codarqueo));
     // Las atrasadas las ve solo el administrador (dueño, 24-dic-2026).
-    const { data: at, error: eAt } = per.admin ? await sb.rpc("caja_facturas_atrasadas", { p_desde: desde, p_hasta: new Date().toISOString().slice(0, 10), p_loc: null }) : { data: [], error: null };
+    const { data: at, error: eAt } = per.admin ? await sb.rpc("caja_facturas_atrasadas", { p_desde: desde, p_hasta: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santo_Domingo" }).format(new Date()), p_loc: null }) : { data: [], error: null };
     const cuantas: Record<string, number> = {};
     for (const x of (eAt ? [] : at || []) as any[]) { const k = `${x.codlocalidad}|${x.fecha}`; cuantas[k] = (cuantas[k] || 0) + 1; }
     // Conteos del taller, uno por tienda y día (el último). Si no se pueden leer, la lista de arqueos sale igual.
