@@ -138,14 +138,14 @@
       '<tr><td colspan="7"></td></tr><tr><th colspan="4">Pasar entre tiendas</th></tr><tr><th>Código</th><th>Producto</th><th>De</th><th>A</th><th>Unidades</th></tr>' +
       compraRes.pases.map(function (x) { return '<tr><td>' + esc(x.producto_id) + '</td><td>' + esc(x.descripcion || '') + '</td><td>' + esc(nombreTienda(x.de)) + '</td><td>' + esc(nombreTienda(x.a)) + '</td><td>' + x.unidades + '</td></tr>'; }).join('') +
       '</table>';
-    _descargarXls(h, 'Compra_presupuesto_' + new Date().toISOString().slice(0, 10) + '.xls');
+    _descargarXls(h, 'Compra_presupuesto_' + _fechaRD() + '.xls');
   }
 
   // ---------- Liquidar lo parado ----------
   var liqDatos = null;
   // Ofertas ya puestas (en este equipo): así la próxima vez no se sugiere otra rebaja sobre el precio ya rebajado.
   function ofertas() { try { return JSON.parse(localStorage.getItem('bc_ofertas_puestas') || '{}') || {}; } catch (e) { return {}; } }
-  function marcarOferta(cod, precio) { try { var o = ofertas(); o[cod] = { precio: precio, fecha: new Date().toISOString().slice(0, 10) }; localStorage.setItem('bc_ofertas_puestas', JSON.stringify(o)); } catch (e) {} }
+  function marcarOferta(cod, precio) { try { var o = ofertas(); o[cod] = { precio: precio, fecha: _fechaRD() }; localStorage.setItem('bc_ofertas_puestas', JSON.stringify(o)); } catch (e) {} }
   function ofertaPuesta(x) { var o = ofertas()[String(x.codigo)]; return (o && Math.abs(Number(o.precio) - Number(x.precio)) < 0.01) ? o : null; }
   async function pintarLiquidar(cont) {
     if (!cont) return;
@@ -232,7 +232,7 @@
           '</td><td>' + x.precio + '</td><td>' + (x.precio_oferta && !x.ya_al_costo ? x.precio_oferta : '') + '</td><td>' + x.costo + '</td><td>' +
           Object.keys(x.donde || {}).map(function (k) { return esc(nombreTienda(k)) + ' ' + x.donde[k]; }).join(', ') + '</td></tr>';
       }).join('') + '</table>';
-    _descargarXls(h, 'Liquidar_parado_' + new Date().toISOString().slice(0, 10) + '.xls');
+    _descargarXls(h, 'Liquidar_parado_' + _fechaRD() + '.xls');
   }
 
   // Estilos: botones de 44 px, campo de 48 px con letra de 16 px (regla del dueño).
