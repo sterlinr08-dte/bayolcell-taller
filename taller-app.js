@@ -1538,6 +1538,8 @@ function _incEnRango(r) {
 // 29-dic-2026 · Fecha y hora de República Dominicana (UTC-4 todo el año). toISOString() da la hora universal: después de
 // las 8 p. m. ya decía «mañana» y así salían la prefactura y el ticket.
 function _fechaRD(d) { return new Date((d || new Date()).getTime() - 4 * 3600000).toISOString().slice(0, 10); }
+// El día de RD de un registro guardado. La base lo da en hora universal y algunas tablas (órdenes) lo mandan sin la zona: se le pone.
+function _fechaRDde(ts) { if(!ts) return ''; const t = String(ts), d = new Date(t.length > 10 && !/(Z|[+-]\d\d(:?\d\d)?)$/.test(t) ? t.replace(' ', 'T') + 'Z' : t); return t.length <= 10 || isNaN(d) ? t.slice(0, 10) : _fechaRD(d); }
 function _horaRD(d) { return new Date((d || new Date()).getTime() - 4 * 3600000).toISOString().slice(11, 19); }
 function _quincenaActualRango() {
     const hoy = new Date(); hoy.setHours(0,0,0,0);
@@ -1717,7 +1719,7 @@ async function renderIncentivos() {
             <div class="inc-title" style="margin-bottom:8px;"><i class="ti ti-folder" style="color:#0891b2;"></i> Reportes de pago guardados (${_incReportes.length})</div>
             <div style="overflow-x:auto;"><table class="inc-table"><thead><tr><th>Guardado</th><th>Técnico</th><th>Período</th><th style="text-align:center;">Trabajos</th><th style="text-align:right;">Total</th><th></th></tr></thead><tbody>
             ${_incReportes.map(rp => `<tr class="inc-row">
-                <td class="inc-c-fecha">${_incFmtFecha((rp.creado_en || '').slice(0, 10))}</td>
+                <td class="inc-c-fecha">${_incFmtFecha(_fechaRDde(rp.creado_en))}</td>
                 <td><b>${escapeHtml(rp.tecnico_nombre || '')}</b></td>
                 <td class="inc-c-fecha">${rp.desde ? _incFmtFecha(rp.desde) : '...'} al ${rp.hasta ? _incFmtFecha(rp.hasta) : '...'}</td>
                 <td style="text-align:center;">${rp.cantidad || 0}</td>
@@ -2252,7 +2254,7 @@ function imprimirReporteGuardado(id) {
         </style></head><body>
         <h1>${escapeHtml(tienda)}</h1>
         <h2>Reporte de Pago de Incentivos</h2>
-        <div class="muted">Guardado: ${_incFmtFecha((rp.creado_en||'').slice(0,10))}</div>
+        <div class="muted">Guardado: ${_incFmtFecha(_fechaRDde(rp.creado_en))}</div>
         <hr>
         <div><b>Técnico:</b> ${escapeHtml(rp.tecnico_nombre||'')}</div>
         <div class="muted">${escapeHtml(periodo)}</div>
@@ -3129,12 +3131,12 @@ function _uiListPager(key, total, label) {
 
 function renderAll() {
     const _primera = !_renderAllListo; // la 1ª vez (al entrar) se pinta TODO; luego solo la vista visible
-    const today = new Date().toISOString().slice(0, 10);
+    const today = _fechaRD();
     // setKpi quita el skeleton de carga (ver .kpi-box strong.skeleton) apenas
     // hay un valor real que mostrar — así el Dashboard no se ve "en 0" mientras
     // loadAll() todavía está trayendo los datos.
     const setKpi = (id, val) => { const el = document.getElementById(id); if(el){ el.textContent = val; el.classList.remove('skeleton'); } };
-    setKpi("kHoy", cache.ordenes.filter(o => (o.creado_en || "").slice(0, 10) === today).length);
+    setKpi("kHoy", cache.ordenes.filter(o => _fechaRDde(o.creado_en) === today).length);
     setKpi("kDiag", cache.ordenes.filter(o => normalizarEstadoOrden(o.estado) === "recibido").length);
     setKpi("kRep", cache.ordenes.filter(o => normalizarEstadoOrden(o.estado) === "en_proceso").length);
     setKpi("kPiezas", cache.ordenes.filter(o => normalizarEstadoOrden(o.estado) === "espera_repuesto").length);
@@ -3608,7 +3610,7 @@ function contaTab(name) {
     const tabs = { mensual:'conta-mensual', catalogo:'conta-catalogo', asientos:'conta-asientos', mayor:'conta-mayor', balanza:'conta-balanza', estados:'conta-estados', r606:'conta-r606' };
     const btns = { mensual:'contaTabMensual', catalogo:'contaTabCat', asientos:'contaTabAs', mayor:'contaTabMay', balanza:'contaTabBal', estados:'contaTabEF', r606:'contaTab606' };
     Object.keys(tabs).forEach(k => { const el = document.getElementById(tabs[k]); if(el) el.style.display = (k === name ? '' : 'none'); const b = document.getElementById(btns[k]); if(b) b.className = 'btn ' + (k === name ? 'btn-blue' : 'btn-light'); });
-    const hoyMes = new Date().toISOString().slice(0,7);
+    const hoyMes = _fechaRD().slice(0,7);
     if(name === 'mensual') { const mm = document.getElementById('em_mes'); if(mm && !mm.value) mm.value = hoyMes; renderEstadoMensual(); }
     if(name === 'asientos') { const mm = document.getElementById('as_filtroMes'); if(mm && !mm.value) mm.value = hoyMes; renderLibroDiario(); }
     if(name === 'mayor') { const mm = document.getElementById('lm_mes'); if(mm && !mm.value) mm.value = hoyMes; cargarSelectCuentasLM(); renderLibroMayor(); }
@@ -3626,7 +3628,7 @@ const _R606_TIPOS = { '01':'Gastos de personal','02':'Trabajos, suministros y se
 function _r606FormaPago(metodo) { const m = (metodo || '').toLowerCase(); if(m.includes('efect')) return '01'; if(m.includes('banco') || m.includes('transf') || m.includes('cheque')) return '02'; if(m.includes('tarj')) return '03'; if(m.includes('créd') || m.includes('cred')) return '04'; return '01'; }
 let _r606Data = null;
 async function _datos606() {
-    const mes = document.getElementById('r606_mes')?.value || new Date().toISOString().slice(0, 7);
+    const mes = document.getElementById('r606_mes')?.value || _fechaRD().slice(0, 7);
     const { ini, fin } = _periodoMes(mes);
     let rows = [], sinNcf = 0;
     try {
@@ -3724,7 +3726,7 @@ async function _ensureContaCategorias() {
     return cache.contaCategorias;
 }
 async function abrirGastoSimple() {
-    document.getElementById('gs_fecha').value = new Date().toISOString().slice(0,10);
+    document.getElementById('gs_fecha').value = _fechaRD();
     document.getElementById('gs_monto').value = '';
     document.getElementById('gs_desc').value = '';
     // Campos fiscales (606): limpiar y cerrar la sección
@@ -3756,7 +3758,7 @@ let _gsRenglonesTok = 0;
 async function _gsCargarRenglones() {
     const sel = document.getElementById('gs_renglon'); if(!sel) return;
     const tok = ++_gsRenglonesTok, previo = sel.value;
-    const fecha = document.getElementById('gs_fecha').value || new Date().toISOString().slice(0, 10);
+    const fecha = document.getElementById('gs_fecha').value || _fechaRD();
     const cod = _GS_SUC_COD[document.getElementById('gs_sucursal').value || 'General'] ?? 0;
     const mes = fecha.slice(0, 7), d = new Date(mes + '-01T12:00:00'); d.setMonth(d.getMonth() - 1);
     const mesAnt = d.toISOString().slice(0, 7);
@@ -3837,7 +3839,7 @@ async function eliminarGastoSimple(id) {
     catch(e) { logError('Borrar gasto', e); toastError(getFriendlyError(e)); }
 }
 async function _datosEstadoMensual() {
-    const mes = document.getElementById('em_mes').value || new Date().toISOString().slice(0,7);
+    const mes = document.getElementById('em_mes').value || _fechaRD().slice(0,7);
     const suc = document.getElementById('em_sucursal').value || '';
     const { ini, fin } = _periodoMes(mes);
     // Ventas + costo (Info Plus) — ya se separan por tienda (Santiago=1, Moca=4)
@@ -3900,7 +3902,7 @@ async function _emGuardarSnapshot() {
         const { data, error } = await supabaseClient.rpc('inventario_valor_total');
         if(error) throw error;
         const valor = Number(data?.valor) || 0, unidades = Number(data?.unidades) || 0;
-        const { error: e2 } = await supabaseClient.from('inventario_snapshots').insert([{ valor, unidades, nota: 'foto manual', creado_por: sessionUser?.nombre || sessionUser?.usuario || null }]);
+        const { error: e2 } = await supabaseClient.from('inventario_snapshots').insert([{ fecha: _fechaRD(), valor, unidades, nota: 'foto manual', creado_por: sessionUser?.nombre || sessionUser?.usuario || null }]);
         if(e2) throw e2;
         toast(`📸 Inventario guardado: ${money(valor)} (${Math.round(unidades)} uds).`);
     } catch(e) { logError('snapshot inventario', e); toastError(getFriendlyError(e)); }
@@ -3945,7 +3947,7 @@ async function _emMedirFaltante() {
 let _celModeloData = null;
 async function abrirReporteCelularesModelo() {
     if(!isAdminUser()) return toast('Solo administradores.', 'error');
-    const mes = document.getElementById('em_mes')?.value || new Date().toISOString().slice(0, 7);
+    const mes = document.getElementById('em_mes')?.value || _fechaRD().slice(0, 7);
     const suc = document.getElementById('em_sucursal')?.value || '';
     const { ini, fin } = _periodoMes(mes);
     const loc = suc === 'Santiago' ? 1 : (suc === 'Moca' ? 4 : null);
@@ -4154,7 +4156,7 @@ function renderEstados(){
    ============================================================ */
 let _erCpa = null; // datos del último render (para imprimir/Excel)
 async function _erCpaDatos() {
-    const mes = document.getElementById('ef_mes')?.value || new Date().toISOString().slice(0, 7);
+    const mes = document.getElementById('ef_mes')?.value || _fechaRD().slice(0, 7);
     const suc = document.getElementById('ef_sucursal')?.value || '';
     const { ini, fin } = _periodoMes(mes);
     const localidad = suc === 'Santiago' ? 1 : (suc === 'Moca' ? 4 : null);
@@ -4189,7 +4191,7 @@ async function _erCpaDatos() {
                 const finReal = new Date(new Date(fin + 'T00:00:00').getTime() - 86400000).toISOString().slice(0, 10);
                 const { data } = await supabaseClient.from('inventario_snapshots').select('fecha,valor').gte('fecha', finReal).order('fecha').limit(1);
                 if(data && data[0]) invFin = Number(data[0].valor);
-                else if(mes === new Date().toISOString().slice(0, 7)) {
+                else if(mes === _fechaRD().slice(0, 7)) {
                     const { data: liv } = await supabaseClient.rpc('infoplus_valor_inventario');
                     if(liv && liv[0]) invFin = Number(liv[0].total_todos) || null;
                 }
@@ -4608,7 +4610,7 @@ function recalcularAsiento() {
 }
 function abrirModalAsiento() {
     if(!_cuentasCache || !_cuentasCache.length) { cargarCatalogoCuentas().then(() => abrirModalAsiento()); return; }
-    document.getElementById('as_fecha').value = new Date().toISOString().slice(0,10);
+    document.getElementById('as_fecha').value = _fechaRD();
     document.getElementById('as_sucursal').value = 'Santiago';
     document.getElementById('as_referencia').value = '';
     document.getElementById('as_descripcion').value = '';
@@ -5012,7 +5014,7 @@ function _opcionesGastos() {
 async function abrirRegGasto() {
     if(!_cuentasCache || !_cuentasCache.length) await cargarCatalogoCuentas();
     document.getElementById('rgto_cuenta').innerHTML = _opcionesGastos();
-    document.getElementById('rgto_fecha').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('rgto_fecha').value = _fechaRD();
     document.getElementById('rgto_sucursal').value = 'General';
     document.getElementById('rgto_monto').value = '';
     document.getElementById('rgto_metodo').value = '110101';
@@ -5085,7 +5087,7 @@ const _mefSalida = [
 let _mefTipo = 'entrada';
 function abrirMovEf() {
     if(!_cuentasCache || !_cuentasCache.length) cargarCatalogoCuentas();
-    document.getElementById('mef_fecha').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('mef_fecha').value = _fechaRD();
     document.getElementById('mef_sucursal').value = 'General';
     document.getElementById('mef_cuenta').value = '110101';
     document.getElementById('mef_hacia').value = '110103';
@@ -6418,7 +6420,7 @@ async function crearLoteDesdeProveedor() {
         const { data, error } = await supabaseClient.from('refurb_lotes').insert([{
             codigo_lote: codigo,
             proveedor_id: proveedorActualId,
-            fecha_compra: new Date().toISOString().slice(0, 10),
+            fecha_compra: _fechaRD(),
             estado: 'Abierto',
             creado_por: sessionUser?.id || null
         }]).select().single();
@@ -6435,7 +6437,7 @@ let _impComprasData = [];
 function abrirImportarCompraInfoPlus() {
     const hoy = new Date();
     const hace30 = new Date(); hace30.setDate(hace30.getDate() - 30);
-    const fmt = (d) => d.toISOString().slice(0, 10);
+    const fmt = (d) => _fechaRD(d);
     let modal = document.getElementById('modalImportCompra');
     if(!modal) { modal = document.createElement('div'); modal.id = 'modalImportCompra'; modal.className = 'modal-backdrop'; document.body.appendChild(modal); }
     modal.innerHTML = `
@@ -6586,7 +6588,7 @@ async function crearLoteDesdeCompraInfoPlus(idx) {
         const loteDatos = {
             codigo_lote: f.factura,
             proveedor_id: prov?.id || null,
-            fecha_compra: f.fecha || new Date().toISOString().slice(0, 10),
+            fecha_compra: f.fecha || _fechaRD(),
             costo_total_lote: Math.round(costoTotal * 100) / 100,
             cantidad_equipos: totalEquipos,
             estado: 'Abierto',
@@ -6702,7 +6704,7 @@ function _manifRender() {
     }).join('');
     const sinCod = Object.values(modelos).filter(m => !m.codigo).length;
     const totRD = phones.reduce((s, p) => s + p.rd, 0);
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = _fechaRD();
     cont.innerHTML = `
     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:10px;">
       <div class="form-row"><label>Proveedor</label><select id="manifProv">${provOpts}</select></div>
@@ -6735,8 +6737,8 @@ function _manifCambiarCodigo(kEnc) {
 async function crearLoteDesdeManifiesto() {
     if(!_manifData) return;
     const provId = document.getElementById('manifProv')?.value || null;
-    const codigoLote = (document.getElementById('manifLote')?.value || '').trim() || ('MANIF-' + new Date().toISOString().slice(2, 10).replace(/-/g, ''));
-    const fecha = document.getElementById('manifFecha')?.value || new Date().toISOString().slice(0, 10);
+    const codigoLote = (document.getElementById('manifLote')?.value || '').trim() || ('MANIF-' + _fechaRD().slice(2, 10).replace(/-/g, ''));
+    const fecha = document.getElementById('manifFecha')?.value || _fechaRD();
     const flete = parseFloat(document.getElementById('manifFlete')?.value) || 0;
     const { phones, modelos } = _manifData;
     const costoTotal = phones.reduce((s, p) => s + p.rd, 0);
@@ -7656,7 +7658,7 @@ async function traerDelTallerCrearLote(btn) {
     const orig = btn ? btn.innerHTML : '';
     if(btn) { btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader-2"></i> Creando lote…'; }
     try {
-        const hoyISO = new Date().toISOString().slice(0, 10);
+        const hoyISO = _fechaRD();
         const codigo = calcularSiguienteCodigoLote();
         const equipos = sel.map(it => {
             const art = it.art; const desc = (art.descripcion || '').trim();
@@ -7911,6 +7913,7 @@ async function agregarEquipoAlLote() {
     try {
         const { error } = await supabaseClient.from('equipos_refurbish').insert([{
             articulo_id: null,
+            fecha_compra: _fechaRD(),
             articulo_codigo: art.codigo,
             lote_id: loteActualId,
             modelo: modeloCompleto,
@@ -8198,7 +8201,7 @@ async function registrarEquipoRefurb() {
         const mod = val("ref_modelo"), imei = val("ref_imei"), cost = parseFloat(val("ref_costo_compra")) || 0, vent = parseFloat(val("ref_precio_venta")) || 0;
         if(!mod || !imei) return toast("Modelo e IMEI son mandatorios.", 'error');
         const { error } = await supabaseClient.from('equipos_refurbish').insert([{
-            modelo: mod, imei: imei, costo_compra: cost, precio_venta_estimado: vent, costo_repuestos: 0, estado: 'Recibido'
+            modelo: mod, imei: imei, costo_compra: cost, precio_venta_estimado: vent, costo_repuestos: 0, estado: 'Recibido', fecha_compra: _fechaRD()
         }]);
         if(error) throw error;
         toast("Equipo registrado.");
@@ -8608,13 +8611,13 @@ function imprimirCostosSeleccionados(_modo) {
     if(!isAdminUser()) return toast('Solo administrador', 'error');
     const equipos = (cache.refurb || []).filter(r => _reacondSelCosto.has(r.id));
     if(!equipos.length) return toast('Marque los equipos', 'error');
-    _reporteCostosPrintHTML({ titulo: 'Costos equipos seleccionados', subtitulo: 'Reporte de costos — Equipos seleccionados', infoChips: [`<b>Equipos seleccionados:</b> ${equipos.length}`], equipos, pdf: _modo === 'pdf', filename: 'Costos_seleccionados_' + new Date().toISOString().slice(0,10) });
+    _reporteCostosPrintHTML({ titulo: 'Costos equipos seleccionados', subtitulo: 'Reporte de costos — Equipos seleccionados', infoChips: [`<b>Equipos seleccionados:</b> ${equipos.length}`], equipos, pdf: _modo === 'pdf', filename: 'Costos_seleccionados_' + _fechaRD() });
 }
 function exportarCostosSeleccionadosExcel() {
     if(!isAdminUser()) return toast('Solo administrador', 'error');
     const equipos = (cache.refurb || []).filter(r => _reacondSelCosto.has(r.id));
     if(!equipos.length) return toast('Marque los equipos', 'error');
-    _reporteCostosExcelDL({ titulo: 'Costos · Equipos seleccionados', infoLineas: [`Equipos seleccionados: ${equipos.length}`], equipos, filename: `Costos_seleccionados_${new Date().toISOString().slice(0,10)}.xls` });
+    _reporteCostosExcelDL({ titulo: 'Costos · Equipos seleccionados', infoLineas: [`Equipos seleccionados: ${equipos.length}`], equipos, filename: `Costos_seleccionados_${_fechaRD()}.xls` });
 }
 
 /* ============================================================
@@ -8643,7 +8646,7 @@ async function abrirLiquidacionAduana() {
     _aduanaItems = [{ desc:'', cant:1, costo:0 }];
     document.getElementById('aduana_prov').value = '';
     document.getElementById('aduana_factura').value = '';
-    document.getElementById('aduana_fecha').value = new Date().toISOString().slice(0,10);
+    document.getElementById('aduana_fecha').value = _fechaRD();
     document.getElementById('aduana_tasa').value = '';
     document.getElementById('aduana_transporte').value = '0';
     document.getElementById('aduana_imp_modo').value = 'monto';
@@ -9075,7 +9078,7 @@ function exportarLiquidacionAduanaExcel() {
     const blob = new Blob(['﻿' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `Liquidacion_aduana_${new Date().toISOString().slice(0,10)}.xls`;
+    a.href = url; a.download = `Liquidacion_aduana_${_fechaRD()}.xls`;
     document.body.appendChild(a); a.click();
     setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
     toast('✅ Excel descargado.');
@@ -9420,7 +9423,7 @@ function exportarComparacionIPExcel() {
     const blob = new Blob(['﻿' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `Comparacion_costos_InfoPlus_${new Date().toISOString().slice(0,10)}.xls`;
+    a.href = url; a.download = `Comparacion_costos_InfoPlus_${_fechaRD()}.xls`;
     document.body.appendChild(a); a.click();
     setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
     toast('✅ Excel descargado.');
@@ -9506,7 +9509,7 @@ function exportarFormatoCompraIPExcel() {
     const blob = new Blob(['﻿' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `Formato_compra_InfoPlus_${new Date().toISOString().slice(0,10)}.xls`;
+    a.href = url; a.download = `Formato_compra_InfoPlus_${_fechaRD()}.xls`;
     document.body.appendChild(a); a.click();
     setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
     toast('✅ Excel descargado.');
@@ -9560,7 +9563,7 @@ async function _getOrCreateLoteHistorico() {
     const { data: ex } = await supabaseClient.from('refurb_lotes').select('id').eq('codigo_lote', 'HISTORICO').limit(1);
     if(ex && ex.length) return ex[0].id;
     const { data: ins, error } = await supabaseClient.from('refurb_lotes').insert([{
-        codigo_lote: 'HISTORICO',
+        codigo_lote: 'HISTORICO', fecha_compra: _fechaRD(),
         notas: 'Equipos que ya existían antes del sistema',
         estado: 'en_proceso',
         enviado_reacond: true,
@@ -9608,7 +9611,7 @@ async function guardarEquipoExistente(btn) {
             imei: v('rex_imei') || null,
             serial: v('rex_serial') || null,
             costo_compra: costo === '' ? null : Number(costo),
-            costo_origen: 'historico',
+            costo_origen: 'historico', fecha_compra: _fechaRD(),
             lote_id: loteId,
             tecnico_asignado_id: tecnicoId,
             fecha_asignacion: new Date().toISOString(),
@@ -9962,7 +9965,7 @@ function exportarReporteCostosLoteExcel() {
         titulo: `${concl ? 'Informe general' : 'Reporte de costos'} · Lote ${lote.codigo_lote || ''}`,
         infoLineas: info,
         equipos,
-        filename: `Costos_${(lote.codigo_lote || 'lote').replace(/[^A-Za-z0-9_-]/g, '')}_${new Date().toISOString().slice(0,10)}.xls`
+        filename: `Costos_${(lote.codigo_lote || 'lote').replace(/[^A-Za-z0-9_-]/g, '')}_${_fechaRD()}.xls`
     });
 }
 // 28-oct-2026 (dueño: «reporte del taller en los reacondicionados con los diagnóstico por lote»; eligió «solo equipo por
@@ -10025,7 +10028,7 @@ async function exportarDiagnosticosLoteExcel() {
     const blob = new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `Diagnosticos_${(lote.codigo_lote || 'lote').replace(/[^A-Za-z0-9_-]/g, '')}_${new Date().toISOString().slice(0,10)}.xls`;
+    a.href = url; a.download = `Diagnosticos_${(lote.codigo_lote || 'lote').replace(/[^A-Za-z0-9_-]/g, '')}_${_fechaRD()}.xls`;
     document.body.appendChild(a); a.click();
     setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
     toast('✅ Excel de diagnósticos descargado.');
@@ -10898,7 +10901,7 @@ function _rrhhRegistrarBeneficio(empId, tipo) {
     const esReg = tipo === 'regalia';
     const sugerido = esReg ? Math.max(0, _rrhhRegaliaAcum(e) - _rrhhPagadoBeneficio(e.id, 'regalia', anio)) : _rrhhVacacionesMonto(e);
     const dias = esReg ? '' : _rrhhVacacionesDias(e);
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = _fechaRD();
     const prev = document.getElementById('modalRrhhBenef'); if(prev) prev.remove();
     const box = document.createElement('div'); box.className = 'modal-backdrop active'; box.id = 'modalRrhhBenef'; box.style.zIndex = '780';
     box.innerHTML = `<div class="modal-box" style="max-width:420px;">
@@ -12502,7 +12505,7 @@ function exportarFormatoInfoPlusExcel() {
     const blob = new Blob(['﻿' + html], { type: 'application/vnd.ms-excel' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `InfoPlus_${(lote.codigo_lote || 'lote').replace(/[^A-Za-z0-9_-]/g, '')}_${new Date().toISOString().slice(0,10)}.xls`;
+    a.download = `InfoPlus_${(lote.codigo_lote || 'lote').replace(/[^A-Za-z0-9_-]/g, '')}_${_fechaRD()}.xls`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -13009,7 +13012,7 @@ function setPeriodoRentabilidad(dias, label) {
         const hasta = new Date();
         const desde = new Date();
         desde.setDate(desde.getDate() - dias);
-        _repFiltroFechas = { desde: desde.toISOString().slice(0,10), hasta: hasta.toISOString().slice(0,10), label };
+        _repFiltroFechas = { desde: _fechaRD(desde), hasta: _fechaRD(hasta), label };
     }
     renderRentabilidadReacond();
 }
@@ -16526,8 +16529,8 @@ function _cxpRender() {
         </table></div>`;
 }
 function _cxpAbrirJalar() {
-    const hoy = new Date().toISOString().slice(0, 10);
-    const hace = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
+    const hoy = _fechaRD();
+    const hace = _fechaRD(new Date(Date.now() - 120 * 86400000));
     const prev = document.getElementById('modalCxpJalar'); if(prev) prev.remove();
     const box = document.createElement('div');
     box.className = 'modal-backdrop active'; box.id = 'modalCxpJalar'; box.style.zIndex = '780';
@@ -16575,7 +16578,7 @@ async function _cxpJalar() {
     } catch(e) { logError('CxP jalar', e); toastError(getFriendlyError(e)); }
 }
 function _cxpAbrirManual() {
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = _fechaRD();
     const prev = document.getElementById('modalCxpManual'); if(prev) prev.remove();
     const box = document.createElement('div');
     box.className = 'modal-backdrop active'; box.id = 'modalCxpManual'; box.style.zIndex = '780';
@@ -16616,7 +16619,7 @@ async function _cxpGuardarManual() {
 function _cxpAbrirAbono(id) {
     const d = _cxpData.deudas.find(x => x.id === id); if(!d) return;
     const { saldo } = _cxpSaldo(d);
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = _fechaRD();
     const prev = document.getElementById('modalCxpAbono'); if(prev) prev.remove();
     const box = document.createElement('div');
     box.className = 'modal-backdrop active'; box.id = 'modalCxpAbono'; box.style.zIndex = '790';
@@ -16640,7 +16643,7 @@ async function _cxpGuardarAbono(id, btn) {
     try {
         const { error } = await supabaseClient.from('cxp_abonos').insert([{
             cxp_id: id, monto: Math.round(monto * 100) / 100,
-            fecha: document.getElementById('cxpAbFecha')?.value || new Date().toISOString().slice(0, 10),
+            fecha: document.getElementById('cxpAbFecha')?.value || _fechaRD(),
             metodo: document.getElementById('cxpAbMetodo')?.value || 'Efectivo',
             nota: (document.getElementById('cxpAbNota')?.value || '').trim() || null,
             creado_por: sessionUser?.nombre || 'Admin'
@@ -20631,8 +20634,8 @@ function setPeriodoReporte(dias, label) {
         const desde = new Date();
         desde.setDate(desde.getDate() - dias);
         _repFiltroFechas = {
-            desde: desde.toISOString().slice(0,10),
-            hasta: hasta.toISOString().slice(0,10),
+            desde: _fechaRD(desde),
+            hasta: _fechaRD(hasta),
             label: label
         };
     }
@@ -20682,7 +20685,7 @@ function construirFiltroFechas(conPersonalizado) {
     const hasta = new Date();
     const desde = new Date();
     desde.setDate(desde.getDate() - 30);
-    _repFiltroFechas = { desde: desde.toISOString().slice(0,10), hasta: hasta.toISOString().slice(0,10), label: '1 mes' };
+    _repFiltroFechas = { desde: _fechaRD(desde), hasta: _fechaRD(hasta), label: '1 mes' };
 })();
 
 // Reporte de fallas y modelos más comunes (ranking con barras)
@@ -27072,7 +27075,7 @@ function abrirModalNuevaCompra() {
         onChange: () => {}
     });
     
-    document.getElementById('mod_compra_fecha').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('mod_compra_fecha').value = _fechaRD();
     document.getElementById('mod_compra_notas').value = '';
     document.getElementById('modalNuevaCompra').classList.add('active');
 }
@@ -27090,7 +27093,7 @@ async function crearNuevaCompra() {
         const { data, error } = await supabaseClient.from('refurb_lotes').insert([{
             codigo_lote: codigo,
             proveedor_id: provId,
-            fecha_compra: val('mod_compra_fecha') || new Date().toISOString().slice(0, 10),
+            fecha_compra: val('mod_compra_fecha') || _fechaRD(),
             notas: val('mod_compra_notas') || null,
             estado: 'Abierto',
             creado_por: sessionUser?.id || null
@@ -28416,7 +28419,7 @@ async function cargarFinanciamientos() {
     }
     // Recordatorios enviados HOY (para no repetir). No bloquea la carga si falla.
     try {
-        const hoyISO = new Date().toISOString().slice(0, 10);
+        const hoyISO = _fechaRD();
         const rrec = await supabaseClient.from('fin_recordatorios').select('*').eq('fecha', hoyISO);
         _finCache.recordatorios = (rrec && rrec.data) || [];
     } catch(e) { _finCache.recordatorios = []; }
@@ -28918,7 +28921,7 @@ function _pintarDetalleSol() {
 function abrirModalNuevaSolicitud() {
     if(!(isAdminUser() || tienePermiso('financiamientos_crear'))) { toast('No tiene permiso para crear solicitudes.', 'error'); return; }
     const clientes = (_finCache.clientes || []).slice().sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
-    const hoyISO = new Date().toISOString().slice(0, 10);
+    const hoyISO = _fechaRD();
     const mcfg = _finCache.config || {};
     const moraTipoDef = mcfg.mora_tipo_def || 'ninguna';
     const moraValorDef = mcfg.mora_valor_def || 0;
@@ -29236,7 +29239,7 @@ async function guardarSolicitud() {
     const inicial = _solInicialRD();
     const nc = Math.max(1, parseInt(document.getElementById('solNumCuotas')?.value, 10) || 1);
     const frecuencia = document.getElementById('solFrecuencia')?.value || 'mensual';
-    const fechaInicio = val('solFechaInicio') || new Date().toISOString().slice(0, 10);
+    const fechaInicio = val('solFechaInicio') || _fechaRD();
     if(!nombre) { toast('El nombre del cliente es obligatorio.', 'error'); return; }
     if(!concepto) { toast('Indique el concepto a financiar.', 'error'); return; }
     if(total <= 0) { toast('El precio total debe ser mayor que 0.', 'error'); return; }
@@ -31320,10 +31323,10 @@ async function _finEnviarRecordatorio(finId, tipo) {
     // Registrar el envío (si no estaba ya marcado hoy)
     if(!_finRecordatorioYaEnviado(finId, tipo)) {
         try {
-            const fila = { financiamiento_id: finId, cuota_num: rec.cuota.num, tipo, canal: 'whatsapp', enviado_por: sessionUser?.nombre || sessionUser?.usuario || 'Sistema' };
+            const fila = { financiamiento_id: finId, cuota_num: rec.cuota.num, tipo, canal: 'whatsapp', fecha: _fechaRD(), enviado_por: sessionUser?.nombre || sessionUser?.usuario || 'Sistema' };
             const { data, error } = await supabaseClient.from('fin_recordatorios').insert([fila]).select().maybeSingle();
             if(error) throw error;
-            _finCache.recordatorios.push(data || { ...fila, fecha: new Date().toISOString().slice(0, 10) });
+            _finCache.recordatorios.push(data || { ...fila, fecha: _fechaRD() });
         } catch(e) { console.error('_finEnviarRecordatorio', e); }
     }
     _finRecordatoriosRender();
@@ -32034,7 +32037,7 @@ function _consultaObj() {
         interes_tasa: parseFloat(document.getElementById('cqTasa')?.value) || 0,
         cuotas_fase1: parseInt(document.getElementById('cqCuotasFase1')?.value, 10) || 0,
         tasa2: parseFloat(document.getElementById('cqTasa2')?.value) || 0,
-        fecha_inicio: new Date().toISOString().slice(0, 10)
+        fecha_inicio: _fechaRD()
     };
 }
 function _consultaCalcular() {
