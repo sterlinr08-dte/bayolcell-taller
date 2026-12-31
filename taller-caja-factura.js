@@ -83,7 +83,7 @@
       '.fx-velo{position:fixed;inset:0;z-index:9990;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px}.fx-velo[hidden]{display:none}.fx-vent{background:#fff;border-radius:20px;width:100%;max-width:540px;max-height:min(720px,calc(100dvh - 32px));display:flex;flex-direction:column;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;box-shadow:0 24px 60px -20px rgba(15,23,42,.5)}.fx-vent,.fx-vent *{box-sizing:border-box}.fx-vent header{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 8px 18px;font-size:17px;font-weight:700;flex:none}.fx-vent .cu{padding:0 16px 16px;overflow:auto;min-height:0}.fx-vent .bccf-campo{margin:0 0 8px}.fx-vent .bccf-tabs{margin:0 0 10px}',
       '@container bccf (min-width:760px){',
       ' .fx-doc{padding:22px 26px}.fx-c:first-child,.fx-c:has(.bccf-seg){grid-column:auto}#bccfLado{border:1px solid rgba(90,72,20,.18);border-radius:14px;padding:12px}#bccfLado .bccf-pago .bccf-seg{display:flex}.fx-dh .fx-b{flex:none}.fx-franja{grid-template-columns:minmax(0,1.5fr) minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1fr)}.fx-datos{grid-template-columns:repeat(3,minmax(0,1fr))}.fx-rap button{flex-direction:row;gap:8px}.fx-rap .tx{text-align:left}',
-      ' .fx-th,.fx-it{display:grid;grid-template-columns:64px minmax(0,1fr) 128px 140px 116px 44px;gap:12px;align-items:center;padding:8px 14px}.fx-th{background:#f0ede4;font-size:13px;font-weight:600;color:#475569;min-height:40px}.fx-th+.fx-it{border-top:0}.fx-th span:nth-child(n+3){text-align:right}.fx-th span:nth-child(4){text-align:center}.fx-it .c{display:block;font-size:14px;color:#64748b}.fx-it .d .cod{display:none}.fx-l2{display:contents}.fx-it .d{order:0}.fx-it .c{order:-1}.fx-it .fx-l2>*{order:1}.fx-it .m{order:2}.fx-it .x{order:3}',
+      ' .fx-th,.fx-it{display:grid;grid-template-columns:64px minmax(0,1fr) 128px 140px 124px 44px;gap:12px;align-items:center;padding:8px 14px}.fx-th{background:#f0ede4;font-size:13px;font-weight:600;color:#475569;min-height:40px}.fx-th+.fx-it{border-top:0}.fx-th span:nth-child(n+3){text-align:right}.fx-th span:nth-child(4){text-align:center}.fx-it .c{display:block;font-size:14px;color:#64748b}.fx-it .d .cod{display:none}.fx-l2{display:contents}.fx-it .d{order:0}.fx-it .c{order:-1}.fx-it .fx-l2>*{order:1}.fx-it .m{order:2}.fx-it .x{order:3}',
       // Forma de pago en PC (30-dic-2026, dueño: «corregir los espacios largos»): dos columnas, y cada dato junto a su nombre.
       ' #bccfLado .bccf-pago{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}#bccfLado .bccf-pago>*{margin:0}#bccfLado .bccf-pago>:is(.bccf-seg,.bccf-bancos,.bccf-dev){grid-column:1/-1}#bccfLado .bccf-fila2{align-items:center}#bccfLado .bccf-fila2>*{margin:0}#bccfLado .bccf-pago:has(.bccf-bancos) .bccf-fila2{grid-column:1/-1;width:calc(50% - 4px)}',
       ' #bccfLado .bccf-campo:has([data-k="detalle"]){grid-column:1/-1}#bccfLado .bccf-campo>i+input{padding-left:2px}#bccfLado .bccf-conf{text-align:left;white-space:nowrap;padding:0 12px!important;gap:8px;font-size:14px!important} #bccfLado .bccf-bill button{min-height:50px}#bccfLado .bccf-pago:has(.bccf-fila2) .bccf-bill{grid-column:1/-1}#bccfLado .bccf-pago:has(.bccf-fila2) .bccf-bill button{flex:0 1 132px}#bccfLado .bccf-dev{justify-content:flex-start;gap:10px;padding:2px 4px}#bccfLado .bccf-cuadre{justify-content:flex-start;gap:12px}#bccfLado .bccf-cuadre .bccf-otro{order:-1}',
@@ -117,7 +117,7 @@
       '.bccf-it .m{font-size:14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}',
       '.fx-im{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:6px;padding:0 12px;white-space:nowrap;border-radius:22px;border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}.fx-im.falta{border-color:#fdba74;background:#fff7ed;color:#9a3412}.fx-im:disabled{cursor:default}.fx-im i{font-size:17px}',
       '#bccfImv .cu{padding-top:6px}.fx-imf{width:100%;justify-content:center;margin:12px 0 0;min-height:48px}',
-      '.fx-ims{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.fx-ims button{min-height:48px;padding:0 12px;border:1px solid rgba(15,23,42,.14);border-radius:12px;background:#fff;color:#475569;font-size:16px;font-variant-numeric:tabular-nums;cursor:pointer}.fx-ims button b{color:#0f172a;font-weight:700}.fx-ims button:active{background:#fff7ed}.fx-imn{font-size:14px;color:#64748b;line-height:1.4;margin:0}',
+      '.fx-ims{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.fx-ims button{min-height:48px;padding:0 12px;border:1px solid rgba(15,23,42,.14);border-radius:12px;background:#fff;color:#475569;font-size:16px;font-variant-numeric:tabular-nums;cursor:pointer}.fx-ims button b{color:#0f172a;font-weight:700}.fx-ims button[aria-pressed="true"]{border-color:#16a34a;background:#f0fdf4;color:#15803d}.fx-ims button[aria-pressed="true"] b{color:#15803d}.fx-ims button i{margin-right:4px}.imv-fijo{position:sticky;top:-6px;z-index:1;background:#fff;padding:6px 0 10px;margin-top:-6px}.imv-n{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin-top:8px;font-size:13px;font-weight:600;color:#475569}.imv-n b{font-size:20px;color:#0f172a;font-variant-numeric:tabular-nums}.imv-n button{min-height:44px;padding:0 16px;border:1px solid rgba(15,23,42,.14);border-radius:22px;background:#fff;color:#0f172a;font-size:14px;font-weight:600;cursor:pointer}.muchos .fx-ims{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}.muchos .fx-ims button{padding:0 4px;font-size:15px}@media(min-width:1024px){#bccfImv .muchos{max-width:820px}.muchos .fx-ims{grid-template-columns:repeat(4,1fr)}.muchos .fx-ims button{font-size:16px}}.fx-ims button:active{background:#fff7ed}.fx-imn{font-size:14px;color:#64748b;line-height:1.4;margin:0}',
       '.bccf-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}',
       '.bccf-chip{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px 0 12px;border-radius:22px;background:#f0fdf4;color:#15803d;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}',
       '.bccf-chip button{width:44px;height:44px;border:0;background:transparent;color:#15803d;font-size:16px;cursor:pointer}',
@@ -898,23 +898,25 @@
     } else est.imeis = van.slice();
     var sobra = /^Sobran IMEI/;
     if ((d.errores || []).some(function (e) { return sobra.test(e); })) {   // el que se acaba de escribir es de otro equipo de la hoja, que ya tiene los suyos
-      if (_imv.espera && est.imeis.indexOf(_imv.espera) >= 0) { quitarImei(est, _imv.espera); d.errores = d.errores.filter(function (e) { return !sobra.test(e); }); est.imMal = 'Ese IMEI es de otro equipo de la factura'; }
+      var v = _imv.nuevos.filter(function (m) { return est.imeis.indexOf(m) >= 0; }); if (!v.length) return;
+      // Escaneados muy seguidos: no se sabe cuál es, así que se repiten.
+      v.forEach(function (m) { quitarImei(est, m); }); d.errores = d.errores.filter(function (e) { return !sobra.test(e); }); est.imMal = v.length > 1 ? 'Uno es de otro equipo. Repita los últimos ' + v.length : 'Ese IMEI es de otro equipo de la factura';
       return;
     }
     r = repartirImeis(d.lineas, van, d.faltan_imeis);
     Object.keys(r).forEach(function (k) { r[k].forEach(function (m) { if (est.imeis.indexOf(m) >= 0) est.imeiDe[m] = String(k); }); });
   }
 
-  var _imv = { cod: '', espera: '' }, _series = {};
+  var _imv = { cod: '', espera: '', nuevos: [] }, _series = {};
   function imvAbierta() { var v = document.getElementById('bccfImv'); return v && !v.hidden ? v : null; }
   function imvMal(t) { var e = document.getElementById('bccfImeiMal'), i = document.getElementById('bccfImei'); if (!imvAbierta() || !e) { if (t) aviso(t, 'error'); return; } e.textContent = t; if (!t) { i.removeAttribute('aria-invalid'); return; } i.setAttribute('aria-invalid', 'true'); i.select(); if (window.bcMov) window.bcMov.sacude(i.closest('.bccf-campo')); }
   function abrirImei(cod) {
     var est = ESTADO, v = document.getElementById('bccfImv'), x = (est.carro || []).filter(function (y) { return y.cod === String(cod); })[0];
     if (!v || !x || !est.imeis || est.fin || est.ocupada || est.duda) return;
-    var nom = titulo(x.desc || x.cod); _imv = { cod: x.cod, espera: '' }; est.imVisto[x.cod] = 1;
-    v.innerHTML = '<div class="fx-vent" role="dialog" aria-modal="true" aria-label="IMEI de ' + esc(nom) + '"><header><span>' + esc(nom) + '</span><button type="button" class="bccf-x" data-cierra aria-label="Cerrar"><i class="ti ti-x"></i></button></header><div class="cu">' +
+    var nom = titulo(x.desc || x.cod); _imv = { cod: x.cod, espera: '', nuevos: [] }; est.imVisto[x.cod] = 1;
+    v.innerHTML = '<div class="fx-vent' + (cantDe(est, x.cod) > 1 ? ' muchos' : '') + '" role="dialog" aria-modal="true" aria-label="IMEI de ' + esc(nom) + '"><header><span>' + esc(nom) + '</span><button type="button" class="bccf-x" data-cierra aria-label="Cerrar"><i class="ti ti-x"></i></button></header><div class="cu"><div class="imv-fijo">' +
       '<label class="bccf-campo" for="bccfImei"><i class="ti ti-scan"></i><input id="bccfImei" inputmode="numeric" autocomplete="off" placeholder="IMEI o últimos 4" aria-label="IMEI" aria-describedby="bccfImeiMal"><button type="button" class="bccf-scan" id="bccfImeiAdd">Agregar</button></label>' +
-      '<div class="bccf-imal" id="bccfImeiMal" role="alert"></div><div class="bccf-chips" id="bccfImP"></div><div class="bccf-lb2" id="bccfImT" role="status"></div><div id="bccfImL"></div></div></div>';
+      '<div class="bccf-imal" id="bccfImeiMal" role="alert"></div><div class="imv-n"><span id="bccfImT" role="status"></span><span id="bccfImR"></span></div></div><div class="bccf-chips" id="bccfImP"></div><div id="bccfImL"></div></div></div>';
     if (v.hidden) abrirVent(v);
     var i = document.getElementById('bccfImei');
     i.addEventListener('input', function () { imvMal(''); imvPintar(); });
@@ -944,13 +946,19 @@
   function imvPintar() {
     var v = imvAbierta(); if (!v || !document.getElementById('bccfImL')) return;
     var cod = _imv.cod, y = _series[cod] || {}, mios = imeisDe(ESTADO, cod), n = cantDe(ESTADO, cod), l = imvLibres(), p = document.getElementById('bccfImP'), L = document.getElementById('bccfImL');
-    p.innerHTML = mios.map(function (m) { return '<span class="bccf-chip">' + esc(m) + '<button type="button" aria-label="Quitar IMEI ' + esc(m) + '" data-q="' + esc(m) + '"><i class="ti ti-x"></i></button></span>'; }).join('');
-    document.getElementById('bccfImT').textContent = _imv.espera ? 'Comprobando' : (n > 1 ? mios.length + ' de ' + n + ' · ' : '') + 'En Navarrete';
-    L.innerHTML = y.leyendo ? '<p class="fx-imn">Buscando' + PUNTOS + '</p>' : y.error ? '<p class="fx-imn">' + esc(y.error) + '</p>' : !y.lista || !y.lista.length ? '<p class="fx-imn">Sin lista en Info Plus. Escanee el IMEI.</p>'
-      : !l.length ? '<p class="fx-imn">' + (document.getElementById('bccfImei').value ? 'Ninguno con ese número' : 'No hay más') + '</p>'
-      : '<div class="fx-ims">' + l.slice(0, 60).map(function (m) { return '<button type="button" data-el="' + esc(m) + '" aria-label="IMEI ' + esc(m) + '">' + esc(m.slice(0, -4)) + '<b>' + esc(m.slice(-4)) + '</b></button>'; }).join('') + '</div>' + (l.length > 60 ? '<p class="fx-imn">Escriba los últimos números para ver más</p>' : '');
-    Array.prototype.forEach.call(L.querySelectorAll('[data-el]'), function (b) { b.onclick = function () { elegirImei(b.getAttribute('data-el'), true); }; });
-    Array.prototype.forEach.call(p.querySelectorAll('[data-q]'), function (b) { b.onclick = function () { quitarImei(ESTADO, b.getAttribute('data-q')); _imv.espera = ''; imvMal(''); revisarImeis(); }; });
+    // Los elegidos se quedan en su sitio, marcados; arriba solo salen los que no están en la lista.
+    var lista = y.lista || [], f = document.getElementById('bccfImei').value.replace(/\D/g, ''), ver = lista.filter(function (m) { return (!f || m.indexOf(f) >= 0) && (!ESTADO.imeiDe[m] || mios.indexOf(m) >= 0); }), resta = n - mios.length;
+    p.innerHTML = mios.filter(function (m) { return lista.indexOf(m) < 0; }).map(function (m) { return '<span class="bccf-chip">' + esc(m) + '<button type="button" aria-label="Quitar IMEI ' + esc(m) + '" data-q="' + esc(m) + '"><i class="ti ti-x"></i></button></span>'; }).join('');
+    document.getElementById('bccfImT').innerHTML = _imv.espera ? 'Comprobando' : n > 1 ? '<b>' + mios.length + ' de ' + n + '</b>' : 'En Navarrete';
+    // Se llevan todos los que quedan: un toque los pone.
+    var R = document.getElementById('bccfImR'), todos = y.completa && !f && resta > 1 && l.length === resta;
+    R.innerHTML = todos ? '<button type="button" id="bccfImTodos">Poner los ' + resta + '</button>' : '';
+    if (todos) document.getElementById('bccfImTodos').onclick = function () { l.forEach(function (m) { ponerImei(ESTADO, m, cod); }); revisarImeis(); imvCompleto(); };
+    L.innerHTML = y.leyendo ? '<p class="fx-imn">Buscando' + PUNTOS + '</p>' : y.error ? '<p class="fx-imn">' + esc(y.error) + '</p>' : !lista.length ? '<p class="fx-imn">Sin lista en Info Plus. Escanee el IMEI.</p>'
+      : !ver.length ? '<p class="fx-imn">Ninguno con ese número</p>'
+      : '<div class="fx-ims">' + ver.slice(0, 300).map(function (m) { var si = mios.indexOf(m) >= 0; return '<button type="button" data-el="' + esc(m) + '" aria-pressed="' + si + '" aria-label="IMEI ' + esc(m) + '">' + esc(m.slice(0, -4)) + '<b>' + esc(m.slice(-4)) + '</b></button>'; }).join('') + '</div>' + (ver.length > 300 ? '<p class="fx-imn">Escriba los últimos números para ver más</p>' : '');
+    Array.prototype.forEach.call(L.querySelectorAll('[data-el]'), function (b) { b.onclick = function () { var m = b.getAttribute('data-el'); if (mios.indexOf(m) >= 0) { quitarImei(ESTADO, m); imvMal(''); revisarImeis(true); } else elegirImei(m, true); }; });
+    Array.prototype.forEach.call(p.querySelectorAll('[data-q]'), function (b) { b.onclick = function () { quitarImei(ESTADO, b.getAttribute('data-q')); _imv.espera = ''; imvMal(''); revisarImeis(true); }; });
   }
   function imvEscrito() {
     var i = document.getElementById('bccfImei'), v = String(i.value || '').replace(/\D/g, ''), y = _series[_imv.cod] || {}, l = imvLibres().filter(function (m) { return m.slice(-v.length) === v; });
@@ -966,10 +974,12 @@
     var est = ESTADO, cod = _imv.cod, n = cantDe(est, cod), mios = imeisDe(est, cod); if (est.ocupada || est.fin) return;
     if (mios.length >= n) { if (n > 1) return imvMal('Ya están los ' + n + '. Quite uno.'); quitarImei(est, mios[0]); }
     ponerImei(est, m, cod); document.getElementById('bccfImei').value = ''; imvMal(''); _imv.espera = sabido ? '' : m;
-    revisarImeis(); if (!est.ocupado) _imv.espera = '';
+    if (!sabido) _imv.nuevos.push(m);
+    revisarImeis(sabido); if (!sabido && !est.ocupado) _imv.espera = '';
     if (!_imv.espera) imvCompleto();
   }
-  function revisarImeis() { ESTADO.ultimo = local(); pintar(ESTADO.ultimo, true); preparar(); imvPintar(); }
+  // Al elegir varios seguidos el servidor se consulta una vez, al parar.
+  function revisarImeis(junto) { sucio(); ESTADO.ultimo = local(); pintar(ESTADO.ultimo, true); clearTimeout(_tPagos); if (junto) { apagar(true); _tPagos = setTimeout(preparar, 450); } else preparar(); imvPintar(); }
   // Con todos los suyos la ventana se cierra; si a otro equipo le falta el suyo, sigue con ese.
   function imvCompleto() {
     var v = imvAbierta(), i = document.getElementById('bccfImei'); if (!v) return;
@@ -977,9 +987,9 @@
     var otro = faltaImei(ESTADO); if (otro) abrirImei(otro); else cerrarVent(v);
   }
   function imvLlego(est) {
-    var mal = est.imMal, espera = _imv.espera; est.imMal = ''; _imv.espera = '';
+    var mal = est.imMal, espera = _imv.espera; est.imMal = ''; _imv.espera = ''; _imv.nuevos = [];
     if (mal) { imvPintar(); imvMal(mal); return; }
-    if (imvAbierta()) { if (espera) imvCompleto(); else imvPintar(); return; }
+    if (imvAbierta()) { if (espera) imvCompleto(); else alSoltar(imvPintar); return; }
     autoImei();
   }
   // Un equipo recién puesto abre su lista solo, una vez, igual que en Prefactura. No interrumpe si se está escribiendo.
