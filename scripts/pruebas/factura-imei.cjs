@@ -25,7 +25,7 @@ const SIM = () => {
     } } };
 };
 (async () => { const b = await chromium.launch();
-  for (const [W, H] of [[390, 844], [1280, 800]]) {
+  for (const [W, H] of [[390, 844], [1280, 800]].filter((x) => !process.env.SOLO || process.env.SOLO === String(x[0]))) {   // SOLO=390 corre un solo tamaño
     const pc = W > 500, p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, hasTouch: !pc })).newPage(), E = (p => { p.setDefaultTimeout(4000); return []; })(p), n = (t) => `${W}: ${t}`;
     p.on('pageerror', (e) => E.push(e.message));
     await p.route('http://x/**', (r) => { const u = new URL(r.request().url()).pathname; if (u === '/') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel=stylesheet href="/t.css"><body style="margin:0;background:#dbe4f0">' }); const f = TB && path.join(TB, u); return f && fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: u.endsWith('css') ? 'text/css' : 'font/woff2' }) : r.fulfill({ status: 404, body: '' }); });
