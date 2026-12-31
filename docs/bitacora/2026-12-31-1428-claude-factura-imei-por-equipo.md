@@ -6,4 +6,4 @@
 - La cantidad manda (en Prefactura la cantidad sale de los IMEI): así no se cambia sola una prefactura jalada. Con cantidad 1, elegir otro lo cambia.
 - Si Info Plus no confirma la lista, se escanea y el servidor lo comprueba como siempre.
 - Solo pantalla: `taller-caja-factura.js` (`caja46`). No se tocó ninguna función del servidor ni la base. Al servidor le llega lo mismo que antes.
-- Pruebas: nueva `factura-imei.cjs` (66, a 390 y 1280, con medidas), `facturar-pantalla` 327, `factura-buscador`, `factura-tres-fallas`, `facturar-menu`, `nivel-del-cliente`, `auditoria-pantalla` y `prefactura-a-facturar` pasan. Todo simulado: no se leyó Info Plus ni se hizo factura real. Sin probar en iPhone ni con lector real.
+- Pruebas: nueva `factura-imei.cjs` (72, a 390 y 1280, con medidas), `facturar-pantalla` 327, `factura-buscador`, `factura-tres-fallas`, `facturar-menu`, `nivel-del-cliente`, `auditoria-pantalla` y `prefactura-a-facturar` pasan. Todo simulado: no se leyó Info Plus ni se hizo factura real. Sin probar en iPhone ni con lector real.

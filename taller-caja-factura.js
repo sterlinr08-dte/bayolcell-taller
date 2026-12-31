@@ -21,7 +21,7 @@
   var FORMAS = [['efectivo', 'Efectivo', 'ti-cash'], ['transferencia', 'Transf.', 'ti-building-bank'], ['deposito', 'Depósito', 'ti-cash-banknote'], ['equipo', 'Equipo', 'ti-device-mobile-down']];
 
   // carro = los artículos tal como se ven. En una jalada, «i» es su lugar en la prefactura; sin «i», se agregó aquí.
-  function nuevo(pref) { return { pref: pref, clave: pref ? '' : claveNueva(), carro: pref ? null : [], tocado: false, nivel: 1, desc: 0, base: [], nivelBase: 1, cli: { cod: '1', nombre: '', tel: '', ced: '' }, conTicket: true, imeis: pref ? null : [], imeiDe: {}, imVisto: {}, enMano: [], pagos: [], recibido: null, revisada: false, edicion: 0, enviada: 0, ultimo: null }; }
+  function nuevo(pref) { _series = {}; return { pref: pref, clave: pref ? '' : claveNueva(), carro: pref ? null : [], tocado: false, nivel: 1, desc: 0, base: [], nivelBase: 1, cli: { cod: '1', nombre: '', tel: '', ced: '' }, conTicket: true, imeis: pref ? null : [], imeiDe: {}, imVisto: {}, enMano: [], pagos: [], recibido: null, revisada: false, edicion: 0, enviada: 0, ultimo: null }; }
   // La clave acompaña a la venta en todos sus intentos: el servidor no deja cobrarla dos veces.
   function claveNueva() { var a = new Uint8Array(12); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (n) { return ('0' + n.toString(16)).slice(-2); }).join(''); }
   function idVenta(est) { return est.pref || 'D-' + est.clave; }
@@ -896,7 +896,11 @@
         est.imMal = 'El ···' + malos[0].slice(-4) + ' no está en Navarrete o es de otro modelo';
       }
     } else est.imeis = van.slice();
-    if ((d.errores || []).some(function (e) { return /^Sobran IMEI/.test(e); })) return;
+    var sobra = /^Sobran IMEI/;
+    if ((d.errores || []).some(function (e) { return sobra.test(e); })) {   // el que se acaba de escribir es de otro equipo de la hoja, que ya tiene los suyos
+      if (_imv.espera && est.imeis.indexOf(_imv.espera) >= 0) { quitarImei(est, _imv.espera); d.errores = d.errores.filter(function (e) { return !sobra.test(e); }); est.imMal = 'Ese IMEI es de otro equipo de la factura'; }
+      return;
+    }
     r = repartirImeis(d.lineas, van, d.faltan_imeis);
     Object.keys(r).forEach(function (k) { r[k].forEach(function (m) { if (est.imeis.indexOf(m) >= 0) est.imeiDe[m] = String(k); }); });
   }
@@ -949,10 +953,10 @@
     Array.prototype.forEach.call(p.querySelectorAll('[data-q]'), function (b) { b.onclick = function () { quitarImei(ESTADO, b.getAttribute('data-q')); _imv.espera = ''; imvMal(''); revisarImeis(); }; });
   }
   function imvEscrito() {
-    var i = document.getElementById('bccfImei'), v = String(i.value || '').replace(/\D/g, ''), y = _series[_imv.cod] || {}, l = imvLibres();
+    var i = document.getElementById('bccfImei'), v = String(i.value || '').replace(/\D/g, ''), y = _series[_imv.cod] || {}, l = imvLibres().filter(function (m) { return m.slice(-v.length) === v; });
     if (!v) return imvMal('Escanee o escriba el IMEI');
     if ((ESTADO.imeis || []).indexOf(v) >= 0) return imvMal('Ese IMEI ya está puesto');
-    if (v.length >= 4 && l.length === 1) return elegirImei(l[0], true);   // los últimos números bastan si solo hay uno
+    if (v.length >= 4 && l.length === 1) return elegirImei(l[0], true);   // bastan los últimos números si solo uno termina así
     if (v.length < 14) return imvMal(l.length > 1 ? 'Hay ' + l.length + ' con ese número. Elija uno.' : 'IMEI incompleto: ' + v.length + ' de 15 dígitos');
     if (y.completa) return imvMal('No está en Navarrete o es de otro modelo');
     elegirImei(v, false);
@@ -981,7 +985,7 @@
   // Un equipo recién puesto abre su lista solo, una vez, igual que en Prefactura. No interrumpe si se está escribiendo.
   function autoImei() {
     var est = ESTADO, rev = (est.ultimo || {}).revision || {}, cod = est.imeis && codigosSerie(est).filter(function (k) { return !est.imVisto[k] && imeisDe(est, k).length < cantDe(est, k); })[0];
-    if (!cod || est.fin || est.ocupada || est.duda || rev.estado === 'facturada' || rev.estado === 'parcial' || (_busca && _busca.abierta())) return;
+    if (!cod || est.fin || est.ocupada || est.duda || rev.estado === 'facturada' || rev.estado === 'parcial' || rev.confirmar || (_busca && _busca.abierta())) return;
     if (document.querySelector('#facturarContenido .fx-velo:not([hidden])') || document.getElementById('modalConfirm') || document.getElementById('modalBuscadorArt') || !document.getElementById('v-facturar').classList.contains('active')) return;
     if (enCampo()) { est.imVisto[cod] = 1; return; }
     abrirImei(cod);
