@@ -21,7 +21,7 @@
   var FORMAS = [['efectivo', 'Efectivo', 'ti-cash'], ['transferencia', 'Transf.', 'ti-building-bank'], ['deposito', 'Depósito', 'ti-cash-banknote'], ['equipo', 'Equipo', 'ti-device-mobile-down']];
 
   // carro = los artículos tal como se ven. En una jalada, «i» es su lugar en la prefactura; sin «i», se agregó aquí.
-  function nuevo(pref) { _series = {}; return { pref: pref, clave: pref ? '' : claveNueva(), carro: pref ? null : [], tocado: false, nivel: 1, desc: 0, base: [], nivelBase: 1, cli: { cod: '1', nombre: '', tel: '', ced: '' }, conTicket: true, imeis: pref ? null : [], imeiDe: {}, imVisto: {}, enMano: [], pagos: [], recibido: null, revisada: false, edicion: 0, enviada: 0, ultimo: null }; }
+  function nuevo(pref) { _series = {}; return { pref: pref, clave: pref ? '' : claveNueva(), carro: pref ? null : [], tocado: false, nivel: 1, desc: 0, base: [], nivelBase: 1, cli: { cod: '1', nombre: '', tel: '', ced: '' }, conTicket: true, imeis: pref ? null : [], imeiDe: {}, imVisto: {}, imSubio: {}, enMano: [], pagos: [], recibido: null, revisada: false, edicion: 0, enviada: 0, ultimo: null }; }
   // La clave acompaña a la venta en todos sus intentos: el servidor no deja cobrarla dos veces.
   function claveNueva() { var a = new Uint8Array(12); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (n) { return ('0' + n.toString(16)).slice(-2); }).join(''); }
   function idVenta(est) { return est.pref || 'D-' + est.clave; }
@@ -117,7 +117,7 @@
       '.bccf-it .m{font-size:14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}',
       '.fx-im{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:6px;padding:0 12px;white-space:nowrap;border-radius:22px;border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}.fx-im.falta{border-color:#fdba74;background:#fff7ed;color:#9a3412}.fx-im:disabled{cursor:default}.fx-im i{font-size:17px}',
       '#bccfImv .cu{padding-top:6px}.fx-imf{width:100%;justify-content:center;margin:12px 0 0;min-height:48px}',
-      '.fx-ims{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.fx-ims button{min-height:48px;padding:0 12px;border:1px solid rgba(15,23,42,.14);border-radius:12px;background:#fff;color:#475569;font-size:16px;font-variant-numeric:tabular-nums;cursor:pointer}.fx-ims button b{color:#0f172a;font-weight:700}.fx-ims button[aria-pressed="true"]{border-color:#16a34a;background:#f0fdf4;color:#15803d}.fx-ims button[aria-pressed="true"] b{color:#15803d}.fx-ims button i{margin-right:4px}.imv-fijo{position:sticky;top:-6px;z-index:1;background:#fff;padding:6px 0 10px;margin-top:-6px}.imv-n{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin-top:8px;font-size:13px;font-weight:600;color:#475569}.imv-n b{font-size:20px;color:#0f172a;font-variant-numeric:tabular-nums}.imv-n button{min-height:44px;padding:0 16px;border:1px solid rgba(15,23,42,.14);border-radius:22px;background:#fff;color:#0f172a;font-size:14px;font-weight:600;cursor:pointer}.muchos .fx-ims{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}.muchos .fx-ims button{padding:0 4px;font-size:15px}@media(min-width:1024px){#bccfImv .muchos{max-width:820px}.muchos .fx-ims{grid-template-columns:repeat(4,1fr)}.muchos .fx-ims button{font-size:16px}}.fx-ims button:active{background:#fff7ed}.fx-imn{font-size:14px;color:#64748b;line-height:1.4;margin:0}',
+      '.fx-ims{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.fx-ims button{min-height:48px;padding:0 12px;border:1px solid rgba(15,23,42,.14);border-radius:12px;background:#fff;color:#475569;font-size:16px;font-variant-numeric:tabular-nums;cursor:pointer}.fx-ims button b{color:#0f172a;font-weight:700}.fx-ims button i{margin-right:6px;color:#e4572e;font-size:16px}.imv-vol{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;flex:none;border:1px solid rgba(15,23,42,.14);border-radius:22px;background:#fff;color:#0f172a;font-size:15px;font-weight:600;cursor:pointer}#bccfImv header{gap:12px;padding-right:16px}.imv-pie{flex:none;display:flex;justify-content:flex-end;padding:12px 16px 16px;border-top:1px solid rgba(15,23,42,.08)}.imv-pie .bccf-pri{width:auto;min-width:140px;margin:0}.muchos .bccf-chips{max-height:152px;overflow:auto;overscroll-behavior:contain}.imv-n:not(:has(b,button)){display:none}.imv-fijo{position:sticky;top:-6px;z-index:1;background:#fff;padding:6px 0 10px;margin-top:-6px}.imv-n{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin-top:8px;font-size:13px;font-weight:600;color:#475569}.imv-n b{font-size:20px;color:#0f172a;font-variant-numeric:tabular-nums}.imv-n button{min-height:44px;padding:0 16px;border:1px solid rgba(15,23,42,.14);border-radius:22px;background:#fff;color:#0f172a;font-size:14px;font-weight:600;cursor:pointer}.muchos .fx-ims{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}.muchos .fx-ims button{padding:0 4px;font-size:15px}@media(max-width:1023px){.muchos .fx-ims button i{display:none}}@media(min-width:1024px){#bccfImv .muchos{max-width:820px}.muchos .fx-ims{grid-template-columns:repeat(4,1fr)}.muchos .fx-ims button{font-size:16px}}.fx-ims button:active{background:#fff7ed}.fx-imn{font-size:14px;color:#64748b;line-height:1.4;margin:0}',
       '.bccf-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}',
       '.bccf-chip{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px 0 12px;border-radius:22px;background:#f0fdf4;color:#15803d;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}',
       '.bccf-chip button{width:44px;height:44px;border:0;background:transparent;color:#15803d;font-size:16px;cursor:pointer}',
@@ -588,7 +588,8 @@
         if (d.cuentas) _cuentas = d.cuentas;
         if (!est.carro) { est.nivel = Number(d.resumen.nivel) || 1; est.desc = c2(d.resumen.descuento); est.carro = (d.lineas || []).map(function (l, i) { return { i: i, cod: String(l.codarticulo), desc: l.descripcion, precio: c2(l.precio), base: c2(l.precio), cant: Number(l.cantidad), niveles: l.niveles || {}, serial: l.serial }; }); est.nivelBase = est.nivel; est.base = est.carro.map(function (x) { return Object.assign({}, x); }); }
         else if (est.edicion === est.enviada && (d.lineas || []).length === est.carro.length) d.lineas.forEach(function (l, i) { var x = est.carro[i]; x.serial = l.serial; x.corto = l.corto; if (l.niveles && Object.keys(l.niveles).length) x.niveles = l.niveles; });
-        recibirImeis(est, d); ESTADO.ultimo = d; if (est.edicion !== est.enviada && est.tocado) ESTADO.ultimo = local();
+        recibirImeis(est, d); if (est.edicion === est.enviada && devolverCant(est)) { ESTADO.ultimo = d; tocar(); imvLlego(est); return; }
+        ESTADO.ultimo = d; if (est.edicion !== est.enviada && est.tocado) ESTADO.ultimo = local();
         // Si cambió el total y hay un solo pago, el pago sigue al total (y lo recibido se vuelve a contar).
         var tt = Number(ESTADO.ultimo.resumen.total || 0), uno = ESTADO.pagos.length === 1 ? ESTADO.pagos[0] : null;
         if (uno && Math.abs(uno.monto - tt) > 0.009) { uno.monto = tt; ESTADO.recibido = null; if (est.edicion === est.enviada) { preparar(); return; } }
@@ -874,7 +875,7 @@
   function ponerImei(est, m, cod) { if (est.imeis.indexOf(m) < 0) est.imeis.push(m); est.imeiDe[m] = String(cod); }
   function quitarImei(est, m) { est.imeis = (est.imeis || []).filter(function (x) { return x !== m; }); delete est.imeiDe[m]; }
   // Al quitar un equipo o bajar la cantidad, su IMEI se va con él. Si no, el servidor lo rechazaba como de otro modelo.
-  function podarImeis(est) { (est.imeis || []).slice().reverse().forEach(function (m) { var k = est.imeiDe[m]; if (k && imeisDe(est, k).length > cantDe(est, k)) quitarImei(est, m); }); }
+  function podarImeis(est) { (est.imeis || []).slice().reverse().forEach(function (m) { var k = est.imeiDe[m]; if (k && imeisDe(est, k).length > cantDe(est, k)) { quitarImei(est, m); delete est.imSubio[m]; } }); }
   // El servidor devuelve los IMEI juntos, por código de artículo de menor a mayor, y dice cuántos le faltan a cada uno.
   function repartirImeis(lineas, imeis, faltan) {
     var hacen = {}, r = {}, v = (imeis || []).slice();
@@ -914,14 +915,16 @@
     var est = ESTADO, v = document.getElementById('bccfImv'), x = (est.carro || []).filter(function (y) { return y.cod === String(cod); })[0];
     if (!v || !x || !est.imeis || est.fin || est.ocupada || est.duda) return;
     var nom = titulo(x.desc || x.cod); _imv = { cod: x.cod, espera: '', nuevos: [] }; est.imVisto[x.cod] = 1;
-    v.innerHTML = '<div class="fx-vent' + (cantDe(est, x.cod) > 1 ? ' muchos' : '') + '" role="dialog" aria-modal="true" aria-label="IMEI de ' + esc(nom) + '"><header><span>' + esc(nom) + '</span><button type="button" class="bccf-x" data-cierra aria-label="Cerrar"><i class="ti ti-x"></i></button></header><div class="cu"><div class="imv-fijo">' +
+    v.innerHTML = '<div class="fx-vent' + '' + '" role="dialog" aria-modal="true" aria-label="IMEI de ' + esc(nom) + '"><header><span>IMEI · ' + esc(nom) + '</span><button type="button" class="imv-vol" data-cierra><i class="ti ti-arrow-left"></i>Volver</button></header><div class="cu"><p class="fx-imn" style="margin-bottom:12px">Escanee, escriba o toque el IMEI. <b>La cantidad se ajusta sola.</b></p><div class="imv-fijo">' +
       '<label class="bccf-campo" for="bccfImei"><i class="ti ti-scan"></i><input id="bccfImei" inputmode="numeric" autocomplete="off" placeholder="IMEI o últimos 4" aria-label="IMEI" aria-describedby="bccfImeiMal"><button type="button" class="bccf-scan" id="bccfImeiAdd">Agregar</button></label>' +
-      '<div class="bccf-imal" id="bccfImeiMal" role="alert"></div><div class="imv-n"><span id="bccfImT" role="status"></span><span id="bccfImR"></span></div></div><div class="bccf-chips" id="bccfImP"></div><div id="bccfImL"></div></div></div>';
+      '<div class="bccf-imal" id="bccfImeiMal" role="alert"></div><div class="imv-n"><span id="bccfImT" role="status"></span><span id="bccfImR"></span></div></div><div class="bccf-chips" id="bccfImP"></div><div class="bccf-lb2">IMEI en Navarrete</div><div id="bccfImL"></div></div><div class="imv-pie"><button type="button" class="bccf-pri" id="bccfImOk">Listo</button></div></div>';
     if (v.hidden) abrirVent(v);
     var i = document.getElementById('bccfImei');
     i.addEventListener('input', function () { imvMal(''); imvPintar(); });
     i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); imvEscrito(); } });
     document.getElementById('bccfImeiAdd').onclick = imvEscrito;
+    // Al completar uno, si a otro equipo le falta el suyo, sigue con ese.
+    document.getElementById('bccfImOk').onclick = function () { var k = imeisDe(ESTADO, _imv.cod).length >= cantDe(ESTADO, _imv.cod) && faltaImei(ESTADO); if (k) abrirImei(k); else cerrarVent(v); };
     imvPintar(); leerSeries(x.cod);
     // En el teléfono no se abre el teclado encima de la lista.
     if (window.matchMedia('(min-width:1024px)').matches) i.focus();
@@ -946,19 +949,19 @@
   function imvPintar() {
     var v = imvAbierta(); if (!v || !document.getElementById('bccfImL')) return;
     var cod = _imv.cod, y = _series[cod] || {}, mios = imeisDe(ESTADO, cod), n = cantDe(ESTADO, cod), l = imvLibres(), p = document.getElementById('bccfImP'), L = document.getElementById('bccfImL');
-    // Los elegidos se quedan en su sitio, marcados; arriba solo salen los que no están en la lista.
-    var lista = y.lista || [], f = document.getElementById('bccfImei').value.replace(/\D/g, ''), ver = lista.filter(function (m) { return (!f || m.indexOf(f) >= 0) && (!ESTADO.imeiDe[m] || mios.indexOf(m) >= 0); }), resta = n - mios.length;
-    p.innerHTML = mios.filter(function (m) { return lista.indexOf(m) < 0; }).map(function (m) { return '<span class="bccf-chip">' + esc(m) + '<button type="button" aria-label="Quitar IMEI ' + esc(m) + '" data-q="' + esc(m) + '"><i class="ti ti-x"></i></button></span>'; }).join('');
-    document.getElementById('bccfImT').innerHTML = _imv.espera ? 'Comprobando' : n > 1 ? '<b>' + mios.length + ' de ' + n + '</b>' : 'En Navarrete';
+    // Igual que en Prefactura: los elegidos salen arriba con su × y se van de la lista.
+    var lista = y.lista || [], f = document.getElementById('bccfImei').value.replace(/\D/g, ''), resta = n - mios.length; v.firstChild.classList.toggle('muchos', lista.length > 6 || mios.length > 4);
+    p.innerHTML = mios.map(function (m) { return '<span class="bccf-chip">' + esc(m) + '<button type="button" aria-label="Quitar IMEI ' + esc(m) + '" data-q="' + esc(m) + '"><i class="ti ti-x"></i></button></span>'; }).join(''); p.scrollTop = p.scrollHeight;
+    document.getElementById('bccfImT').innerHTML = _imv.espera ? '<b>Comprobando</b>' : n > 1 ? '<b>' + (resta > 0 ? mios.length + ' de ' + n : n + ' IMEI') + '</b>' : '';
     // Se llevan todos los que quedan: un toque los pone.
     var R = document.getElementById('bccfImR'), todos = y.completa && !f && resta > 1 && l.length === resta;
     R.innerHTML = todos ? '<button type="button" id="bccfImTodos">Poner los ' + resta + '</button>' : '';
-    if (todos) document.getElementById('bccfImTodos').onclick = function () { l.forEach(function (m) { ponerImei(ESTADO, m, cod); }); revisarImeis(); imvCompleto(); };
+    if (todos) document.getElementById('bccfImTodos').onclick = function () { l.forEach(function (m) { ponerImei(ESTADO, m, cod); }); revisarImeis(true); imvPintar(); };
     L.innerHTML = y.leyendo ? '<p class="fx-imn">Buscando' + PUNTOS + '</p>' : y.error ? '<p class="fx-imn">' + esc(y.error) + '</p>' : !lista.length ? '<p class="fx-imn">Sin lista en Info Plus. Escanee el IMEI.</p>'
-      : !ver.length ? '<p class="fx-imn">Ninguno con ese número</p>'
-      : '<div class="fx-ims">' + ver.slice(0, 300).map(function (m) { var si = mios.indexOf(m) >= 0; return '<button type="button" data-el="' + esc(m) + '" aria-pressed="' + si + '" aria-label="IMEI ' + esc(m) + '">' + esc(m.slice(0, -4)) + '<b>' + esc(m.slice(-4)) + '</b></button>'; }).join('') + '</div>' + (ver.length > 300 ? '<p class="fx-imn">Escriba los últimos números para ver más</p>' : '');
-    Array.prototype.forEach.call(L.querySelectorAll('[data-el]'), function (b) { b.onclick = function () { var m = b.getAttribute('data-el'); if (mios.indexOf(m) >= 0) { quitarImei(ESTADO, m); imvMal(''); revisarImeis(true); } else elegirImei(m, true); }; });
-    Array.prototype.forEach.call(p.querySelectorAll('[data-q]'), function (b) { b.onclick = function () { quitarImei(ESTADO, b.getAttribute('data-q')); _imv.espera = ''; imvMal(''); revisarImeis(true); }; });
+      : !l.length ? '<p class="fx-imn">' + (f ? 'Ninguno con ese número' : 'Ya están todos') + '</p>'
+      : '<div class="fx-ims">' + l.slice(0, 300).map(function (m) { return '<button type="button" data-el="' + esc(m) + '" aria-label="Agregar IMEI ' + esc(m) + '"><i class="ti ti-plus"></i>' + esc(m.slice(0, -4)) + '<b>' + esc(m.slice(-4)) + '</b></button>'; }).join('') + '</div>' + (l.length > 300 ? '<p class="fx-imn">Escriba los últimos números para ver más</p>' : '');
+    Array.prototype.forEach.call(L.querySelectorAll('[data-el]'), function (b) { b.onclick = function () { elegirImei(b.getAttribute('data-el'), true); }; });
+    Array.prototype.forEach.call(p.querySelectorAll('[data-q]'), function (b) { b.onclick = function () { var va = imeisDe(ESTADO, cod).length === cantDe(ESTADO, cod) && bajarCant(ESTADO, cod); quitarImei(ESTADO, b.getAttribute('data-q')); delete ESTADO.imSubio[b.getAttribute('data-q')]; _imv.espera = ''; imvMal(''); if (va) { tocar(); imvPintar(); } else revisarImeis(true); }; });
   }
   function imvEscrito() {
     var i = document.getElementById('bccfImei'), v = String(i.value || '').replace(/\D/g, ''), y = _series[_imv.cod] || {}, l = imvLibres().filter(function (m) { return m.slice(-v.length) === v; });
@@ -971,25 +974,28 @@
   }
   // «sabido»: viene de la lista. El escrito a mano espera a que el servidor diga que está en la tienda.
   function elegirImei(m, sabido) {
-    var est = ESTADO, cod = _imv.cod, n = cantDe(est, cod), mios = imeisDe(est, cod); if (est.ocupada || est.fin) return;
-    if (mios.length >= n) { if (n > 1) return imvMal('Ya están los ' + n + '. Quite uno.'); quitarImei(est, mios[0]); }
+    var est = ESTADO, cod = _imv.cod, sube = imeisDe(est, cod).length >= cantDe(est, cod); if (est.ocupada || est.fin) return;
+    // La cantidad sigue a los IMEI. Si se escribió una mayor (20), primero se completan esos.
+    if (sube) { renglonDe(est, cod).cant++; est.imSubio[m] = cod; }
     ponerImei(est, m, cod); document.getElementById('bccfImei').value = ''; imvMal(''); _imv.espera = sabido ? '' : m;
     if (!sabido) _imv.nuevos.push(m);
-    revisarImeis(sabido); if (!sabido && !est.ocupado) _imv.espera = '';
-    if (!_imv.espera) imvCompleto();
+    if (sube) { tocar(); imvPintar(); } else { revisarImeis(sabido); if (!sabido && !est.ocupado) { _imv.espera = ''; imvPintar(); } }
+    if (window.matchMedia('(min-width:1024px)').matches) document.getElementById('bccfImei').focus();
+  }
+  function renglonDe(est, cod) { return (est.carro || []).filter(function (x) { return x.cod === String(cod); }).pop(); }
+  function bajarCant(est, cod) { var x = renglonDe(est, cod); if (!x || x.cant <= 1 || cantDe(est, cod) <= 1) return false; x.cant--; return true; }
+  // Si el servidor no aceptó el IMEI, o era de otro equipo, la cantidad que subió con él vuelve atrás.
+  function devolverCant(est) {
+    var va = false; Object.keys(est.imSubio).forEach(function (m) { var k = est.imSubio[m]; if (est.imeis.indexOf(m) < 0 || est.imeiDe[m] !== k) va = bajarCant(est, k) || va; });
+    est.imSubio = {}; return va;
   }
   // Al elegir varios seguidos el servidor se consulta una vez, al parar.
   function revisarImeis(junto) { sucio(); ESTADO.ultimo = local(); pintar(ESTADO.ultimo, true); clearTimeout(_tPagos); if (junto) { apagar(true); _tPagos = setTimeout(preparar, 450); } else preparar(); imvPintar(); }
-  // Con todos los suyos la ventana se cierra; si a otro equipo le falta el suyo, sigue con ese.
-  function imvCompleto() {
-    var v = imvAbierta(), i = document.getElementById('bccfImei'); if (!v) return;
-    if (imeisDe(ESTADO, _imv.cod).length < cantDe(ESTADO, _imv.cod)) { imvPintar(); if (window.matchMedia('(min-width:1024px)').matches) i.focus(); return; }
-    var otro = faltaImei(ESTADO); if (otro) abrirImei(otro); else cerrarVent(v);
-  }
   function imvLlego(est) {
-    var mal = est.imMal, espera = _imv.espera; est.imMal = ''; _imv.espera = ''; _imv.nuevos = [];
+    if (!est.imMal && est.edicion !== est.enviada) { if (!imvAbierta()) autoImei(); return; }   // ya se eligió otro: falta su respuesta
+    var mal = est.imMal; est.imMal = ''; _imv.espera = ''; _imv.nuevos = [];
     if (mal) { imvPintar(); imvMal(mal); return; }
-    if (imvAbierta()) { if (espera) imvCompleto(); else alSoltar(imvPintar); return; }
+    if (imvAbierta()) { alSoltar(imvPintar); return; }
     autoImei();
   }
   // Un equipo recién puesto abre su lista solo, una vez, igual que en Prefactura. No interrumpe si se está escribiendo.

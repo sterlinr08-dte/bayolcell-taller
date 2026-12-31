@@ -416,3 +416,32 @@ html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-sin { flex-basis: 100
 /* 27-dic-2026 · Factura: secciones de la lista (Va con esto · Más vendidos · Todos) */
 html.bc-rx #v-facturar .bcrx-ppk-sec { font-size: 13px; font-weight: 800; color: #1d4ed8; padding: 12px 8px 6px; }
 html.bc-rx #v-facturar .bcrx-ppk-sec:not(:first-child) { border-top: 1px solid #e2e8f0; margin-top: 6px; }
+
+/* 31-dic-2026 (dueño: «corriges esos botones gigantes»). El precio queda como texto y el color del nivel (naranja, azul,
+   amarillo) va en un «+» pequeño. El área de tocar sigue de 44 px. La fila marcada es la única con el «+» lleno. */
+html.bc-rx :is(#v-recepcion,#v-facturar) .pk-btn.pk-n1 { --pk-c: #c2410c; --pk-t: #ffedd5; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .pk-btn.pk-n2 { --pk-c: #1d4ed8; --pk-t: #dbeafe; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .pk-btn.pk-n3 { --pk-c: #92400e; --pk-t: #fef3c7; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .pk-add.pk-btn.pk-n1, html.bc-rx :is(#v-recepcion,#v-facturar) .pk-add.pk-btn.pk-n2, html.bc-rx :is(#v-recepcion,#v-facturar) .pk-add.pk-btn.pk-n3 { background: transparent; box-shadow: none; color: #0f172a; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; width: 188px; padding: 0 4px 0 8px; gap: 10px; justify-content: flex-end; border-radius: 12px; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .pk-btn i { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 16px; background: var(--pk-t); color: var(--pk-c); transition: background-color .12s ease-out, color .12s ease-out; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .pk-btn:not(:disabled):active i, html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-row.hl .pk-btn i, html.bc-rx :is(#v-recepcion,#v-facturar) .pk-btn:focus-visible i { background: var(--pk-c); color: #fff; }
+@media (hover: hover) { html.bc-rx :is(#v-recepcion,#v-facturar) .pk-btn:not(:disabled):hover i { background: var(--pk-c); color: #fff; } }
+html.bc-rx :is(#v-recepcion,#v-facturar) .pk-btn .pk-ya { background: var(--pk-t); color: var(--pk-c); }
+html.bc-rx :is(#v-recepcion,#v-facturar) .pk-btn .pk-bp small { color: var(--pk-c); opacity: 1; font-size: 12px; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .pk-add.pk-btn:disabled, html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-row.sin .pk-add.pk-btn { background: transparent; border: 0; color: #dc2626; font-size: 13px; font-weight: 600; padding: 0 8px; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-stk { font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0; background: none; padding: 0; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-stk.out, html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-stk.srv { background: none; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv { min-height: 52px; padding: 5px 10px; border-radius: 12px; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-1[data-add], html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-1.act[data-add] { background: #fff7ed; border-color: #e4572e; box-shadow: none; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-1[data-add] small, html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-1[data-add] b, html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-1[data-add] .pk-sub, html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-1[data-add] em { color: #c2410c; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-2[data-add], html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-2.act[data-add] { background: #eff6ff; border-color: #2563eb; box-shadow: none; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-2[data-add] small, html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-2[data-add] b, html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-2[data-add] .pk-sub, html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-2[data-add] em { color: #1d4ed8; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-3[data-add], html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-3.act[data-add] { background: #fffbeb; border-color: #f59e0b; box-shadow: none; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-3[data-add] small, html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-3[data-add] b, html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-3[data-add] .pk-sub, html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nv-3[data-add] em { color: #92400e; }
+@media (min-width: 900px) { html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nvs, html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nvs.pk-n1, html.bc-rx :is(#v-recepcion,#v-facturar) .bcrx-ppk-det .pk-nvs.pk-n2 { grid-template-columns: repeat(auto-fit, 168px); } }
+/* La capa táctil (taller-tactil.css) fuerza min-width y letra del botón: por eso el ancho va en width y la letra en el texto. */
+html.bc-rx :is(#v-recepcion,#v-facturar) .pk-btn .pk-bp { font-size: 15px; }
+html.bc-rx :is(#v-recepcion,#v-facturar) .pk-btn:disabled .pk-bp { font-size: 13px; }
+@media (max-width: 760px) { html.bc-rx :is(#v-recepcion,#v-facturar) .pk-add.pk-btn.pk-n1, html.bc-rx :is(#v-recepcion,#v-facturar) .pk-add.pk-btn.pk-n2, html.bc-rx :is(#v-recepcion,#v-facturar) .pk-add.pk-btn.pk-n3 { width: auto; } }
+@media (prefers-reduced-motion: reduce) { html.bc-rx :is(#v-recepcion,#v-facturar) .pk-btn i { transition: none; } }
