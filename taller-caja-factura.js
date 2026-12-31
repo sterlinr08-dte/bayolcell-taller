@@ -875,7 +875,7 @@
   function ponerImei(est, m, cod) { if (est.imeis.indexOf(m) < 0) est.imeis.push(m); est.imeiDe[m] = String(cod); }
   function quitarImei(est, m) { est.imeis = (est.imeis || []).filter(function (x) { return x !== m; }); delete est.imeiDe[m]; }
   // Al quitar un equipo o bajar la cantidad, su IMEI se va con él. Si no, el servidor lo rechazaba como de otro modelo.
-  function podarImeis(est) { (est.imeis || []).slice().reverse().forEach(function (m) { var k = est.imeiDe[m]; if (k && imeisDe(est, k).length > cantDe(est, k)) quitarImei(est, m); }); }
+  function podarImeis(est) { (est.imeis || []).slice().reverse().forEach(function (m) { var k = est.imeiDe[m]; if (k && imeisDe(est, k).length > cantDe(est, k)) { quitarImei(est, m); delete est.imSubio[m]; } }); }
   // El servidor devuelve los IMEI juntos, por código de artículo de menor a mayor, y dice cuántos le faltan a cada uno.
   function repartirImeis(lineas, imeis, faltan) {
     var hacen = {}, r = {}, v = (imeis || []).slice();
@@ -961,7 +961,7 @@
       : !l.length ? '<p class="fx-imn">' + (f ? 'Ninguno con ese número' : 'Ya están todos') + '</p>'
       : '<div class="fx-ims">' + l.slice(0, 300).map(function (m) { return '<button type="button" data-el="' + esc(m) + '" aria-label="Agregar IMEI ' + esc(m) + '"><i class="ti ti-plus"></i>' + esc(m.slice(0, -4)) + '<b>' + esc(m.slice(-4)) + '</b></button>'; }).join('') + '</div>' + (l.length > 300 ? '<p class="fx-imn">Escriba los últimos números para ver más</p>' : '');
     Array.prototype.forEach.call(L.querySelectorAll('[data-el]'), function (b) { b.onclick = function () { elegirImei(b.getAttribute('data-el'), true); }; });
-    Array.prototype.forEach.call(p.querySelectorAll('[data-q]'), function (b) { b.onclick = function () { var va = imeisDe(ESTADO, cod).length === cantDe(ESTADO, cod) && bajarCant(ESTADO, cod); quitarImei(ESTADO, b.getAttribute('data-q')); _imv.espera = ''; imvMal(''); if (va) { tocar(); imvPintar(); } else revisarImeis(true); }; });
+    Array.prototype.forEach.call(p.querySelectorAll('[data-q]'), function (b) { b.onclick = function () { var va = imeisDe(ESTADO, cod).length === cantDe(ESTADO, cod) && bajarCant(ESTADO, cod); quitarImei(ESTADO, b.getAttribute('data-q')); delete ESTADO.imSubio[b.getAttribute('data-q')]; _imv.espera = ''; imvMal(''); if (va) { tocar(); imvPintar(); } else revisarImeis(true); }; });
   }
   function imvEscrito() {
     var i = document.getElementById('bccfImei'), v = String(i.value || '').replace(/\D/g, ''), y = _series[_imv.cod] || {}, l = imvLibres().filter(function (m) { return m.slice(-v.length) === v; });
