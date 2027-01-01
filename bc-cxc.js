@@ -110,7 +110,7 @@
     var ref = doc.getElementById('menu-cuentasPorPagar'), nomina = doc.getElementById('v-nomina');
     if (!ref || !nomina) return false;
     if (!doc.getElementById('v-cxc')) {
-      var v = doc.createElement('div'); v.id = 'v-cxc'; v.className = 'view';
+      var v = doc.createElement('div'); v.id = 'v-cxc'; v.className = 'view uni';
       v.innerHTML = '<div class="card" style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px;"><h2 style="margin:0; font-size:18px;"><i class="ti ti-receipt-2" style="color:#0f766e;"></i> Cuentas por cobrar <span class="nav-badge-admin">ADMIN</span></h2>' + (typeof _iAyuda === 'function' ? _iAyuda('cxc') : '') + '</div><div id="bcCxcCont"></div>';
       nomina.parentNode.insertBefore(v, nomina);
     }

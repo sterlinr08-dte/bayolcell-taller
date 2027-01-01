@@ -3619,11 +3619,17 @@ async function eliminarCuenta(id) {
 }
 
 // ===== CONTABILIDAD — ASIENTOS (partida doble) + LIBRO DIARIO =====
+// En el celular las pestañas van en una fila que se desliza: la elegida queda a la vista (sin mover la página)
+function _tabALaVista(b) {
+    const f = b && b.parentElement; if(!f || f.scrollWidth <= f.clientWidth) return;
+    f.scrollLeft += b.getBoundingClientRect().left - f.getBoundingClientRect().left - (f.clientWidth - b.offsetWidth) / 2;
+}
 function contaTab(name) {
     try { localStorage.setItem('bayol_subtab_conta', name); } catch(e){} // recordar sub-pestaña de Contabilidad
     const tabs = { mensual:'conta-mensual', catalogo:'conta-catalogo', asientos:'conta-asientos', mayor:'conta-mayor', balanza:'conta-balanza', estados:'conta-estados', r606:'conta-r606' };
     const btns = { mensual:'contaTabMensual', catalogo:'contaTabCat', asientos:'contaTabAs', mayor:'contaTabMay', balanza:'contaTabBal', estados:'contaTabEF', r606:'contaTab606' };
     Object.keys(tabs).forEach(k => { const el = document.getElementById(tabs[k]); if(el) el.style.display = (k === name ? '' : 'none'); const b = document.getElementById(btns[k]); if(b) b.className = 'btn ' + (k === name ? 'btn-blue' : 'btn-light'); });
+    _tabALaVista(document.getElementById(btns[name]));
     const hoyMes = _fechaRD().slice(0,7);
     if(name === 'mensual') { const mm = document.getElementById('em_mes'); if(mm && !mm.value) mm.value = hoyMes; renderEstadoMensual(); }
     if(name === 'asientos') { const mm = document.getElementById('as_filtroMes'); if(mm && !mm.value) mm.value = hoyMes; renderLibroDiario(); }
@@ -10378,7 +10384,7 @@ function nominaTab(t) {
     try { localStorage.setItem('bayol_subtab_rrhh', seccion); localStorage.setItem('bayol_subtab_rrhh_sub', _nomSub); } catch(e) {}
     ['Emp', 'Nom', 'Acum', 'Pru', 'Desemp'].forEach(s => { const b = document.getElementById('nomTab' + s); if(b) { b.classList.remove('btn-blue'); b.classList.add('btn-light'); } });
     const map = { empleados: 'Emp', nomina: 'Nom', acumulados: 'Acum', pruebas: 'Pru', desempeno: 'Desemp' };
-    const b = document.getElementById('nomTab' + (map[seccion] || 'Emp')); if(b) { b.classList.add('btn-blue'); b.classList.remove('btn-light'); }
+    const b = document.getElementById('nomTab' + (map[seccion] || 'Emp')); if(b) { b.classList.add('btn-blue'); b.classList.remove('btn-light'); _tabALaVista(b); }
     if(seccion === 'empleados') _renderNominaEmpleados();
     else if(seccion === 'acumulados') _renderRRHHAcumulados();
     else if(seccion === 'pruebas') _renderRRHHPruebas();
@@ -28384,6 +28390,7 @@ function _pintarTabFin() {
     Object.keys(tabs).forEach(k => {
         const el = document.getElementById(tabs[k]);
         if(el) el.className = _finTab === k ? 'fv-tab-on' : '';
+        if(_finTab === k) _tabALaVista(el);
     });
     // La pestaña de configuración solo para admin / permiso
     const cfgTab = document.getElementById('finTabConfig');
