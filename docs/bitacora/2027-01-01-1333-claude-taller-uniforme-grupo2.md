@@ -10,3 +10,4 @@
 - **Pruebas:** mismos controles que en `main` para el dueño y para un empleado con permisos, en 12 estados, a 1280 y 390; sin desborde a 360. Pasan compra-liquidar, conteo-pantalla, despacho-vendedores, despacho-navarrete, hoja-conteo-imei, serie-articulo, traer-taller-compra y costo-pieza-oculto.
 - **Sin comprobar:** un iPhone real.
 - **Estado:** sin publicar.
+- **Último ajuste:** en Piezas solicitadas, «Entregar», «Confirmar recibida» y «Aprobar extra» van en naranja y «Solicitar pieza (sin equipo)» en blanco.

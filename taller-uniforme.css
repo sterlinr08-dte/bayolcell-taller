@@ -169,3 +169,7 @@ html.bc-uni body #app .uni:not(#x#x#x) #piezasSolicitadasLista div[style*="borde
   html.bc-uni body #app .uni:not(#x#x#x) .btn[onclick="agregarEquipoAlLote()"] { padding: 0 8px !important; }
 }
 @media (max-width: 640px) { html.bc-uni body #app .uni:not(#x#x#x) :has(> .btn[onclick="agregarEquipoAlLote()"]) { grid-template-columns: minmax(0, 1fr) !important; } }
+/* Piezas solicitadas: lo que toca hacer con cada pieza va en naranja, como «Finalizar» en las órdenes */
+html.bc-uni body #app .uni:not(#x#x#x) .btn.btn.bcud-acc:not([data-bcud="#dc2626"], [data-bcud="#b91c1c"], [data-bcud="#ef4444"]) { border-color: var(--un-n) !important; background: var(--un-n) !important; color: #fff !important; }
+html.bc-uni body #app .uni:not(#x#x#x) #piezasSolicitadasLista .btn.btn-blue.btn-blue { border-color: var(--un-b) !important; background: #fff !important; color: var(--un-t) !important; }
+@media (max-width: 640px) { html.bc-uni body #app .uni:not(#x#x#x):is(#v-invfisico) .btn { padding: 0 12px !important; font-size: 13px !important; } }
