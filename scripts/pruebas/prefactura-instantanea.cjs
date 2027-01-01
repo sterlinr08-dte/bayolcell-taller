@@ -35,10 +35,10 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
     _rpState.soloPrefactura = true; await _rpGuardar(false); out.msGuardar = Math.round(performance.now() - tg); out.guardoTrasEsperar = gProbs === 'creó'; out.avisoComprobando = avisos.some(a => /Comprobando/.test(a));
     window._rpCrearPrefactura = origCrear; _rpState.estado = null;
     await w(100); out.etiquetaSeVa = !document.querySelector('#rxArticulos .rx-comprobando, #rxArticulos .srv.chk');
-    // 3) Sin stock real: la línea entra, luego se pone roja y Guardar no deja
+    // 3) Sin existencia real: la línea entra, avisa y Guardar deja (dueño, 01-ene-2027)
     _rpState.items = []; _rpRenderCart(); avisos.length = 0;
     await _rpAgregarArticulo(cache.infoplusArticulos[1]); out.sinStockEntra = _rpState.items.length === 1; await w(2300);
-    out.sinStockRojo = /Solo hay 0/.test(document.querySelector('#rxArticulos').textContent); out.sinStockAviso = avisos.some(a => /Sin stock/.test(a));
+    out.sinStockRojo = /no se podrá facturar/.test(document.querySelector('#rxArticulos').textContent); out.sinStockAviso = avisos.some(a => /Sin existencia/.test(a));
     out.sinStockBloquea = _rpProblemasFactura().length > 0;
     // 4) Lleva IMEI aunque el nombre no diga «celular»: entra como normal, Info Plus la convierte a línea con IMEI
     _rpState.items = []; _rpRenderCart();
@@ -54,7 +54,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
   c('la línea entra en menos de 150 ms (Info Plus tarda 2 s)', r.lineaVisible && r.msHastaLinea < 150, r.msHastaLinea);
   c('no muestra ninguna etiqueta (dueño: «quítala»)', !r.etiqueta);
   c('Guardar espera la comprobación (≥ 1.5 s) y luego guarda', r.guardoTrasEsperar && r.msGuardar >= 1500 && r.avisoComprobando, r.msGuardar);
-  c('sin stock real: entra, se pone roja, avisa y bloquea', r.sinStockEntra && r.sinStockRojo && r.sinStockAviso && r.sinStockBloquea);
+  c('sin existencia: entra, avisa y no bloquea la prefactura', r.sinStockEntra && r.sinStockRojo && r.sinStockAviso && !r.sinStockBloquea);
   c('lleva IMEI aunque el nombre no lo diga: se convierte a línea con IMEI', !r.imeiProvisional && r.imeiFinal);
   c('recuerda que lleva IMEI para la próxima vez', r.imeiRecordado);
   c('línea quitada a tiempo no revive', r.quitadaNoRevive);

@@ -158,6 +158,8 @@
     function esServ(a) { return !!(fx && fx.libre(a)) || String(a.codigo) === '1121' || /^SERVICIO\b/i.test(String(a.descripcion || '').trim()); }
     function sinDato(a) { return !!(fx && fx.sinDato(a)); }   // Info Plus no manda su existencia: no es 0
     function existe(a) { if (esServ(a) || sinDato(a)) return null; var ex = (a.existencias && typeof a.existencias === 'object') ? a.existencias : null; return ex ? (Number(ex[almacen()]) || 0) : null; }
+    // 01-ene-2027 (dueño): en Prefactura la existencia 0 ya no frena (solo el que lleva IMEI); en Factura (fx) sigue bloqueada.
+    function frena(a) { return !!fx || esCel(a); }
     // 31-oct-2026 (dueño, opción A): cuando el almacén elegido está en 0, la fila dice dónde falta y cuántos hay en las
     // demás tiendas («Navarrete: 0 · 5 en otras»), en vez de un «Sin stock» que parecía «no hay ninguno». El bloqueo sigue.
     function enOtras(a) { var ex = (a.existencias && typeof a.existencias === 'object') ? a.existencias : null; if (!ex) return 0; var aq = almacen(), t = 0; Object.keys(ex).forEach(function (c) { if (c !== aq) t += Math.max(0, Number(ex[c]) || 0); }); return t; }
@@ -178,7 +180,7 @@
     function detalleHTML(a, i) {
       var nv = a.niveles || {}, cli = nivel(), admin = esAdminPk(), dueno = esDuenoPk(), serv = esServ(a), serial = esCel(a);
       var mins = a.niveles_min || {}, lib = libres(a), ya = enLista(a), cant = cantDe(a), costo = Number(a.costo) || 0;
-      var sinEx = lib !== null && lib <= 0;
+      var sinEx = lib !== null && lib <= 0 && (existe(a) > 0 || frena(a));
       var estadoHTML = ya ? '<span class="pk-ya-det"><i class="ti ti-check" aria-hidden="true"></i> En ' + (fx ? 'factura' : 'prefactura') + ' ×' + ya + '</span>' : '';
       // Microcopy compacto (dueño, 08-nov-2026): el anillo ya dice cuál es del cliente; rebaja y ganancia en cifras cortas;
       // los niveles sin precio no se muestran.
@@ -347,7 +349,7 @@
         if (buscando || !l.length) { cont.innerHTML = aviso; return; }
       }
       var filas = show.map(function (a, i) {
-        var ex = existe(a), pr = precioFila(a), ya = enLista(a), sinEx = ex !== null && ex <= 0, otras = sinEx ? enOtras(a) : 0, mk = pkMarca(a);
+        var ex = existe(a), pr = precioFila(a), ya = enLista(a), en0 = ex !== null && ex <= 0, sinEx = en0 && frena(a), otras = en0 ? enOtras(a) : 0, mk = pkMarca(a);
         var chip = sinDato(a) ? '<span class="bcrx-stk out otras">Sin confirmar</span>' : esServ(a) ? '<span class="bcrx-stk srv">Servicio</span>' : ex === null ? '<span class="bcrx-stk">—</span>' : ex <= 0 ? (otras > 0 ? '<span class="bcrx-stk out otras" title="No hay en ' + esc(almNombre()) + '; sí en otras tiendas">' + esc(almNombre()) + ': 0 · <b>' + otras + ' en otras</b></span>' : '<span class="bcrx-stk out">Sin stock</span>') : '<span class="bcrx-stk">Stock: ' + ex + '</span>';
         // 30-oct-2026 (dueño: «el botón naranja donde está el precio… hazlo smart»): precio y agregar son un solo botón.
         // Muestra el precio del nivel elegido, cuántos ya hay en la prefactura y se apaga si no hay existencia.

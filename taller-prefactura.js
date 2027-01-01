@@ -396,6 +396,7 @@
     var s = null; try { s = _rpStockItem(it); } catch (e) {}
     if (s === null || Number(it.cant) <= s) return '';
     var alm = ''; try { alm = _rpAlmNombre(); } catch (e) {}
+    if (_rpEnCero(it)) return '<div class="bcpf-stk cero"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Sin existencia: no se podrá facturar</div>';
     return '<div class="bcpf-stk"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Solo hay ' + s + ' en ' + esc(alm) + '. No se puede facturar esta cantidad.</div>';
   }
   // «CELULAR IPHONE 14 PRO MAX · 256GB»: el nombre en negrita y el detalle de Info Plus en letra fina debajo. Se guarda e imprime completo.
