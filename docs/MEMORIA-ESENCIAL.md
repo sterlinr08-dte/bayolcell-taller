@@ -36,6 +36,7 @@ Resumen corto de `docs/MEMORIA.md`. Si una regla cambia, se cambia aquí Y en ME
   - Enviar por WhatsApp solo con el botón, nunca automático (plantilla `bayolcell_prefactura` fuera de 24 h).
 
 ## 3. Errores a no repetir
+- **Notas, bitácoras, pruebas y commits: nunca datos de clientes ni empleados** (cédula, teléfono, referencias). Siempre inventados.
 - Encadenar el `push` con `&&` tras el chequeo de sintaxis y parsear el archivo publicado (un `//` rompió `taller-prefactura.js`, 22-oct).
 - El clasificador de seguridad bloquea: Edge pública con la clave de Info Plus, que Claude la llame por su cuenta, llamadas silenciosas con la sesión del admin. No reintentar; usar función autenticada desde la pantalla real.
 - MCP de Supabase: SQL largo se cuelga ~60 s → sentencias pequeñas; `UPDATE` siempre con `WHERE`. Guardar igual la migración en el repo.
