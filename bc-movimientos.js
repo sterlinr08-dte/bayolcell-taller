@@ -15,6 +15,7 @@
     '#v-recepcion .bcpf-clidatos .bcpf-campos:has(>div>.bcm-dice)>div{align-self:start}#v-recepcion .pfc-wa>.bcm-dice{grid-column:1/-1;order:9}' +
     // El aviso de abajo tapaba la barra de guardar: mientras el botón habla, sale encima de ella.
     'html body:has(#v-recepcion.active .bcm-ok) #toast#toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}' +
+    '@media(max-width:760px){html body:has(#v-recepcion.active .bcm-ok):has(#v-recepcion .bfac.junto:not([hidden])) #toast#toast{bottom:calc(180px + env(safe-area-inset-bottom,0px))!important}}' +
     '.bcm-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}.bcm-b svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}' +
     '.bcm-pts{display:inline-flex;gap:5px}.bcm-pts i{width:7px;height:7px;border-radius:50%;background:currentColor}' +
     '#app #v-recepcion .bcpf-bar .bb.bcm-va.bcm-va{opacity:1!important}#app #v-recepcion .bcpf-bar .bb.bcm-ok.bcm-ok{opacity:1!important;background:#15803d!important;border-color:#15803d!important;color:#fff!important}' +
@@ -24,6 +25,11 @@
   var VISTO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" stroke-dasharray="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   function dibuja(caja) { anima(caja.querySelector('svg path'), [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 280, delay: 60, easing: SALE, fill: 'backwards' }); }
   function ola(caja) { Array.prototype.forEach.call(caja.querySelectorAll('.bcm-pts i'), function (p, k) { anima(p, [{ transform: 'none', opacity: .55 }, { transform: 'translateY(-5px)', opacity: 1, offset: .3 }, { transform: 'none', opacity: .55, offset: .6 }, { transform: 'none', opacity: .55 }], { duration: 900, delay: k * 120, iterations: Infinity }); }); }
+
+  // La impresora (la pidió el dueño): la hoja sale por la ranura y se va. Es diminuta, así que también se mueve en PC sencilla,
+  // que es donde más se imprime; solo la apaga «reducir movimiento». veces = Infinity mientras guarda.
+  function papel(svg, veces) { var h = svg && svg.querySelector('.hoja'); if (!h || !h.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return null; return h.animate([{ transform: 'translateY(-9px)', opacity: 1 }, { transform: 'none', opacity: 1, offset: .55, easing: 'linear' }, { transform: 'none', opacity: 1, offset: .75 }, { transform: 'translateY(7px)', opacity: 0 }], { duration: 900, iterations: veces, easing: 'ease-out' }); }
+  function imprime(b) { if (!B) papel(b.querySelector('.bcm-imp'), 2); }
 
   // ---- 1. El campo al que le falta algo: se mueve poquito y lo dice debajo ----
   function sacude(el) { anima(el, [{ transform: 'none' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'none' }], { duration: 280, easing: 'ease-out' }); }
@@ -55,13 +61,15 @@
     var paso = e.detail && e.detail.paso;
     if (paso === 'va') {
       suelta(); var b = tocado && tocado.isConnected && tocado.offsetWidth ? tocado : doc.querySelector('#v-recepcion .bcpf-bar .bg'); tocado = null; if (!b || !b.offsetWidth) return;
-      // En el teléfono «Guardar e imprimir» es solo el icono: caben los puntos, no la palabra.
-      B = { b: b, era: Array.prototype.slice.call(b.childNodes), chico: b.offsetWidth < 90 }; b.style.minWidth = b.offsetWidth + 'px';
-      pon((B.chico ? '' : 'Guardando') + '<span class="bcm-pts" aria-hidden="true"><i></i><i></i><i></i></span>', 'bcm-va'); ola(b);
+      // Botón corto: cabe la palabra, no los puntos.
+      B = { b: b, era: Array.prototype.slice.call(b.childNodes), chico: b.offsetWidth < 150 }; b.style.setProperty('min-width', b.offsetWidth + 'px', 'important');
+      var imp = b.querySelector('.bcm-imp'); if (imp) { B.imp = imp.outerHTML; B.dice = b.textContent.trim(); pon(B.imp + (B.chico ? B.dice : 'Guardando'), 'bcm-va'); papel(b.querySelector('.bcm-imp'), Infinity); return; }
+      pon('Guardando' + (B.chico ? '' : '<span class="bcm-pts" aria-hidden="true"><i></i><i></i><i></i></span>'), 'bcm-va'); ola(b);
     } else if (paso === 'ok' && B) {
       // Al facturar en Navarrete el botón tocado puede esconderse al guardar: no hay nada que enseñar.
       if (!B.b.offsetWidth) { suelta(); return; }
-      pon(VISTO + (B.chico ? '' : 'Guardado'), 'bcm-ok'); dibuja(B.b); B.t = setTimeout(suelta, 1800);
+      if (B.imp) { pon(B.imp + (B.chico ? B.dice : 'Imprimiendo'), 'bcm-ok'); papel(B.b.querySelector('.bcm-imp'), 2); B.t = setTimeout(suelta, 1800); return; }
+      pon(VISTO + 'Guardado', 'bcm-ok'); dibuja(B.b); B.t = setTimeout(suelta, 1800);
     } else if (paso === 'fin' && B && !B.b.classList.contains('bcm-ok')) suelta();
   });
 
@@ -76,5 +84,5 @@
       setTimeout(function () { if (fila.isConnected) { fila.remove(); alFin(); } }, a ? 290 : 0);
     }, 750);
   }
-  window.bcMov = { falta: falta, quita: quita, sacude: sacude, sale: sale, pulso: pulso, mueve: mueve };
+  window.bcMov = { falta: falta, quita: quita, sacude: sacude, sale: sale, pulso: pulso, mueve: mueve, imprime: imprime };
 })();
