@@ -27,6 +27,8 @@ function cliente(datos, reg) {
   function responder(q) {
     if (q.tabla === 'conta_equilibrio') {
       const mes = (q.f.find(x => x[0] === 'eq' && x[1] === 'mes') || [])[2] || '';
+      const varios = (q.f.find(x => x[0] === 'in' && x[1] === 'mes') || [])[2];
+      if (varios) return { data: copia([].concat(...varios.map(m => (datos.filas || {})[m.slice(0, 7)] || []))), error: datos.fallaFilas ? { message: 'fallo simulado' } : null };
       return { data: copia((datos.filas || {})[mes.slice(0, 7)] || []), error: null };
     }
     if (q.tabla === 'conta_movimientos') {
@@ -58,6 +60,7 @@ function cliente(datos, reg) {
     rpc(nombre, a) {
       let data = [];
       if (nombre === 'estado_mensual_cat') { const v = (((datos.ventas || {})[String(a.p_ini).slice(0, 7)] || {})[a.p_localidad]); data = v ? [{ venta: v.venta, costo: v.costo }] : []; }
+      if (nombre === 'facturas_por_tienda') data = Object.entries((datos.facturas || {})[String(a.p_ini).slice(0, 7)] || {}).map(x => ({ codlocalidad: +x[0], facturas: x[1] }));
       return Promise.resolve({ data, error: null });
     },
     storage: { from() { return { upload: async () => ({ error: null }), createSignedUrl: async () => ({ error: { message: 'no' } }) }; } }
