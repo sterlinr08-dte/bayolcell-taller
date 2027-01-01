@@ -4,6 +4,19 @@
 (function () {
   'use strict';
   var doc = document, SALE = 'cubic-bezier(.22,1,.36,1)';
+  // «Deshacer» va a la izquierda: a la derecha caía justo donde estaba el basurero, y al quitar dos seguidos el segundo toque deshacía.
+  // Lo que queda en el sitio de un artículo quitado (dueño, 01-ene-2027). Va antes del apagado: «Deshacer» sirve aunque no se mueva nada.
+  var sf = doc.createElement('style'); sf.id = 'bcFueCss';
+  sf.textContent = '.bcm-fue{position:relative;display:flex;align-items:center;gap:8px;min-height:56px;padding:4px 16px;box-sizing:border-box;overflow:hidden;border-top:1px solid rgba(15,23,42,.08);background:#f8fafc;color:#475569;font-size:14px}.bcm-fue:first-child{border-top:0}' +
+    '.bcm-fue>svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}.bcm-fue .tapa{transform-box:fill-box;transform-origin:0 100%}.bcm-fue>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.bcm-fue>button{order:-1;flex:none;margin-right:8px;min-height:44px;padding:0 16px;border:1px solid rgba(15,23,42,.14);border-radius:12px;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}.bcm-fue>button:active{transform:scale(.97)}.bcm-fue>button:focus-visible{outline:3px solid #1d4ed8;outline-offset:1px}' +
+    '@media(max-width:760px){#rxArticulos .bcpf-ith+.bcm-fue{border-radius:16px 16px 0 0;border-top:0}#rxArticulos .bcm-fue:last-child{border-radius:0 0 16px 16px}}#rxArticulos .bcpf-vacio+.bcm-fue{border:0;border-radius:16px;margin-top:8px}' +
+    '.bcm-fue>.bcm-sombra{position:absolute!important;left:0;right:0;top:0;margin:0!important;background:#fff!important;pointer-events:none}';
+  doc.head.appendChild(sf);
+  window.bcFue = function (nombre, cual) {
+    var t = String(nombre == null ? '' : nombre).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+    return '<div class="bcm-fue" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tapa" d="M4 7h16M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/><path d="M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12"/></svg><span>' + t + '</span><button type="button" data-desq="' + cual + '" aria-label="Deshacer, volver a poner ' + t + '">Deshacer</button></div>';
+  };
   try { if (localStorage.getItem('bc_mov_off') === '1') return; } catch (_e) { /* sin almacenamiento */ }
   function mueve() {
     if (!Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
@@ -19,6 +32,8 @@
     '.bcm-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}.bcm-b svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}' +
     '.bcm-pts{display:inline-flex;gap:5px}.bcm-pts i{width:7px;height:7px;border-radius:50%;background:currentColor}' +
     '#app #v-recepcion .bcpf-bar .bb.bcm-va.bcm-va{opacity:1!important}#app #v-recepcion .bcpf-bar .bb.bcm-ok.bcm-ok{opacity:1!important;background:#15803d!important;border-color:#15803d!important;color:#fff!important}' +
+    'html body .bcm-dijo.bcm-dijo.bcm-dijo{background:#15803d!important;border-color:#15803d!important;color:#fff!important;opacity:1!important}html body .bcm-solo.bcm-solo{color:#15803d!important}' +
+    '.bcm-dijo>svg,.bcm-manda>svg,.bcm-solo>svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;overflow:visible;vertical-align:middle}.bcm-solo>svg{width:1.15em;height:1.15em}' +
     '.bcm-ido{overflow:hidden;pointer-events:none;background:#dcfce7!important}.bcm-ido svg{width:24px;height:24px;color:#15803d;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}';
   doc.head.appendChild(st);
 
@@ -84,5 +99,37 @@
       setTimeout(function () { if (fila.isConnected) { fila.remove(); alFin(); } }, a ? 290 : 0);
     }, 750);
   }
-  window.bcMov = { falta: falta, quita: quita, sacude: sacude, sale: sale, pulso: pulso, mueve: mueve, imprime: imprime };
+  // ---- 4. Copiar, enviar y quitar (dueño, 01-ene-2027: «Prepara las cuatro») ----
+  // El botón dice algo un momento y vuelve a como estaba. Un botón de solo ícono cambia el ícono, sin crecer.
+  var AVION = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14L21 3M21 3l-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1z"/></svg>';
+  function habla(b, svg, txt, clase) {
+    if (!b._dijo) { b._dijo = { era: Array.prototype.slice.call(b.childNodes), ancho: b.style.minWidth, solo: !b.textContent.trim() }; b.style.setProperty('min-width', b.offsetWidth + 'px', 'important'); }
+    clearTimeout(b._dijo.t); b.classList.remove('bcm-manda', 'bcm-dijo', 'bcm-solo'); b.classList.add(b._dijo.solo ? 'bcm-solo' : clase); b.innerHTML = svg + (b._dijo.solo ? '' : '<span>' + txt + '</span>');
+    if (!b._dijo.solo) anima(b.lastChild, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 200);
+  }
+  function calla(b) { var d = b._dijo; if (!d) return; clearTimeout(d.t); b._dijo = null; b.classList.remove('bcm-manda', 'bcm-dijo', 'bcm-solo'); b.style.minWidth = d.ancho; b.replaceChildren.apply(b, d.era); }
+  function hecho(b, txt) { habla(b, VISTO, txt, 'bcm-dijo'); dibuja(b); b._dijo.t = setTimeout(function () { calla(b); }, 1800); }
+  function copiado(b) { if (b) hecho(b, 'Copiado'); }
+  // manda() contesta true solo si el servidor dijo que salió: sin eso nunca se ve «Enviado». El botón no se puede tocar dos veces.
+  function envia(b, manda) {
+    if (b._manda) return; b._manda = true;
+    var t = setTimeout(function () {   // si se devuelve enseguida (falta el número), ni se llega a ver
+      habla(b, AVION, 'Enviando', 'bcm-manda');
+      anima(b.querySelector('svg'), [{ transform: 'none', opacity: 1 }, { transform: 'translate(-3px,3px)', opacity: 1, offset: .25 }, { transform: 'translate(22px,-22px)', opacity: 0, offset: .6 }, { transform: 'translate(-14px,14px)', opacity: 0, offset: .61 }, { transform: 'none', opacity: 1 }], { duration: 1100, iterations: Infinity, easing: 'ease-in-out' });
+    }, 80);
+    var fin = function (ok) { clearTimeout(t); b._manda = false; if (ok === true) hecho(b, 'Enviado'); else calla(b); };
+    try { Promise.resolve(manda()).then(fin, function () { fin(false); }); } catch (_e) { fin(false); }
+  }
+  // El artículo ya salió de la lista; esto solo enseña la salida encima de lo que quedó en su sitio.
+  function fue(q, fila) {
+    if (!q || !mueve()) return; anima(q.querySelector('.tapa'), [{ transform: 'none' }, { transform: 'rotate(-28deg)', offset: .4 }, { transform: 'none' }], 460);
+    if (!fila || !fila.alto) return; var s = fila.nodo; s.classList.add('bcm-sombra'); s.setAttribute('aria-hidden', 'true'); s.inert = true; q.appendChild(s);
+    anima(q, [{ height: fila.alto + 'px' }, { height: q.offsetHeight + 'px' }], 260);
+    anima(s, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(48px)', opacity: 0 }], { duration: 260, easing: SALE, fill: 'forwards' }); setTimeout(function () { s.remove(); }, 270);
+  }
+  function calca(fila) { return fila && mueve() ? { nodo: fila.cloneNode(true), alto: fila.offsetHeight } : null; }
+  function vuelve(fila) { anima(fila, [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 260); }
+  function cierra(q) { var a = anima(q, [{ height: q.offsetHeight + 'px', opacity: 1 }, { height: '0px', minHeight: 0, opacity: 0 }], { duration: 200, easing: SALE, fill: 'forwards' }); if (a) setTimeout(function () { q.remove(); }, 210); else q.remove(); }
+
+  window.bcMov = { copiado: copiado, envia: envia, fue: fue, calca: calca, vuelve: vuelve, cierra: cierra, falta: falta, quita: quita, sacude: sacude, sale: sale, pulso: pulso, mueve: mueve, imprime: imprime, papel: papel };
 })();

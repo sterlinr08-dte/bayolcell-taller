@@ -199,7 +199,7 @@
     function pildora(ic, txt, fn) { var b = el('button', 'bcpf-q', '<i class="ti ' + ic + '" aria-hidden="true"></i><span>' + txt + '</span>'); b.type = 'button'; b.addEventListener('click', fn); qs.appendChild(b); return b; }
     pildora('ti-file-plus', 'Nueva', function () { nueva(); });
     // 23-oct-2026 (dueño): la prefactura se envía sola al guardar (si hay WhatsApp). El botón pasa a mandar las CUENTAS DE PAGO.
-    pildora('ti-brand-whatsapp', 'Enviar cuentas de pago', function () { try { _rpEnviarCuentasWhatsApp(); } catch (e) {} });
+    pildora('ti-brand-whatsapp', 'Enviar cuentas de pago', function () { var m = window.bcMov && window.bcMov.envia; if (m) m(this, function () { return _rpEnviarCuentasWhatsApp(true); }); else try { _rpEnviarCuentasWhatsApp(); } catch (e) {} });
     // Herramientas rápidas: queda solo «Pedir reseña» a mano (dueño: «puede dejar el asunto de la reseña»); la rifa baja a «Más datos».
     var tools = q('.rx-toolsbox', v);
     var resCard = doc.getElementById('resenaWa') && doc.getElementById('resenaWa').closest('.card');
@@ -394,6 +394,7 @@
   doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarImei(); });
   var IMPRESORA = '<svg class="bcm-imp" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 17h2a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2M17 9V5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v4"/>' +
     '<svg x="0" y="12" width="24" height="12" viewBox="0 12 24 12"><path class="hoja" d="M7 15a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/></svg></svg>';
+  window.bcImpresora = IMPRESORA;   // la misma en Factura
   function filaStock(it) {
     var s = null; try { s = _rpStockItem(it); } catch (e) {}
     if (s === null || Number(it.cant) <= s) return '';
@@ -401,13 +402,40 @@
     if (_rpEnCero(it)) return '<div class="bcpf-stk cero"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Sin existencia: no se podrá facturar</div>';
     return '<div class="bcpf-stk"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Solo hay ' + s + ' en ' + esc(alm) + '. No se puede facturar esta cantidad.</div>';
   }
+  // Quitar un artículo (dueño, 01-ene-2027): sale en el acto —lo que se guarde ya va sin él— y en su sitio queda «Deshacer» 10 segundos.
+  // Se acaba antes si cambia algo de la venta o se guarda. Las líneas de un premio se quitan como siempre, sin deshacer.
+  var Q = null;
+  function firmaQ(s) { return JSON.stringify([(s.items || []).map(function (x) { return [x.cod, x.desc, x.precio, x.cant, x.descPct || 0, x.imeis || []]; }), s.nivel, s.codcliente, s.codprefactura, s.descMonto || 0, val('rxAlmacen')]); }
+  function vivaQuita() { if (Q && (Q.s !== st() || Q.s.estado === 'facturada' || guardando() || Q.firma !== firmaQ(Q.s))) { clearTimeout(Q.t); Q = null; } return Q; }
+  function barraQuita(s) { return s && vivaQuita() && window.bcFue ? window.bcFue(Q.it.desc, 'pf') : ''; }
+  function conQuita(s, filas) { var b = barraQuita(s); if (b) filas.splice(Q.i, 0, b); return filas.join(''); }
+  function verQuita() {
+    var b = doc.querySelector('#rxArticulos .bcm-fue'); if (!b) return;
+    if (!vivaQuita()) { b.remove(); return; }
+    if (Q.nuevo) { Q.nuevo = false; if (window.bcMov && window.bcMov.fue) window.bcMov.fue(b, Q.fila); Q.fila = null; }
+  }
+  window.bcpfQuitar = function (i) {
+    var s = st(), it = s && s.items[i]; if (!it || (Q && Date.now() - Q.v < 350)) return;   // el segundo toque de un doble toque caía en la fila siguiente
+    if (Q) { clearTimeout(Q.t); Q = null; }
+    if (it.raspa) { _rpQuitar(i); return; }
+    var q = { s: s, it: it, i: i, estado: s.estado, v: Date.now(), nuevo: true, fila: window.bcMov && window.bcMov.calca ? window.bcMov.calca(doc.querySelectorAll('#rxArticulos .bcpf-it')[i]) : null };
+    q.firma = firmaQ(Object.assign({}, s, { items: s.items.filter(function (x) { return x !== it; }) })); Q = q; _rpQuitar(i);
+    q.t = setTimeout(function () { if (Q !== q) return; Q = null; var b = doc.querySelector('#rxArticulos .bcm-fue'); if (b) { if (window.bcMov && window.bcMov.cierra) window.bcMov.cierra(b); else b.remove(); } }, window.__bcpfDeshacer || 10000);
+  };
+  doc.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-desq="pf"]')) return; var q = Q; if (q && Date.now() - q.v < 500) return;
+    if (!vivaQuita()) { verQuita(); return; }
+    clearTimeout(q.t); Q = null; q.s.items.splice(q.i, 0, q.it); q.s.estado = q.estado; if (!(q.s.firma && q.s.firma === firma(q.s))) _rpMarcarCambio(); _rpRenderCart(); _rpRenderResumen();
+    if (window.bcMov && window.bcMov.vuelve) window.bcMov.vuelve(doc.querySelectorAll('#rxArticulos .bcpf-it')[q.i]);
+  });
+
   // «CELULAR IPHONE 14 PRO MAX · 256GB»: el nombre en negrita y el detalle de Info Plus en letra fina debajo. Se guarda e imprime completo.
   function nomDe(it) { var d = String(it.desc || ''), i = it.servicio ? -1 : d.indexOf(' · '); return i < 0 ? [d, ''] : [d.slice(0, i), d.slice(i + 3)]; }
   function pintarCarrito() {
     var c = doc.getElementById('rxArticulos'); if (!c) return;
     var s = st();
-    if (!s || !s.items.length) { c.innerHTML = '<div class="bcpf-vacio">Sin artículos</div>'; actualizarRapidos(); return; }
-    c.innerHTML = '<div class="bcpf-items"><div class="bcpf-ith" aria-hidden="true"><span>Código</span><span>Artículo</span><span>IMEI / serie</span><span>Precio</span><span>Desc.</span><span>Cant.</span><span>Importe</span><span></span></div>' + s.items.map(function (it, i) {
+    if (!s || !s.items.length) { c.innerHTML = '<div class="bcpf-vacio">Sin artículos</div>' + barraQuita(s); verQuita(); actualizarRapidos(); return; }
+    c.innerHTML = '<div class="bcpf-items"><div class="bcpf-ith" aria-hidden="true"><span>Código</span><span>Artículo</span><span>IMEI / serie</span><span>Precio</span><span>Desc.</span><span>Cant.</span><span>Importe</span><span></span></div>' + conQuita(s, s.items.map(function (it, i) {
       var cant = it.serial
         ? '<span class="stp fijo" title="La cantidad sale del número de IMEI">' + it.cant + '</span>'
         : '<span class="stp"><button type="button" aria-label="Quitar una unidad" onclick="_rpCant(' + i + ',' + (Number(it.cant) - 1) + ')">−</button>' +
@@ -419,14 +447,14 @@
         '<div class="d"><button type="button" class="dnb" data-ver="' + i + '" title="Ver precios y cambiar la descripción">' + esc(nomDe(it)[0]) + '</button>' +
         '<div class="dsub"><span class="cod">' + esc(it.cod) + '</span>' + (nomDe(it)[1] ? '<span class="fin">' + esc(nomDe(it)[1]) + '</span>' : '') + (it.servicio ? '<span class="srv">Servicio</span>' : '') + (esRapido(it) ? '<span class="srv dlv">' + RAPIDOS[String(it.cod)].nom + '</span>' : '') + '</div></div>' +
         '<b class="imp">' + plata(importe(it)) + (Number(it.descPct) ? '<s>' + plata(Number(it.precio) * Number(it.cant)) + '</s>' : '') + '</b>' +
-        '<button type="button" class="del" aria-label="Quitar ' + esc(it.desc) + '" onclick="_rpQuitar(' + i + ')"><i class="ti ti-trash" aria-hidden="true"></i></button>' +
+        '<button type="button" class="del" aria-label="Quitar ' + esc(it.desc) + '" onclick="bcpfQuitar(' + i + ')"><i class="ti ti-trash" aria-hidden="true"></i></button>' +
         // 24-oct-2026 (dueño: «bloquea el precio libre para empleados, solamente en servicio»): el empleado solo escribe el
         // precio en las líneas de Servicio; en artículos del catálogo la casilla es de solo lectura. El administrador, libre.
         '<div class="l2"><label><span>Precio</span><input class="pin" inputmode="decimal" autocomplete="off" value="' + num2(it.precio) + '" aria-label="Precio"' + ' onfocus="this.select()" oninput="bcFmtDinero(this)" onchange="_rpPrecio(' + i + ',this.value)"' + (precioLibre(it) ? '' : precioTope(it)) + '></label>' +
         '<label class="ldc"><span>Desc.</span><span class="dcw"><input class="dc" inputmode="decimal" autocomplete="off" value="' + (Number(it.descPct) || 0) + '" aria-label="Descuento en por ciento" onfocus="this.select()" onchange="_rpDescPct(' + i + ',this.value)"><i>%</i></span></label>' +
         '<div class="lq"><span>Cant.</span>' + cant + '</div></div>' +
         filaImeis(it, i) + filaStock(it) + '</div>';
-    }).join('') + '</div>' + sugerenciaDelivery();
+    })) + '</div>' + sugerenciaDelivery(); verQuita();
     actualizarRapidos();
   }
 
@@ -670,7 +698,7 @@
   // Mientras se guarda no se puede.
   function hayAlgo(s) { return !!((s && ((s.items && s.items.length) || s.codprefactura || s.ordenId || String(s.codcliente || '1') !== '1')) || ['c_nombre', 'c_whatsapp', 'c_cedula', 'c_rnc', 'e_marca', 'e_modelo', 'e_imei', 'o_falla', 'o_observaciones'].some(val)); }
   function guardando() { try { return !!R.va || !!_rpGuardando; } catch (e) { return !!R.va; } }
-  function verGuardando() { var b = R.bar && R.bar.querySelector('.bcan'); if (b) b.disabled = guardando(); }
+  function verGuardando() { verQuita(); var b = R.bar && R.bar.querySelector('.bcan'); if (b) b.disabled = guardando(); }
   // Lo que se guarda de una prefactura, para saber si cambió algo desde que se abrió.
   function firma(s) { return JSON.stringify([s.codprefactura, s.codcliente, s.descMonto || 0, (s.items || []).map(function (i) { return [i.cod, i.desc, i.precio, i.cant, i.descPct || 0, i.imeis || []]; }), ['c_nombre', 'c_whatsapp', 'c_cedula', 'c_rnc', 'e_marca', 'e_modelo', 'e_imei', 'o_falla', 'o_observaciones', 'rxNivel', 'rxAlmacen', 'rxVendedor', 'rxTecnico'].map(val)]); }
   function soloImprimir(s) { return !!(s && s.codprefactura && (s.estado === 'facturada' || (s.estado === 'sincronizada' && s.firma && s.firma === firma(s)))); }

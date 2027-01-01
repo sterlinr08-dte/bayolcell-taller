@@ -73,8 +73,8 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
   const fijas = await p.evaluate(() => document.querySelectorAll('#rcsTareas button').length);
   c(`${t} equipo listo: las tareas ya no se tocan`, fijas === 0 && r.paso === 'Registrar salida', [fijas, r.paso]);
   for (const [k, fn] of [['color', 'abrirColoresLote'], ['label', 'imprimirLabelEquipo'], ['historial', 'verHistorialEquipoReacond']]) { await p.locator(`#rcsPanel [data-ac="${k}"]`).click(); await p.waitForTimeout(120); r = await ver(); c(`${t} botón ${k} abre lo de siempre`, r.ll === fn + ':L6', r.ll); }
-  await p.locator('#rcsPanel [data-ac="imei"]').click(); await p.waitForTimeout(250); r = await ver();
-  c(`${t} copiar IMEI avisa «IMEI copiado»`, r.av.includes('IMEI copiado'), r.av);
+  await p.locator('#rcsPanel [data-ac="imei"]').click(); await p.waitForTimeout(250); const ci = await p.locator('#rcsPanel [data-ac="imei"]').innerText();
+  c(`${t} copiar IMEI: el botón dice «Copiado»`, ci.trim() === 'Copiado', ci);
   await abrir(9); await p.locator('#rcsPanel [data-ac="evaluacion"]').click(); await p.waitForTimeout(120); r = await ver();
   c(`${t} «Editar evaluación» abre la evaluación`, r.ll === 'continuarEvaluacion:L9', r.ll);
   await abrir(0); r = await ver(); const p0 = r.paso; await paso(); r = await ver();

@@ -15,7 +15,8 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(
 
 var css = [
 /* 1 · mantener presionado */
-'#confOk.bch-hold{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}',
+'#confOk.bch-hold{flex:1.8!important;white-space:nowrap;padding-left:12px!important;padding-right:12px!important;position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}',
+'@media(max-width:380px){#confOk.bch-hold .bch-txt .ti{display:none}}',
 '#confOk.bch-hold .bch-fill{position:absolute;inset:0;background:rgba(0,0,0,.22);transform:scaleX(0);transform-origin:left center;pointer-events:none}',
 '#confOk.bch-hold.bch-on .bch-fill{transform:scaleX(1);transition:transform var(--bch-ms,900ms) linear}',
 '#confOk.bch-hold .bch-txt{position:relative;display:inline-flex;align-items:center;gap:6px}',
@@ -64,10 +65,10 @@ function prepararConfirm(bg){
   ok.onclick = null;
   ok.classList.add('bch-hold');
   ok.style.setProperty('--bch-ms', MS + 'ms');
-  ok.setAttribute('aria-label', 'Mantén presionado para ' + verbo);
-  ok.innerHTML = '<span class="bch-fill"></span><span class="bch-txt"><i class="ti ti-hand-finger"></i> Mantén para ' + esc(verbo) + '</span>';
+  ok.setAttribute('aria-label', 'Mantenga presionado para ' + verbo);
+  ok.innerHTML = '<span class="bch-fill"></span><span class="bch-txt"><i class="ti ti-hand-finger"></i> Mantenga para ' + esc(verbo) + '</span>';
   var nota = document.createElement('div'); nota.className = 'bch-nota';
-  nota.textContent = 'Para que no se ' + (verbo === 'quitar' ? 'quite' : verbo === 'anular' ? 'anule' : 'borre') + ' sin querer, deja el dedo sobre el botón rojo hasta que se llene.';
+  nota.textContent = 'Deje el dedo hasta que se llene';
   var pie = ok.parentNode; if (pie && pie.parentNode) pie.parentNode.insertBefore(nota, pie);
   var timer = null, hecho = false;
   function empezar(e){
