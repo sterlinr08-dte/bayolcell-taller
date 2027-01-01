@@ -14076,6 +14076,7 @@ function cambiarMainTabConfig(tab) {
     const btnFallas = document.getElementById('cfgMainTabFallas');
     
     // Reset todos
+    _tabALaVista({ tecnicos: btnTec, roles: btnRoles, catalogos: btnCat, general: btnGen, fallas: btnFallas }[tab]);
     [btnTec, btnRoles, btnCat, btnGen, btnFallas].forEach(b => {
         if(b) { b.style.background = 'transparent'; b.style.color = 'var(--text-muted)'; b.classList.remove('tab-active'); }
     });
