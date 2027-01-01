@@ -340,8 +340,9 @@
   }
   function refrescarImei() {
     var o = doc.getElementById('bcpfImv'); if (!o) return;
-    var l = o.querySelector('.lst'); if (l) l.innerHTML = imvLista(Number(o.getAttribute('data-i')));
-    var x = o.querySelector('input'); if (x) { x.value = ''; x.focus(); } // listo para el próximo IMEI
+    var l = o.querySelector('.lst'); if (l) { l.innerHTML = imvLista(Number(o.getAttribute('data-i'))); l.scrollTop = l.scrollHeight; }
+    // Listo para el próximo IMEI, sin mover la ventana. En el teléfono el cursor solo sigue ahí si ya estaba: tocar la lista no abre el teclado.
+    var x = o.querySelector('input'); if (x) { x.value = ''; if (doc.activeElement === x || window.matchMedia('(min-width:1024px)').matches) x.focus({ preventScroll: true }); }
     pintarElegibles();
   }
   // 20-oct-2026 · «Elegir de la lista». Regla del dueño: «7 almacenes, 7 iPhone, uno en cada almacén: la empleada del
@@ -373,6 +374,7 @@
   function pintarElegibles() {
     var o = doc.getElementById('bcpfImv'); if (!o) return;
     var box = o.querySelector('.imsl'); if (!box) return;
+    o.classList.toggle('larga', eleg.lista.length > 6);   // los elegidos tienen su espacio fijo y no empujan la lista
     var h = o.querySelector('.imsh'); if (h) h.textContent = 'IMEI en ' + almNom();
     if (eleg.cargando) { box.innerHTML = '<span class="imsv">Buscando los IMEI en ' + esc(almNom()) + '…</span>'; return; }
     if (eleg.error) { box.innerHTML = '<span class="imsv">' + esc(eleg.error) + '</span>'; return; }

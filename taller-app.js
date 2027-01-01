@@ -22545,7 +22545,8 @@ async function _rpAgregarImei(i, v, validado) {
     it.imeis = [...(it.imeis || []), imei];
     it.cant = it.imeis.length;
     _rpMarcarCambio(); _rpRenderCart(); _rpRenderResumen();
-    setTimeout(() => document.getElementById('rpImei_' + i)?.focus(), 30);
+    // Con la ventana de IMEI abierta, ella cuida el cursor (taller-prefactura.js): enfocarlo aquí la subía al inicio.
+    if(!document.getElementById('bcpfImv')) setTimeout(() => document.getElementById('rpImei_' + i)?.focus(), 30);
 }
 function _rpQuitarImei(i, k) {
     const it = _rpState.items[i]; if(!it) return;
