@@ -194,3 +194,16 @@ Todo pedido, por pequeño que sea, se entrega **con acciones smart sin que el du
 7. **Respeta permisos y dinero:** lo smart nunca salta un candado de precio, permiso o inventario; lo que toca dinero se queda explícito.
 
 **Al entregar:** el informe al dueño lleva una tabla corta **«Qué hace solo»** con cada acción smart, y la bitácora la repite.
+
+## Cinco directrices visuales (dueño, 31-dic-2026: «guarda en la memoria esas directrices») — igual en los 3 proyectos
+
+Valen para pantallas nuevas y las que se rediseñen. No son permiso para rehacer pantallas que ya funcionan.
+
+1. **Espacios en múltiplos de 8** (8, 16, 24). El 4 solo dentro de un control.
+2. **Esquinas que encajan:** radio de adentro = radio de afuera menos el espacio entre los dos (20 con 8 de espacio → 12).
+3. **Una sola familia de íconos** (Tabler de línea), mismo grosor y sin emojis.
+4. **Un solo protagonista por pantalla.** Un número importante sale grande una sola vez; en Factura, el total de la barra de cobrar.
+5. **Un solo color de acento, para la acción principal;** lo demás, neutro. Verde, ámbar y rojo solo para estados.
+
+**Excepción aprobada:** en «Buscar artículo» del taller el color dice el nivel de precio (naranja final, azul por mayor, amarillo extremo),
+solo en el «+» pequeño y en la tarjeta del detalle. El precio va como texto.
