@@ -4,7 +4,9 @@
 // Mínimo (regla del dueño, 2-nov-2026, la misma de la prefactura): baja hasta el mínimo guardado del nivel; sin mínimo
 // guardado, solo subir. Un artículo agregado sin mínimo no baja del precio de su nivel. Administrador: libre, con aviso.
 // Regalo (agregar en 0): solo administrador. Los regalos que ya trae la prefactura pasan.
-// Función pura, sin imports: se prueba en scripts/pruebas/facturar-servidor.mjs.
+// Función pura, sin red: se prueba en scripts/pruebas/facturar-servidor.mjs.
+import { nombreCompleto } from "./articulo-nombre.ts";
+const LIBRES = new Set(["1121", "1161", "1186", "1187"]);   // delivery, servicio, activación y recarga: sin el detalle interno
 export const NIVELES: Record<string, string> = { "1": "Cliente final", "2": "Por mayor", "3": "Extremo" };
 export type Cambio = { campo: "precio" | "nivel" | "articulo"; codarticulo: string | null; antes: number | null; despues: number; cantidad: number | null };
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -40,7 +42,7 @@ export function aplicarCambios(lineas: any[], nivel: number, c: any, q: { permis
     const cod = String(x?.codarticulo ?? "").replace(/\D/g, ""), precio = Number(x?.precio), cant = Number(x?.cantidad ?? 1);
     if (!q.arts.has(cod)) { errores.push("Ese artículo no está en el catálogo."); return; }
     if (!Number.isInteger(cant) || cant < 1 || cant > 20 || !(precio >= 0) || precio > 9999999) { errores.push(`Precio o cantidad no válida en ${nombre(cod)}.`); return; }
-    out.push({ codarticulo: cod, precio: r2(precio), cantidad: cant, codunidad: 1, descripcion: nombre(cod), extra: true });
+    out.push({ codarticulo: cod, precio: r2(precio), cantidad: cant, codunidad: 1, descripcion: (LIBRES.has(cod) ? "" : nombreCompleto(q.arts.get(cod))) || nombre(cod), extra: true });
     registro.push({ campo: "articulo", codarticulo: cod, antes: null, despues: r2(precio), cantidad: cant });
     if (r2(precio) === 0 && !q.admin) errores.push("Solo un administrador puede regalar.");   // sin esto se podía agregar un celular en RD$ 0
     else if (precio > 0) revisar(cod, r2(precio), Number(q.arts.get(cod)?.niveles?.[String(niv)] || Infinity));

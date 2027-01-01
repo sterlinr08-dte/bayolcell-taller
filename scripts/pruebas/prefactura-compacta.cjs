@@ -49,7 +49,7 @@ const PUERTO = process.env.PUERTO || 8788;
   if (off) {
     c('apagada: sin capa', !r.on); c('apagada: nombres como vienen', r.nombres[0] === 'BATERIA SAMSUNG A12', r.nombres[0]); c('apagada: sin píldora', r.pildora === null);
   } else {
-    c('nombres sin mayúsculas', r.nombres.join('|') === 'Bateria Samsung A12|Protector Cristal iPhone 13 de 6.1|Envio - Mensajeria', r.nombres);
+    c('artículos en mayúscula', r.nombres.join('|') === 'BATERIA SAMSUNG A12|PROTECTOR CRISTAL IPHONE 13 DE 6.1|ENVIO - MENSAJERIA', r.nombres);
     c('a Info Plus va el nombre original', r.descOriginal === 'BATERIA SAMSUNG A12', r.descOriginal);
     c('buscador encima de los accesos', r.buscArriba); c('WhatsApp primero', r.waPrimero); c('«Nueva» arriba', r.nuevaArriba);
     c('precio y cantidad siguen funcionando', r.precioOk && r.cantOk, [r.precioOk, r.cantOk]);

@@ -88,6 +88,8 @@ W.precio = false; W.admin = true;
 [s, j] = await ver({ codprefactura: '2003', pagos: ef(350), imeis: [], carro: { lineas: [L(0, '10', 350)] } }); ok('con descuento por línea y cambiada: se frena', err(j, /Tiene descuento/), j);
 // ---- Venta directa ----
 const K = 'abcdef0123456789abcd', dir = (lineas, m, x = {}, c = {}) => ({ directa: { clave: K, codcliente: '1', ...x }, pagos: ef(m), imeis: [], carro: { lineas, ...c } });
+{ const a40 = T.infoplus_articulos.find((a) => a.codigo === '40'); a40.referencia = '256GB'; [s, j] = await ver(dir([N('40', 700)], 700)); ok('directa: a Info Plus va el nombre con su detalle', j.lineas[0].descripcion === 'ART 40 · 256GB', j.lineas);
+  const a11 = T.infoplus_articulos.find((a) => a.codigo === '1161'); a11.referencia = 'MOTOR'; [s, j] = await ver(dir([N('10', 300), N('1161', 150)], 450)); ok('delivery: sin el detalle interno', j.lineas[1].descripcion === 'ART 1161', j.lineas); delete a40.referencia; delete a11.referencia; }
 [s, j] = await ver(dir([N('10', 300), N('1161', 150)], 450, { nombre: 'Juan Pérez' })); ok('directa: lista, y vende quien entró', j.listo && j.directa && j.resumen.vendedor === '1192' && j.resumen.codprefactura === '' && j.resumen.cliente_nombre === 'JUAN PÉREZ', j);
 [s, j] = await ver(dir([N('10', 299)], 299)); ok('directa: solo subir también', err(j, /no puede bajar/), j);
 [s, j] = await ver(dir([N('10', 200)], 200, {}, { nivel: 2 })); ok('directa: puede escoger por mayor, como en Prefactura', j.listo && j.resumen.nivel === 2, j);

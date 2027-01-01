@@ -111,7 +111,7 @@ export async function armarFactura(body: any, tkIn?: string, opc: { fresca?: boo
   // Costo y nombre de cada artículo (catálogo sincronizado de Info Plus).
   const sb = createClient(SB_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const cods = [...new Set([...lineas.map((l) => String(l.codarticulo)), ...(opc.precio || opc.admin ? codigosExtra(body.cambios) : []), ...codigosCarro(body.carro)])];
-  const { data: arts } = await sb.from("infoplus_articulos").select("codigo, descripcion, costo, niveles, niveles_min, existencias").in("codigo", cods);
+  const { data: arts } = await sb.from("infoplus_articulos").select("codigo, descripcion, referencia, costo, niveles, niveles_min, existencias").in("codigo", cods);
   const artMap = new Map((arts || []).map((a: any) => [String(a.codigo), a]));
 
   // Cambios de precio, nivel o artículos: solo con permiso (opc sale de la sesión, nunca de la petición).
