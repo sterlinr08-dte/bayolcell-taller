@@ -16074,10 +16074,10 @@ function abrirAjusteRapido() {
     box.innerHTML = `<div class="modal-box" style="max-width:640px;">
         <div class="modal-header"><h3 style="margin:0;display:flex;align-items:center;gap:8px;"><i class="ti ti-adjustments-alt"></i> Ajuste de inventario ${_iAyuda('ajuste')}</h3><button class="modal-close" aria-label="Cerrar" onclick="document.getElementById('modalAjusteRapido').remove()">✕</button></div>
         <div class="modal-body" style="display:grid;gap:12px;">
-          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;">
+          <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:end;">
             <div style="flex:1;min-width:180px;"><label for="ajrAlm" style="${lbl}">Localidad</label>
               <select id="ajrAlm" onchange="_ajrCambiarAlm(this.value)" style="width:100%;min-height:48px;font-size:16px;padding:9px;border:1px solid #cbd5e1;border-radius:10px;font-weight:600;">${ALMACENES_IP.map(a => `<option value="${a.c}"${String(a.c)===_ajr.alm?' selected':''}>${a.n}</option>`).join('')}</select></div>
-            <button class="btn btn-blue" onclick="_ajrBuscar()" style="min-height:48px;flex:0 0 auto;"><i class="ti ti-search"></i> Buscar artículo</button>
+            <button type="button" class="bc-bus" onclick="_ajrBuscar()"><i class="ti ti-scan" aria-hidden="true"></i><span class="bus-t">Buscar artículo<small>Nombre, código o IMEI</small></span></button>
           </div>
           <div id="ajrLista"></div>
           <div><label for="ajrNota" style="${lbl}">Motivo</label>
@@ -17058,7 +17058,7 @@ function abrirDespachoRapido() {
     box.innerHTML = `<div class="modal-box" style="max-width:480px;">
         <div class="modal-header"><h3 style="margin:0;"><i class="ti ti-truck-delivery"></i> Despacho rápido</h3></div>
         <div class="modal-body">
-          <button class="btn btn-light" onclick="_despRapBuscar()" style="margin-bottom:10px;"><i class="ti ti-search"></i> Buscar artículo</button>
+          <button type="button" class="bc-bus" onclick="_despRapBuscar()" style="margin-bottom:8px"><i class="ti ti-scan" aria-hidden="true"></i><span class="bus-t">Buscar artículo<small>Nombre, código o IMEI</small></span></button>
           <div id="despRapArtInfo" style="margin-bottom:10px; color:#475569; font-size:13px;">Ningún artículo seleccionado.</div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
             <div><label style="font-size:12px; font-weight:700; color:#475569;">Desde</label><select id="despRapOrigen" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:8px;">${opts}</select></div>

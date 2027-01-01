@@ -165,8 +165,6 @@
     if (typeof window.bcRxBuscador === 'function') window.bcRxBuscador(v, busc);
     var nota = q('.rx-art-search > span', busc); if (nota) nota.classList.add('bcpf-oculto');
     busc.classList.add('bcpf-busc-fila'); // «Servicio / falla» en la misma línea del buscador
-    // Texto corto del buscador para que se lea completo en el celular (antes «Buscar o escanear por nombre, c…»)
-    var bScan = q('.bcrx-scan > span', busc); if (bScan) bScan.textContent = 'Buscar artículo';
     var bSrv = q('.bcrx-srv', busc); if (bSrv) { bSrv.innerHTML = '<i class="ti ti-tool" aria-hidden="true"></i><span>Servicio</span>'; bSrv.setAttribute('aria-label', 'Agregar servicio o falla'); }
     // 31-oct-2026 (dueño): accesos rápidos en una fila encima de «Buscar artículo»: Delivery, Servicio, Activación y
     // Recarga (artículos de Info Plus 1161, 1121, 1187 y 1186). El botón Servicio de siempre queda escondido y la fila lo usa.
