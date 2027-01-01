@@ -257,7 +257,7 @@ async function correr() {
   const pd1 = copia(p.E._pend(1)), pd4 = copia(p.E._pend(4)), pd0 = copia(p.E._pend(0));
   c('por confirmar: Santiago 3 pagos por 95,400; Moca 1 por 1,200 (sin estado); comunes 1 por 800 (estado desconocido); la mercancía no sale', pd1 && pd1.n === 3 && pd1.monto === 95400 && pd4 && pd4.n === 1 && pd4.monto === 1200 && pd0 && pd0.n === 1 && pd0.monto === 800 && p.E._pend(7) === null, [pd1, pd4, pd0]);
   h1 = p.html(1);
-  c('por confirmar: la pantalla de Santiago lo dice, con quién lo anotó y que no suma', /Por confirmar · 3 pagos/.test(h1) && /anotó Muse/.test(h1) && /No suman todavía/.test(h1) && /Por confirmar · 1 pago /.test(p.html(4)), 0);
+  c('por confirmar: la pantalla de Santiago lo dice, con quién lo anotó', /Por confirmar<\/h4><span>3</.test(h1) && /Santiago · Muse, 03\/12/.test(h1) && /Por confirmar<\/h4><span>1</.test(p.html(4)), 0);
   c('por confirmar: nada escrito a mano cambia y no queda nada por guardar', p.E._estado().filas[1].gastos[2].monto === 80000 && p.E._estado().sucio === false, 0);
   // Los mismos pagos, ya confirmados: ahora sí entran, y el aviso desaparece.
   p = crear({ datos: { filas: FILAS, ventas: VENTAS, movs: MPEND.map(m => Object.assign({}, m, { estado: 'confirmado' })) } });

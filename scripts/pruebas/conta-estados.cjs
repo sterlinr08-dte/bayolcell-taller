@@ -21,12 +21,12 @@ let fail = 0; const ok = (c, t) => { if (!c) fail++; console.log((c ? 'PASS ' : 
     add('CNCO0001', 1, 10000, 6000, 'MOBILES', null);
     const F = (c, g) => ({ mes: '2026-12-01', codlocalidad: c, gastos: g.map(x => ({ concepto: x[0], monto: x[1] })), variables: c ? { garantias_pct: 1, tarjeta_pct: 0, tarjeta_parte: 0 } : { base: 'anterior' }, reparto: 'iguales', reparto_pct: {} });
     const T = { infoplus_ventas: V, conta_equilibrio: [F(0, [['Contadora', 9000]]), F(1, [['Alquiler', 20000], ['Luz', 4000]]), F(4, [['Alquiler', 10000]]), F(7, [['Alquiler', 8000]])],
-      conta_movimientos: [{ id: 'm1', tipo: 'gasto', fecha: '2026-12-07', categoria: 'Agua', sucursal: 'Santiago', monto: 1000, estado: 'confirmado', renglon_equilibrio: 'Agua' }, { id: 'm2', tipo: 'gasto', fecha: '2026-12-08', categoria: 'Flete', sucursal: 'Santiago', monto: 777, estado: 'por_confirmar' }],
+      conta_movimientos: [{ id: 'm9', tipo: 'gasto', fecha: '2026-12-09', categoria: 'PagoQuitado', sucursal: 'Santiago', monto: 888, estado: 'descartado', renglon_equilibrio: 'Agua' }, { id: 'm1', tipo: 'gasto', fecha: '2026-12-07', categoria: 'Agua', sucursal: 'Santiago', monto: 1000, estado: 'confirmado', renglon_equilibrio: 'Agua' }, { id: 'm2', tipo: 'gasto', fecha: '2026-12-08', categoria: 'Flete', sucursal: 'Santiago', monto: 777, estado: 'por_confirmar' }],
       conta_asientos: [{ id: '1', numero: 1, fecha: '2026-12-01', sucursal: 'Navarrete', descripcion: 'x', referencia: 'APERTURA' }], conta_asiento_lineas: [{ id: '1', asiento_id: '1', cuenta_codigo: '110301', debe: 5, haber: 0 }] };
     window.__T = T;
     supabaseClient.from = t => { let r = (T[t] || []).slice(), a = 0, z = 999, uno = false; const q = {
       select() { return q; }, order() { return q; }, like() { return q; }, not() { return q; }, or() { return q; }, limit() { return q; }, lte() { return q; }, is() { return q; },
-      eq(k, v) { r = r.filter(x => String(x[k]) === String(v)); return q; }, in(k, v) { r = r.filter(x => v.includes(x[k])); return q; },
+      neq(k, v) { r = r.filter(x => String(x[k]) !== String(v)); return q; }, eq(k, v) { r = r.filter(x => String(x[k]) === String(v)); return q; }, in(k, v) { r = r.filter(x => v.includes(x[k])); return q; },
       gte(k, v) { r = r.filter(x => x[k] >= v); return q; }, lt(k, v) { r = r.filter(x => x[k] < v); return q; }, range(d, h) { a = d; z = Math.min(h, d + 999); return q; }, maybeSingle() { uno = true; return q; }, single() { uno = true; return q; },
       then(res, rej) { return Promise.resolve(window.__falla === t ? { data: null, error: { message: 'fallo simulado' } } : { data: uno ? (r[0] || null) : r.slice(a, z + 1), error: null }).then(res, rej); } }; return q; };
     supabaseClient.rpc = async (fn, x) => { if (fn !== 'estado_mensual_cat') return { data: [], error: null };
@@ -40,7 +40,7 @@ let fail = 0; const ok = (c, t) => { if (!c) fail++; console.log((c ? 'PASS ' : 
   ok(/200,000\.00/.test(t) && /119,000\.00/.test(t), nombre + ': ventas y costo de las tres tiendas');
   ok(/Total Gastos RD\$ ?52,000\.00/.test(t) && /UTILIDAD NETA RD\$ ?29,000\.00/.test(t) && /resta además RD\$ ?2,000\.00/.test(t), nombre + ': gastos del equilibrio + pago confirmado = 52,000; utilidad 29,000; garantías aparte');
   ok(/Combinado \(Santiago, Moca y Navarrete\)/.test(t) && !/por ENCIMA|Vender para NO perder/.test(t) && !/[\u{1F300}-\u{1FAFF}✅⚠️]/u.test(t.replace(/[©®]/g, '')), nombre + ': nombra las tres, sin el equilibrio aparte ni emojis');
-  ok(/Flete · por confirmar/.test(t), nombre + ': lo que falta confirmar se ve y no suma');
+  ok(!/PagoQuitado/.test(t), nombre + ': lo quitado no aparece'); ok(/Flete · por confirmar/.test(t), nombre + ': lo que falta confirmar se ve y no suma');
   if (OUT) await p.screenshot({ path: `${OUT}/mensual-${nombre}.png` });
   const m = await p.evaluate(() => ({ h: [...document.querySelectorAll('#em_contenido .btn')].map(x => x.getBoundingClientRect().height), s: document.documentElement.scrollWidth, v: innerWidth }));
   ok(m.h.length === 3 && m.h.every(x => x >= 44) && m.s <= m.v + 1, nombre + ': botones ≥ 44 px y sin desborde');

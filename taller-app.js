@@ -3652,7 +3652,7 @@ async function _datos606() {
     const { ini, fin } = _periodoMes(mes);
     let rows = [], sinNcf = 0;
     try {
-        const { data } = await supabaseClient.from('conta_movimientos').select('*').eq('tipo', 'gasto').gte('fecha', ini).lt('fecha', fin).order('fecha');
+        const { data } = await supabaseClient.from('conta_movimientos').select('*').eq('tipo', 'gasto').eq('estado', 'confirmado').gte('fecha', ini).lt('fecha', fin).order('fecha');
         (data || []).forEach(g => { if(g.ncf) rows.push(g); else sinNcf++; });
     } catch(e) { logError('datos 606', e); }
     return { mes, periodo: mes.replace('-', ''), rows, sinNcf };
@@ -3891,7 +3891,7 @@ async function _datosEstadoMensual() {
     const [rv, g, lista] = await Promise.all([
         supabaseClient.rpc('estado_mensual_cat', { p_ini: ini, p_fin: fin, p_localidad: localidad }),
         BayolEquilibrio.gastosDelMes(mes, localidad),
-        _leerTodo(() => { let q = supabaseClient.from('conta_movimientos').select('id,fecha,categoria,sucursal,monto,metodo_pago,descripcion,estado').eq('tipo', 'gasto').or(`mes_corresponde.eq.${ini},and(mes_corresponde.is.null,fecha.gte.${ini},fecha.lt.${fin})`); return suc ? q.eq('sucursal', suc) : q; })
+        _leerTodo(() => { let q = supabaseClient.from('conta_movimientos').select('id,fecha,categoria,sucursal,monto,metodo_pago,descripcion,estado').eq('tipo', 'gasto').neq('estado', 'descartado').or(`mes_corresponde.eq.${ini},and(mes_corresponde.is.null,fecha.gte.${ini},fecha.lt.${fin})`); return suc ? q.eq('sucursal', suc) : q; })
     ]);
     if(rv.error) throw rv.error;
     const ventasCat = rv.data || [];
