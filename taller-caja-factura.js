@@ -94,6 +94,8 @@
       '@media(min-width:900px){#facturarContenido #bccfPie.bccf-pie{display:flex;align-items:center;gap:20px;position:fixed;z-index:60;bottom:0;left:50%;transform:translateX(-50%);width:min(1080px,100%);margin:0;border-radius:18px 18px 0 0;border-bottom:0}.bccf-fondo:has(+ #bccfPie.bccf-pie){padding-bottom:120px}#facturarContenido .bccf-pie .bccf-tot{margin:0;flex:1;justify-content:flex-start;gap:16px;align-items:center}#facturarContenido .bccf-pie .bccf-tot b{font-size:34px;font-weight:800;letter-spacing:-.02em}#facturarContenido .fx-btns{grid-template-columns:150px 230px!important}#facturarContenido .fx-btns:has(.fx-can:not([hidden])){grid-template-columns:auto 150px 230px!important}#facturarContenido .bccf-pie .bccf-nota{order:-1;margin:0}#facturarContenido .bccf-pie .bccf-kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:6px;font-size:12px;font-weight:600}#facturarContenido .bccf-pie .bccf-sig{width:auto;margin:0}}',
       // Fija, como la barra de Prefactura: «sticky» depende de quién se desplaza y en el teléfono no agarra.
       '@media(max-width:899px){#facturarContenido #bccfPie.bccf-pie{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0;border-radius:18px 18px 0 0;border-width:1px 0 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}.bccf-fondo:has(+ #bccfPie.bccf-pie){padding-bottom:180px}#facturarContenido .bccf-pie .bccf-tot{align-items:center;margin-bottom:8px}#facturarContenido .bccf-pie .bccf-tot b{font-size:clamp(22px,6.9vw,28px);font-weight:800;letter-spacing:-.02em}#facturarContenido .bccf-pie .bccf-tot{gap:12px}#facturarContenido .bccf-pie .bccf-nota{margin-top:6px}}',
+      // Con «Cancelar» en pantallas medianas: la nota va arriba y los botones se ajustan, para que el total no choque.
+      '@media(min-width:900px) and (max-width:1219px){#facturarContenido .bccf-pie:has(.fx-can:not([hidden])){flex-wrap:wrap;gap:8px 16px}#facturarContenido .bccf-pie:has(.fx-can:not([hidden])) .bccf-nota{flex:1 1 100%;justify-content:flex-start}#facturarContenido .bccf-pie .fx-btns:has(.fx-can:not([hidden])){grid-template-columns:auto 112px 196px!important;gap:8px}#facturarContenido .bccf-pie:has(.fx-can:not([hidden])) .bccf-kbd{display:none}}',
       '@media(min-width:1025px){#facturarContenido #bccfPie.bccf-pie{left:calc(50% + var(--bcpf-menu,38px));width:min(1080px,calc(100% - 120px))}}',
       '#bccfDev,#bccfRecibido{scroll-margin-bottom:200px}@media(max-width:899px){#facturarContenido .fx-fijo{font-size:14px;padding:0 9px}}',
       '.bccf-res{display:flex;gap:8px;flex-wrap:wrap;margin:10px 2px 0;color:#64748b;font-size:13px}',
@@ -257,7 +259,7 @@
   }
   // «Cancelar» (dueño, 31-dic-2026: «ponlo smart»): limpia de una vez y el mismo botón dice «Deshacer» unos segundos, hasta que se empiece otra.
   // Solo limpia aquí: en Info Plus no anula ni toca nada. Con una factura enviándose o en duda no sale: ya pudo gastar su NCF.
-  var _desh = null, _tDesh = 0;
+  var _desh = null, _tDesh = 0, _vDesh = 0;
   function hayAlgo() { var e = ESTADO; return !!(e && (e.pref || (e.carro && e.carro.length) || (e.pagos && e.pagos.length) || e.cli.cod !== '1' || e.cli.nombre || e.cli.tel || e.cli.ced)); }
   function trancada(e) { return !!(e.ocupada || e.duda || e.fin || _hecha); }
   function verCancelar() {
@@ -266,9 +268,10 @@
     b.hidden = trancada(ESTADO) || !(hayAlgo() || _desh); var t = _desh ? 'Deshacer' : 'Cancelar'; if (b.textContent !== t) b.textContent = t;
   }
   function cancelar() {
+    if (_desh && Date.now() - _vDesh < 500) return;   // el segundo clic de un doble clic
     if (_desh) { var v = _desh; _desh = null; clearTimeout(_tDesh); if (!hayAlgo() && !trancada(ESTADO)) reponer(v); return; }
     var est = ESTADO; if (trancada(est) || !hayAlgo()) return;
-    clearTimeout(_tPagos); volverALista(); _desh = est; pintarPie(ESTADO.ultimo); clearTimeout(_tDesh);
+    clearTimeout(_tPagos); volverALista(); _desh = est; _vDesh = Date.now(); pintarPie(ESTADO.ultimo); clearTimeout(_tDesh);
     _tDesh = setTimeout(function () { if (_desh !== est) return; _desh = null; if (!trancada(ESTADO)) pintarPie(ESTADO.ultimo); }, window.__bccfDeshacer || 10000);
   }
   // Vuelve a poner en pantalla una venta que se había soltado, tal como estaba y con su misma clave.

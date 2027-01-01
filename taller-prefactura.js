@@ -668,9 +668,10 @@
   doc.addEventListener('prefactura:guardar', function () { verGuardando(); setTimeout(verGuardando, 0); });
   function cancelar() {
     var s = st(); if (guardando()) return;
+    if (R.desh && Date.now() - R.vDesh < 500) return;   // el segundo clic de un doble clic
     if (R.desh) { var v = R.desh; quitarDesh(); if (!hayAlgo(s)) reponer(v); return; }
     if (!hayAlgo(s)) return;
-    var d = foto(s), alm = val('rxAlmacen'), ven = val('rxVendedor'); enBlanco(); if (!(s && s.codprefactura)) mismaTienda(alm, ven); R.porFacturar = ''; R.desh = d;
+    var d = foto(s), alm = val('rxAlmacen'), ven = val('rxVendedor'); enBlanco(); if (!(s && s.codprefactura)) mismaTienda(alm, ven); R.porFacturar = ''; R.desh = d; R.vDesh = Date.now();
     clearTimeout(R.tDesh); R.tDesh = setTimeout(function () { if (R.desh === d) { R.desh = null; pintarDoc(); } }, window.__bcpfDeshacer || 10000); pintarDoc();
   }
   function quitarDesh() { R.desh = null; clearTimeout(R.tDesh); }
