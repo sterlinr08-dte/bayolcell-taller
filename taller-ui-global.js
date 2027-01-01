@@ -26,11 +26,8 @@
     { notas: function () { return empieza('#cfgContentFallas .card > p', 'Estas son las fallas'); }, titulo: tituloTarjeta },
     { notas: function () { return empieza('#cfgContentGeneral .card > div', 'Tope para el %'); },
       titulo: function (n) { var l = n.previousElementSibling; while (l && l.tagName !== 'LABEL') l = l.previousElementSibling; return l; } },
-    // Reportes: la definición de «Trabajo» y «Total cliente»
-    { notas: function () { return empieza('#v-reportes #reporteContenido .card > div', 'Trabajo = desde que'); },
-      titulo: tituloTarjeta, texto: function () { return 'Trabajo: desde que el técnico lo toma hasta que lo finaliza.\nTotal cliente: desde la recepción hasta la entrega.'; },
-      // si todavía no hay trabajos, ese aviso sí se queda a la vista
-      soloSi: function (n) { return !/Aún no hay trabajos/.test(n.textContent); } },
+    // Reportes: qué mide cada tiempo y qué cuenta el período
+    { notas: function () { return todos('#v-reportes .rp-nota'); }, titulo: tituloTarjeta },
     // Estadísticas
     { notas: function () { return empieza('#v-estadisticas > .card > p', 'Módulo interno'); }, titulo: tituloTarjeta },
     { notas: function () { return empieza('#v-estadisticas p, #v-estadisticas div', 'Las compras a proveedores se activarán').filter(function (e) { return !e.querySelector('p, div'); }); }, titulo: tituloTarjeta }

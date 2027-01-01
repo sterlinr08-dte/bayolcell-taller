@@ -1819,6 +1819,7 @@ body{
 <script>var BC_UIORD=true;try{if(BC_UIORD&&localStorage.getItem('bc_uiord_off')!=='1')document.documentElement.classList.add('bc-uiord');}catch(e){if(BC_UIORD)document.documentElement.classList.add('bc-uiord');}</script>
 <link rel="stylesheet" href="taller-ui-ordenes.css?v=20261230-uo2">
 <link rel="stylesheet" href="taller-ui-atencion.css?v=20270101-at1">
+<link rel="stylesheet" href="taller-ui-reportes.css?v=20270101-rp1">
 <script>var BC_UID=true;try{if(BC_UID&&localStorage.getItem('bc_uid_off')!=='1')document.documentElement.classList.add('bc-uid');}catch(e){if(BC_UID)document.documentElement.classList.add('bc-uid');}</script>
 <link rel="stylesheet" href="taller-ui-despachos.css?v=20261026-a4">
 <!-- Ayudas detrás de una ⓘ (dueño 19-oct-2026, igual que NEXUS): apagar BC_INFO=false o localStorage bc_info_off=1 -->
@@ -1871,7 +1872,7 @@ body{
 <link rel="stylesheet" href="taller-ui-finanzas.css?v=20261026-f1">
 <!-- Interfaz global (26-oct-2026): menú, barra de arriba, Configuración, Reportes, sin MAYÚSCULAS forzadas. Apagar: BC_UI=false o localStorage bc_ui_off=1 -->
 <script>var BC_UI=true;try{if(BC_UI&&localStorage.getItem('bc_ui_off')!=='1')document.documentElement.classList.add('bc-ui');}catch(e){if(BC_UI)document.documentElement.classList.add('bc-ui');}</script>
-<link rel="stylesheet" href="taller-ui-global.css?v=20261223-u2">
+<link rel="stylesheet" href="taller-ui-global.css?v=20270101-u3">
 <!-- Espaciado de formularios (regla del dueño 29-oct-2026; piloto 30-oct en 5 formularios): capa reversible. Apagar: BC_FESP=false o localStorage bc_fesp_off=1 -->
 <script>var BC_FESP=true;try{if(BC_FESP&&localStorage.getItem('bc_fesp_off')!=='1')document.documentElement.classList.add('bc-fesp');}catch(e){if(BC_FESP)document.documentElement.classList.add('bc-fesp');}</script>
 <link rel="stylesheet" href="bc-form-espaciado.css?v=20261101-e3">
@@ -4087,19 +4088,19 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 
             <!-- ============= REPORTES ============= -->
             <div id="v-reportes" class="view">
-                <div class="card" style="margin-bottom:15px;">
-                    <h2 style="margin:0 0 4px 0; font-size:18px;"><i class="ti ti-chart-bar" style="color:#0891b2;"></i> Reportes de Rendimiento</h2>
-                    <p style="color:var(--text-muted); font-size:13px; margin:0;">Evalúa el trabajo de cada técnico en servicio (clientes) y reacondicionados.</p>
-                </div>
-                <div id="reporteCobros"></div>
-                <div id="reporteGeneralTiempos"></div>
-                <div class="card" style="margin-bottom:15px;">
-                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                        <label style="font-weight:600; font-size:13px;">Técnico:</label>
-                        <select id="rep_tecnico" onchange="renderReporteTecnico()" style="flex:1; min-width:200px; max-width:320px;"></select>
+                <h2>Reportes</h2>
+                <div id="reportePeriodo"></div>
+                <div class="rp-gr">
+                    <div class="rp-col">
+                        <div id="reporteCobros"></div>
+                        <div class="card">
+                            <h3>Por técnico</h3>
+                            <select id="rep_tecnico" aria-label="Técnico" onchange="_repTodos=false; renderReporteTecnico()"></select>
+                            <div id="reporteContenido"></div>
+                        </div>
                     </div>
+                    <div id="reporteGeneralTiempos"></div>
                 </div>
-                <div id="reporteContenido"></div>
             </div>
 
             <!-- ============= ESTADÍSTICAS (PRIVADO - SOLO DUEÑO) ============= -->
@@ -5817,7 +5818,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 
 <!-- taller-app.min.js la genera scripts/minificar.sh (robot de GitHub al cambiar taller-app.js). El código fuente sigue en taller-app.js. -->
 <script defer src="crm-ortografia.js?v=20261102-or1"></script>
-<script defer src="taller-app.min.js?v=20270101-at1"></script>
+<script defer src="taller-app.min.js?v=20270101-rp1"></script>
 <script defer src="crm-estilos.js?v=20261110-c1"></script>
 <script defer src="taller-app-movil.js?v=20261027-m3"></script>
 <script defer src="conta-base.js?v=20261108-cb2"></script>
@@ -5844,7 +5845,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 <script defer src="taller-ui-ordenes.js?v=20261026-o1"></script>
 <script defer src="taller-ui-inventario.js?v=20261026-a1"></script>
 <script defer src="taller-ui-finanzas.js?v=20261026-f1"></script>
-<script defer src="taller-ui-global.js?v=20261223-u2"></script>
+<script defer src="taller-ui-global.js?v=20270101-u3"></script>
 <script defer src="taller-ui-reacond.js?v=20261119-trt1"></script>
 <script defer src="bc-reacond-lotes.js?v=20261030-rlc1"></script>
 <script defer src="bc-reacond-orden.js?v=20261229-ro1"></script>

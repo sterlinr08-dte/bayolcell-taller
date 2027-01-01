@@ -20566,7 +20566,8 @@ function normalizarEstadoOrden(estado) {
 // ============================================================
 //   MÓDULO REPORTES — Rendimiento por técnico
 // ============================================================
-let _repChart = null;
+let _repFechas = false;   // «Fechas» abierto
+let _repTodos = false;    // «Ver los N» trabajos
 
 // Calcula promedio de horas entre dos fechas para una lista de registros.
 // Devuelve {prom, n} en horas (decimal) y cantidad de muestras válidas.
@@ -20597,18 +20598,12 @@ function formatoHoras(horas) {
 
 // Métricas de tiempo (trabajo y total) para órdenes y reacondicionados de un técnico (o todos si tecnicoId=null)
 function calcularTiemposReparacion(tecnicoId) {
-    let ordenes = (cache.ordenes || []);
-    let refurb = (cache.refurb || []);
-    if(tecnicoId) {
-        ordenes = ordenes.filter(o => o.tecnico_asignado_id === tecnicoId);
-        refurb = refurb.filter(r => r.tecnico_asignado_id === tecnicoId);
-    }
+    // Cada trabajo cuenta en el período en que terminó (la misma fecha con que acaba la medida).
+    const prom = (lista, ini, fin) => promedioHoras(lista.filter(r => (!tecnicoId || r.tecnico_asignado_id === tecnicoId) && fechaEnRango(r[fin])), ini, fin);
     return {
-        // Órdenes de cliente
-        ord_trabajo: promedioHoras(ordenes, 'fecha_asignacion', 'fecha_finalizado'),
-        ord_total: promedioHoras(ordenes, 'creado_en', 'fecha_entregado'),
-        // Reacondicionados (trabajo: desde asignación → hasta despacho/venta)
-        rf_trabajo: promedioHoras(refurb, 'fecha_asignacion', 'fecha_despacho'),
+        ord_trabajo: prom(cache.ordenes || [], 'fecha_asignacion', 'fecha_finalizado'),
+        ord_total: prom(cache.ordenes || [], 'creado_en', 'fecha_entregado'),
+        rf_trabajo: prom(cache.refurb || [], 'fecha_asignacion', 'fecha_despacho')
     };
 }
 
@@ -20716,52 +20711,26 @@ function construirReporteComunes() {
     const topFallas = Object.entries(fallasCount).sort((a,b) => b[1]-a[1]).slice(0, 8);
     const topModelos = Object.entries(modelosCount).sort((a,b) => b[1]-a[1]).slice(0, 8);
     
-    const barras = (datos, color) => {
-        if(!datos.length) return `<div style="color:var(--text-muted); font-size:12px; padding:6px 0;">Sin datos aún.</div>`;
-        const max = datos[0][1] || 1;
-        return datos.map(([nombre, n]) => {
-            const pct = Math.round((n / max) * 100);
-            return `<div style="margin-bottom:6px;">
-                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:2px;">
-                    <span style="font-weight:600; text-transform:capitalize;">${escapeHtml(nombre)}</span>
-                    <span style="font-weight:700; color:${color};">${n}</span>
-                </div>
-                <div style="background:#e2e8f0; border-radius:5px; height:8px; overflow:hidden;">
-                    <div style="width:${pct}%; height:100%; background:${color}; border-radius:5px;"></div>
-                </div>
-            </div>`;
-        }).join('');
-    };
-    
-    // Contar reparaciones terminadas en el período
-    let repTerminadas = 0;
-    (cache.ordenes || []).forEach(o => {
-        const est = normalizarEstadoOrden(o.estado);
-        if((est === 'finalizado' || est === 'entregado') && fechaEnRango(o.fecha_finalizado || o.fecha_entregado || o.creado_en)) repTerminadas++;
-    });
-    (cache.refurb || []).forEach(eq => {
-        if(['listo_venta','vendido'].includes(eq.estado_evaluacion) && fechaEnRango(eq.fecha_despacho || eq.creado_en)) repTerminadas++;
-    });
-    
-    return `
-        <div class="card" style="margin-bottom:15px;">
-            ${construirFiltroFechas(true)}
-            <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:10px; margin-bottom:14px; text-align:center;">
-                <div style="font-size:13px; color:#166534;">Reparaciones terminadas en el período (${_repFiltroFechas.label})</div>
-                <div style="font-size:28px; font-weight:800; color:#16a34a;">${repTerminadas}</div>
-            </div>
-            <h3 style="margin:0 0 12px;"><i class="ti ti-chart-bar" style="color:#6366f1;"></i> Lo Más Común</h3>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:18px;">
-                <div>
-                    <div style="font-weight:700; font-size:13px; margin-bottom:8px; color:#dc2626;"><i class="ti ti-alert-triangle"></i> Fallas más comunes</div>
-                    ${barras(topFallas, '#dc2626')}
-                </div>
-                <div>
-                    <div style="font-weight:700; font-size:13px; margin-bottom:8px; color:#0891b2;"><i class="ti ti-device-mobile"></i> Modelos que más entran</div>
-                    ${barras(topModelos, '#0891b2')}
-                </div>
-            </div>
-        </div>`;
+    const barras = (datos) => datos.length ? datos.map(([nombre, n]) => _repBarra(escapeHtml(nombre), n, n / datos[0][1])).join('') : '<p class="rp-m">Sin datos</p>';
+
+    return `<div class="card"><h3>Lo más común</h3>
+        <div class="rp-dos"><div><h4>Fallas</h4>${barras(topFallas)}</div><div><h4>Modelos</h4>${barras(topModelos)}</div></div></div>`;
+}
+
+// Piezas de la pantalla Reportes (textos ya escapados)
+function _repBarra(nombre, valor, parte) { return `<div class="rp-b"><p><span>${nombre}</span><b>${valor}</b></p><u><i style="width:${Math.round((parte || 0) * 100)}%"></i></u></div>`; }
+function _repTira(celdas) { return `<div class="rp-t">${celdas.map(([v, l]) => `<div><strong>${v}</strong><small>${l}</small></div>`).join('')}</div>`; }
+function _repTiempos(m) { return _repTira([[formatoHoras(m.ord_trabajo.prom), 'Reparar'], [formatoHoras(m.ord_total.prom), 'Entregar'], [formatoHoras(m.rf_trabajo.prom), 'Reacondicionar']]); }
+// Terminado dentro del período: la misma regla para el total y para cada técnico
+function _repOrdTerminada(o) { return ['finalizado','entregado'].includes(normalizarEstadoOrden(o.estado)) && fechaEnRango(o.fecha_finalizado || o.fecha_entregado || o.creado_en); }
+function _repRefTerminado(r) { return ['listo_venta','vendido'].includes(r.estado_evaluacion) && fechaEnRango(r.fecha_despacho || r.creado_en); }
+
+function construirPeriodoReportes() {
+    const lbl = _repFiltroFechas.label, propio = lbl === 'Personalizado', dia = f => f ? f.split('-').reverse().join('/') : '';
+    const btn = (dias, texto) => `<button type="button" class="btn" aria-pressed="${lbl === texto}" onclick="_repFechas=false; setPeriodoReporte(${dias === 'todo' ? "'todo'" : dias},'${texto}')">${texto}</button>`;
+    const txt = !propio ? 'Fechas' : _repFiltroFechas.desde && _repFiltroFechas.hasta ? `${dia(_repFiltroFechas.desde)} – ${dia(_repFiltroFechas.hasta)}` : _repFiltroFechas.desde ? `Desde ${dia(_repFiltroFechas.desde)}` : _repFiltroFechas.hasta ? `Hasta ${dia(_repFiltroFechas.hasta)}` : 'Fechas';
+    return `<div class="rp-per" role="group" aria-label="Período">${btn(1, 'Hoy')}${btn(15, '15 días')}${btn(30, '1 mes')}${btn(90, '3 meses')}${btn('todo', 'Todo')}<button type="button" class="btn" aria-pressed="${propio}" aria-expanded="${_repFechas}" onclick="_repFechas=!_repFechas; document.getElementById('reportePeriodo').innerHTML=construirPeriodoReportes()"><i class="ti ti-calendar"></i> ${txt}</button></div>
+        ${_repFechas ? `<div class="rp-fec"><label>Desde<input type="date" id="rep_fecha_desde" value="${_repFiltroFechas.desde || ''}"></label><label>Hasta<input type="date" id="rep_fecha_hasta" value="${_repFiltroFechas.hasta || ''}"></label><button type="button" class="btn btn-blue" onclick="aplicarFechasPersonalizadas()">Aplicar</button></div>` : ''}`;
 }
 
 // Reporte de COBROS: dinero cobrado (costo_final) de órdenes entregadas en el período
@@ -20798,177 +20767,80 @@ function construirReporteCobros() {
         })
         .sort((a, b) => b.monto - a.monto);
 
-    const maxMonto = ranking.length ? (ranking[0].monto || 1) : 1;
-    const filasRanking = ranking.length
-        ? ranking.map(r => {
-            const pct = Math.round((r.monto / maxMonto) * 100);
-            return `<div style="margin-bottom:10px;">
-                <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:3px;">
-                    <span style="font-weight:600;">${escapeHtml(r.nombre)} <span style="color:var(--text-muted); font-weight:400;">(${r.cobradas} cobrada${r.cobradas === 1 ? '' : 's'}${r.sinPrecio ? ` · ${r.sinPrecio} sin precio` : ''})</span></span>
-                    <span style="font-weight:800; color:#16a34a;">${fmt(r.monto)}</span>
-                </div>
-                <div style="background:#e2e8f0; border-radius:5px; height:9px; overflow:hidden;">
-                    <div style="width:${pct}%; height:100%; background:linear-gradient(90deg,#16a34a,#22c55e); border-radius:5px;"></div>
-                </div>
-            </div>`;
-        }).join('')
-        : `<div style="color:var(--text-muted); font-size:12px; padding:6px 0;">Sin cobros registrados en el período.</div>`;
+    const ord = n => `${n} ${n === 1 ? 'orden' : 'órdenes'}`, max = ranking.length ? ranking[0].monto : 0;
+    const terminadas = (cache.ordenes || []).filter(_repOrdTerminada).length + (cache.refurb || []).filter(_repRefTerminado).length;
 
-    const kpi = (label, val, color, sub) => `<div class="kpi-box" style="border-top-color:${color};"><small>${label}</small><strong style="font-size:18px;">${val}</strong>${sub ? `<span style="font-size:10px; color:var(--text-muted);">${sub}</span>` : ''}</div>`;
-
-    return `
-        <div class="card" style="margin-bottom:15px; background:linear-gradient(135deg,#f0fdf4,#ecfdf5);">
-            <h3 style="margin:0 0 4px;"><i class="ti ti-cash" style="color:#16a34a;"></i> Reporte de Cobros</h3>
-            <p style="color:var(--text-muted); font-size:12px; margin:0 0 12px;">Dinero cobrado por reparaciones entregadas en el período (${_repFiltroFechas.label}).</p>
-            <div class="kpi-grid">
-                ${kpi('💵 Total cobrado', fmt(totalCobrado), '#16a34a', `${conPrecio} orden(es)`)}
-                ${kpi('📦 Entregadas', entregadas.length, '#0891b2', sinPrecio ? `${sinPrecio} sin precio` : 'todas con precio')}
-                ${kpi('🎯 Ticket promedio', fmt(ticketProm), '#6366f1')}
-            </div>
-            ${sinPrecio ? `<div style="background:#fef3c7; border:1px solid #fcd34d; color:#92400e; font-size:11px; border-radius:8px; padding:8px 10px; margin-top:10px;"><i class="ti ti-alert-triangle"></i> Hay ${sinPrecio} orden(es) entregada(s) sin precio final registrado. El total no las incluye.</div>` : ''}
-            <h4 style="margin:16px 0 10px; font-size:13px; color:#15803d;"><i class="ti ti-trophy"></i> Cobros por técnico</h4>
-            ${filasRanking}
-        </div>`;
+    return `<div class="card">
+        <div><h3>Cobrado</h3><strong class="rp-total">${fmt(totalCobrado)}</strong>
+        ${conPrecio ? `<p class="rp-m">${ord(conPrecio)} · promedio ${fmt(ticketProm)}</p>` : ''}</div>
+        ${sinPrecio ? `<p class="rp-av"><i class="ti ti-alert-triangle"></i> ${ord(sinPrecio)} sin precio: no suma${sinPrecio === 1 ? '' : 'n'}</p>` : ''}
+        ${_repTira([[entregadas.length, 'Entregadas'], [terminadas, 'Terminadas']])}
+        ${ranking.map(r => _repBarra(`${escapeHtml(r.nombre)} <span class="rp-m">${ord(r.cobradas)}${r.sinPrecio ? ` · ${r.sinPrecio} sin precio` : ''}</span>`, fmt(r.monto), max ? r.monto / max : 0)).join('')}
+    </div>`;
 }
 
 function inicializarReportes() {
-    // Bloque de promedio GENERAL del taller (todos los técnicos)
-    const gen = calcularTiemposReparacion(null);
-    const cobrosCont = document.getElementById('reporteCobros');
-    if(cobrosCont) cobrosCont.innerHTML = construirReporteCobros();
-    const genCont = document.getElementById('reporteGeneralTiempos');
-    if(genCont) {
-        const kpiG = (label, val, color) => `<div class="kpi-box" style="border-top-color:${color};"><small>${label}</small><strong style="font-size:18px;">${val}</strong></div>`;
-        genCont.innerHTML = `
-            <div class="card" style="margin-bottom:15px; background:linear-gradient(135deg,#ecfeff,#f0f9ff);">
-                <h3 style="margin:0 0 12px;"><i class="ti ti-building-store" style="color:#0891b2;"></i> Promedio General del Taller</h3>
-                <div class="kpi-grid">
-                    ${kpiG('⏱️ Trabajo órdenes', formatoHoras(gen.ord_trabajo.prom), '#0891b2')}
-                    ${kpiG('📦 Total cliente', formatoHoras(gen.ord_total.prom), '#ef4444')}
-                    ${kpiG('🔧 Trabajo reacond.', formatoHoras(gen.rf_trabajo.prom), '#f59e0b')}
-                </div>
-                <div style="font-size:11px; color:var(--text-muted); margin-top:8px;">Basado en ${gen.ord_trabajo.n} orden(es) y ${gen.rf_trabajo.n} reacondicionado(s) completados.</div>
-            </div>
-            ${construirReporteComunes()}`;
-    }
-    
+    const poner = (id, html) => { const e = document.getElementById(id); if(e) e.innerHTML = html; };
+    poner('reportePeriodo', construirPeriodoReportes());
+    poner('reporteCobros', construirReporteCobros());
+    poner('reporteGeneralTiempos', `<div class="card"><h3>Tiempo promedio</h3>${_repTiempos(calcularTiemposReparacion(null))}<p class="rp-nota">Reparar: desde que el técnico lo toma hasta que lo finaliza. Entregar: desde la recepción hasta la entrega. Reacondicionar: desde que el técnico lo toma hasta el despacho.</p></div>${construirReporteComunes()}`);
+
     const sel = document.getElementById('rep_tecnico');
     if(!sel) return;
     const tecnicos = (cache.tecnicos || []).filter(t => t.tipo_empleado === 'tecnico' || (!t.tipo_empleado && t.rol !== 'admin'));
-    sel.innerHTML = '<option value="">-- Seleccione un técnico --</option>' +
-        tecnicos.map(t => `<option value="${t.id}">${escapeHtml(t.nombre)}</option>`).join('');
-    if(tecnicos.length) { sel.value = tecnicos[0].id; renderReporteTecnico(); }
-    else document.getElementById('reporteContenido').innerHTML = '<div class="card" style="color:var(--text-muted);">No hay técnicos registrados.</div>';
+    const antes = sel.value;   // cambiar el período no cambia el técnico elegido
+    sel.innerHTML = tecnicos.map(t => `<option value="${t.id}">${escapeHtml(t.nombre)}</option>`).join('');
+    sel.hidden = !tecnicos.length;
+    if(tecnicos.length) { sel.value = tecnicos.some(t => String(t.id) === antes) ? antes : tecnicos[0].id; renderReporteTecnico(); }
+    else poner('reporteContenido', '<p class="rp-m">Sin técnicos registrados</p>');
 }
 
 function calcularMetricasTecnico(tecnicoId) {
     const ordenes = (cache.ordenes || []).filter(o => o.tecnico_asignado_id === tecnicoId);
     const refurb = (cache.refurb || []).filter(r => r.tecnico_asignado_id === tecnicoId);
-    
-    const norm = (e) => normalizarEstadoOrden(e);
+    // Asignadas: por el día en que se le asignó. Terminadas: por el día en que terminó. En proceso: lo que tiene ahora, sin importar el período.
+    const asignado = x => fechaEnRango(x.fecha_asignacion || x.creado_en);
+    const ordProceso = o => ['en_proceso','espera_repuesto','pendiente_cliente'].includes(normalizarEstadoOrden(o.estado));
+    const refProceso = r => ['en_proceso','tecnico_recibio','espera_pieza','listo_revision'].includes(r.estado_evaluacion);
     return {
-        // Servicio (clientes)
-        srv_total: ordenes.length,
-        srv_proceso: ordenes.filter(o => ['en_proceso','espera_repuesto','pendiente_cliente'].includes(norm(o.estado))).length,
-        srv_finalizadas: ordenes.filter(o => ['finalizado','entregado'].includes(norm(o.estado))).length,
-        srv_derivadas: ordenes.filter(o => o.tecnico_anterior_id === tecnicoId).length,
-        // Reacondicionados
-        rf_total: refurb.length,
-        rf_proceso: refurb.filter(r => ['en_proceso','tecnico_recibio','espera_pieza','listo_revision'].includes(r.estado_evaluacion)).length,
-        rf_terminados: refurb.filter(r => ['listo_venta','vendido'].includes(r.estado_evaluacion)).length,
-        rf_devueltos: refurb.filter(r => (r.veces_devuelto || 0) > 0).length,
-        // Piezas pendientes (Fase C)
+        srv_total: ordenes.filter(asignado).length,
+        srv_proceso: ordenes.filter(ordProceso).length,
+        srv_finalizadas: ordenes.filter(_repOrdTerminada).length,
+        // La orden derivada ya es del técnico nuevo (o salió a un taller externo): se busca en todas. Solo se guarda el último técnico anterior.
+        srv_derivadas: (cache.ordenes || []).filter(o => o.tecnico_anterior_id === tecnicoId && fechaEnRango(o.fecha_derivacion || o.creado_en)).length,
+        rf_total: refurb.filter(asignado).length,
+        rf_proceso: refurb.filter(refProceso).length,
+        rf_terminados: refurb.filter(_repRefTerminado).length,
+        rf_devueltos: refurb.filter(r => asignado(r) && (r.veces_devuelto || 0) > 0).length,
         piezas_pend: (cache.ordenPiezas || []).filter(p => p.tecnico_id === tecnicoId && ['recibida','devolucion_solicitada'].includes(p.estado)).length,
-        ordenes, refurb
+        ordenes: ordenes.filter(o => asignado(o) || ordProceso(o) || _repOrdTerminada(o)),
+        refurb: refurb.filter(r => asignado(r) || refProceso(r) || _repRefTerminado(r))
     };
 }
 
 function renderReporteTecnico() {
-    // Chart.js en diferido. Se espera UNA sola vez: si la librería no cargó (internet caído), la pantalla sale sin gráfica en vez de quedar en un ciclo que congela la página (26-oct-2026).
-    if(typeof Chart === 'undefined' && window.__bayolLibs && !renderReporteTecnico._esperando) { renderReporteTecnico._esperando = true; window.__bayolLibs.then(renderReporteTecnico); return; }
-    renderReporteTecnico._esperando = false;
-    const tecnicoId = document.getElementById('rep_tecnico')?.value;
-    const cont = document.getElementById('reporteContenido');
-    if(!cont) return;
-    if(!tecnicoId) { cont.innerHTML = '<div class="card" style="color:var(--text-muted);">Seleccione un técnico para ver su reporte.</div>'; return; }
-    
+    const tecnicoId = document.getElementById('rep_tecnico')?.value, cont = document.getElementById('reporteContenido');
+    if(!cont || !tecnicoId) return;
     const m = calcularMetricasTecnico(tecnicoId);
-    const mt = calcularTiemposReparacion(tecnicoId);
-    const tec = (cache.tecnicos || []).find(t => t.id === tecnicoId);
-    
-    const kpi = (label, val, color) => `<div class="kpi-box" style="border-top-color:${color};"><small>${label}</small><strong>${val}</strong></div>`;
-    
+    const natural = x => { const y = String(x || '').replace(/_/g, ' ').toLowerCase(); return y.charAt(0).toUpperCase() + y.slice(1); };
+    const fila = (fecha, equipo, ref, estado, tono) => ({ fecha, html: `<li><div>${escapeHtml(equipo.trim() || 'Equipo')}<small>${escapeHtml(ref)}</small></div><span class="rp-e" data-t="${tono}">${escapeHtml(estado)}</span></li>` });
+    const trabajos = [
+        ...m.ordenes.map(o => { const e = findEquipo(o.equipo_id), k = normalizarEstadoOrden(o.estado);
+            return fila(o.fecha_asignacion || o.creado_en, `${e.marca||''} ${e.modelo||''}`, `${formatoOrden(o.numero_orden)} · Servicio`, _BCF_ORD_TXT[k] || natural(k), ['finalizado','entregado'].includes(k) ? 'ok' : ['cancelado','no_reparado'].includes(k) ? 'no' : 'va'); }),
+        ...m.refurb.map(r => { const a = findArticulo(r.articulo_id), k = r.estado_evaluacion || 'pendiente';
+            return fila(r.fecha_asignacion || r.creado_en, `${a.marca||r.marca||''} ${a.modelo||r.modelo||''}`.toUpperCase(), `${r.imei || 'Sin IMEI'} · Reacondicionado`, natural(obtenerEtiquetaEstado(k).text), ['listo_venta','vendido'].includes(k) ? 'ok' : 'va'); })
+    ].sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
+    const pz = m.piezas_pend;
     cont.innerHTML = `
-        <div class="card" style="margin-bottom:15px;">
-            <h3 style="margin:0 0 12px;"><i class="ti ti-headset" style="color:#0891b2;"></i> Servicio (Clientes)</h3>
-            <div class="kpi-grid">
-                ${kpi('Órdenes totales', m.srv_total, '#ef4444')}
-                ${kpi('En proceso', m.srv_proceso, '#f59e0b')}
-                ${kpi('Finalizadas', m.srv_finalizadas, '#10b981')}
-                ${kpi('Derivó a otros', m.srv_derivadas, '#8b5cf6')}
-            </div>
-        </div>
-        <div class="card" style="margin-bottom:15px;">
-            <h3 style="margin:0 0 12px;"><i class="ti ti-refresh" style="color:#06b6d4;"></i> Reacondicionados</h3>
-            <div class="kpi-grid">
-                ${kpi('Equipos totales', m.rf_total, '#ef4444')}
-                ${kpi('En proceso', m.rf_proceso, '#f59e0b')}
-                ${kpi('Terminados', m.rf_terminados, '#10b981')}
-                ${kpi('Le devolvieron', m.rf_devueltos, '#ef4444')}
-            </div>
-        </div>
-        <div class="card" style="margin-bottom:15px;">
-            <h3 style="margin:0 0 12px;"><i class="ti ti-clock-hour-4" style="color:#0891b2;"></i> Tiempos Promedio</h3>
-            <div class="kpi-grid">
-                ${kpi('⏱️ Trabajo (órdenes)', formatoHoras(mt.ord_trabajo.prom), '#0891b2')}
-                ${kpi('📦 Total cliente', formatoHoras(mt.ord_total.prom), '#ef4444')}
-                ${kpi('🔧 Trabajo (reacond.)', formatoHoras(mt.rf_trabajo.prom), '#f59e0b')}
-            </div>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:8px;">
-                <i class="ti ti-info-circle"></i> Trabajo = desde que lo toma hasta finalizar · Total cliente = desde recepción hasta entrega.
-                ${mt.ord_trabajo.n + mt.ord_total.n + mt.rf_trabajo.n === 0 ? '<br>Aún no hay trabajos completados para calcular promedios.' : ''}
-            </div>
-        </div>
-        <div class="card" style="margin-bottom:15px;">
-            <h3 style="margin:0 0 12px;"><i class="ti ti-chart-bar"></i> Comparativa</h3>
-            <canvas id="repCanvas" style="max-height:280px;"></canvas>
-        </div>
-        ${m.piezas_pend > 0 ? `<div class="card" style="margin-bottom:15px; border-left:4px solid #f59e0b;">
-            <b style="color:#9a3412;"><i class="ti ti-packages"></i> Tiene ${m.piezas_pend} pieza(s) pendiente(s)</b>
-            <button class="btn btn-light" style="margin-left:10px; font-size:12px;" onclick="verPiezasDelTecnico('${tecnicoId}')">Ver piezas</button>
-        </div>` : ''}
-        <div class="card">
-            <h3 style="margin:0 0 12px;"><i class="ti ti-list-details"></i> Detalle de trabajos</h3>
-            <div style="overflow-x:auto;">
-                <table class="data-table" style="width:100%; font-size:13px;">
-                    <thead><tr><th>Área</th><th>Equipo</th><th>Estado</th><th>Ref.</th></tr></thead>
-                    <tbody>
-                        ${m.ordenes.map(o => { const e = findEquipo(o.equipo_id); const et = obtenerEtiquetaOrden(normalizarEstadoOrden(o.estado)); return `<tr><td>🧾 Servicio</td><td>${escapeHtml(e.marca||'')} ${escapeHtml(e.modelo||'')}</td><td><span class="badge" style="background:${et.bg};color:${et.color};">${et.text}</span></td><td>${formatoOrden(o.numero_orden)}</td></tr>`; }).join('')}
-                        ${m.refurb.map(r => { const art = findArticulo(r.articulo_id); const et = obtenerEtiquetaEstado(r.estado_evaluacion||'pendiente'); return `<tr><td>🔧 Reacond</td><td>${escapeHtml(art.marca||r.marca||'')} ${escapeHtml(art.modelo||r.modelo||'')}</td><td><span class="badge" style="background:${et.bg};color:${et.color};">${et.text}</span></td><td>${escapeHtml(r.imei||'—')}</td></tr>`; }).join('')}
-                        ${(m.ordenes.length + m.refurb.length) === 0 ? '<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:20px;">Este técnico aún no tiene trabajos registrados.</td></tr>' : ''}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    `;
-    
-    // Gráfica comparativa
-    setTimeout(() => {
-        const canvas = document.getElementById('repCanvas');
-        if(!canvas || typeof Chart === 'undefined') return;
-        if(_repChart) { try { _repChart.destroy(); } catch(e){} }
-        _repChart = new Chart(canvas.getContext('2d'), {
-            type: 'bar',
-            data: {
-                labels: ['Totales', 'En proceso', 'Terminadas', 'Problemas'],
-                datasets: [
-                    { label: 'Servicio', data: [m.srv_total, m.srv_proceso, m.srv_finalizadas, m.srv_derivadas], backgroundColor: '#0891b2' },
-                    { label: 'Reacondicionados', data: [m.rf_total, m.rf_proceso, m.rf_terminados, m.rf_devueltos], backgroundColor: '#f59e0b' }
-                ]
-            },
-            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
-        });
-    }, 100);
+        ${pz ? `<div class="rp-pz"><p class="rp-av"><i class="ti ti-packages"></i> ${pz} pieza${pz === 1 ? '' : 's'} pendiente${pz === 1 ? '' : 's'}</p><button type="button" class="btn" onclick="verPiezasDelTecnico('${tecnicoId}')">Ver</button></div>` : ''}
+        <table class="rp-tab"><thead><tr><th></th><th>Asignadas</th><th>En proceso</th><th>Terminadas</th></tr></thead><tbody>
+            <tr><th scope="row">Servicio</th><td>${m.srv_total}</td><td>${m.srv_proceso}</td><td>${m.srv_finalizadas}</td></tr>
+            <tr><th scope="row">Reacondicionados</th><td>${m.rf_total}</td><td>${m.rf_proceso}</td><td>${m.rf_terminados}</td></tr></tbody></table>
+        <p class="rp-m">${m.srv_derivadas} derivada${m.srv_derivadas === 1 ? '' : 's'} · ${m.rf_devueltos} devuelto${m.rf_devueltos === 1 ? '' : 's'}</p>
+        ${_repTiempos(calcularTiemposReparacion(tecnicoId))}
+        <div><h4>Trabajos</h4>${trabajos.length ? `<ul class="rp-l">${(_repTodos ? trabajos : trabajos.slice(0, 5)).map(x => x.html).join('')}</ul>` : '<p class="rp-m">Sin trabajos en el período</p>'}</div>
+        ${trabajos.length > 5 ? `<button type="button" class="btn" onclick="_repTodos=!_repTodos; renderReporteTecnico()">${_repTodos ? 'Ver menos' : `Ver los ${trabajos.length}`}</button>` : ''}
+        <p class="rp-nota">Asignadas y terminadas: las del período. En proceso: las que tiene ahora.</p>`;
 }
 
 // Filtro activo del tablero de taller
