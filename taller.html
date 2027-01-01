@@ -1874,7 +1874,7 @@ body{
 <script>var BC_UI=true;try{if(BC_UI&&localStorage.getItem('bc_ui_off')!=='1')document.documentElement.classList.add('bc-ui');}catch(e){if(BC_UI)document.documentElement.classList.add('bc-ui');}</script>
 <link rel="stylesheet" href="taller-ui-global.css?v=20270101-u3">
 <script>var BC_UNI=true;try{if(BC_UNI&&localStorage.getItem('bc_uni_off')!=='1')document.documentElement.classList.add('bc-uni');}catch(e){if(BC_UNI)document.documentElement.classList.add('bc-uni');}</script>
-<link rel="stylesheet" href="taller-uniforme.css?v=20270101-un10">
+<link rel="stylesheet" href="taller-uniforme.css?v=20270101-un11">
 <!-- Espaciado de formularios (regla del dueño 29-oct-2026; piloto 30-oct en 5 formularios): capa reversible. Apagar: BC_FESP=false o localStorage bc_fesp_off=1 -->
 <script>var BC_FESP=true;try{if(BC_FESP&&localStorage.getItem('bc_fesp_off')!=='1')document.documentElement.classList.add('bc-fesp');}catch(e){if(BC_FESP)document.documentElement.classList.add('bc-fesp');}</script>
 <link rel="stylesheet" href="bc-form-espaciado.css?v=20261101-e3">
@@ -2039,7 +2039,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- DIAGNÓSTICO IA (motor de reparación) -->
-            <div id="v-diagnostico" class="view">
+            <div id="v-diagnostico" class="view uni">
                 <h2 style="margin:0 0 4px;"><i class="ti ti-stethoscope" style="color:#dc2626;"></i> Diagnóstico IA — Motor de Reparación</h2>
                 <p style="color:var(--text-muted); font-size:12.5px; margin:0 0 14px;">Describa el equipo y los síntomas (y pegue el panic log, si lo tiene). La IA razona el diagnóstico, los pasos de reparación y las piezas probables.</p>
 
@@ -2141,7 +2141,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- CATÁLOGO WEB (público) de celulares con precio de Info Plus nivel 1 -->
-            <div id="v-catalogoWeb" class="view">
+            <div id="v-catalogoWeb" class="view uni">
                 <h2 style="margin:0 0 12px; display:flex; align-items:center; gap:8px;"><i class="ti ti-device-mobile-share" style="color:#e31e24;"></i> Catálogo Web — Celulares <button onclick="ayudaModulo('catalogoWeb')" title="Ayuda del módulo" style="background:none; border:none; cursor:pointer; color:#94a3b8; font-size:16px; padding:0;"><i class="ti ti-info-circle"></i></button></h2>
                 <div id="catalogoContenido"></div>
             </div>
@@ -2153,7 +2153,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- RIFA POR FACTURA (Info Plus) — INDEPENDIENTE de la Rifa de Nexus Pro -->
-            <div id="v-rifaFactura" class="view">
+            <div id="v-rifaFactura" class="view uni">
                 <h2 style="margin:0 0 12px; display:flex; align-items:center; gap:8px;"><i class="ti ti-receipt" style="color:#0f766e;"></i> Rifa por Factura (Info Plus)</h2>
                 <div class="card" style="max-width:900px; border-left:4px solid #0f766e;">
                     <p style="color:var(--text-muted); font-size:12px; margin:0 0 14px;">
@@ -3175,19 +3175,19 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- INCENTIVOS TÉCNICOS -->
-            <div id="v-incentivos" class="view">
+            <div id="v-incentivos" class="view uni">
                 <h2 style="margin:0 0 14px;"><i class="ti ti-coin" style="color:#f59e0b;"></i> Incentivos Técnicos</h2>
                 <div id="incentivosContenido"></div>
             </div>
 
             <!-- MIS INCENTIVOS (técnico) -->
-            <div id="v-misIncentivos" class="view">
+            <div id="v-misIncentivos" class="view uni">
                 <h2 style="margin:0 0 14px;"><i class="ti ti-coin" style="color:#f59e0b;"></i> Mis Incentivos</h2>
                 <div id="misIncentivosContenido"></div>
             </div>
 
             <!-- ETIQUETAS -->
-            <div id="v-etiquetas" class="view">
+            <div id="v-etiquetas" class="view uni">
                 <h2 style="margin:0 0 12px; display:flex; align-items:center; gap:8px;"><i class="ti ti-tag" style="color:var(--blue-btn);"></i> Etiquetas</h2>
                 <div class="layout-dashboard">
                     <div class="card">
@@ -3272,7 +3272,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- CONFIGURACIÓN DE IMPRESORA -->
-            <div id="v-configImpresora" class="view">
+            <div id="v-configImpresora" class="view uni">
                 <h2 style="margin:0 0 12px; display:flex; align-items:center; gap:8px;"><i class="ti ti-printer" style="color:var(--blue-btn);"></i> Configuración de Impresora</h2>
                 <!-- PANEL DE CONEXIÓN QZ TRAY -->
                 <div class="card" id="qzPanelCard" style="border-top:4px solid #06b6d4;">
@@ -4106,7 +4106,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- ============= ESTADÍSTICAS (PRIVADO - SOLO DUEÑO) ============= -->
-            <div id="v-estadisticas" class="view">
+            <div id="v-estadisticas" class="view uni">
                 <div class="card" style="margin-bottom:15px; border-left:4px solid #7c3aed;">
                     <h2 style="margin:0 0 4px 0; font-size:18px;"><i class="ti ti-chart-pie-2" style="color:#7c3aed;"></i> Estadísticas <span style="font-size:11px; background:#7c3aed; color:#fff; padding:2px 8px; border-radius:10px; vertical-align:middle;">PRIVADO</span></h2>
                     <p style="color:var(--text-muted); font-size:13px; margin:0;">Módulo interno. Solo usted lo ve; ni técnicos ni contadora. Ventas, compras e inventario.</p>
@@ -4120,7 +4120,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- ============= CONFIGURACIÓN ============= -->
-            <div id="v-configuracion" class="view">
+            <div id="v-configuracion" class="view uni">
                 <h2 style="margin:0 0 12px; display:flex; align-items:center; gap:8px;"><i class="ti ti-settings" style="color:var(--blue-btn);"></i> Configuración</h2>
                 <div style="background:#fff; border-radius:12px; padding:6px; margin-bottom:15px; display:flex; gap:4px; box-shadow:0 1px 3px rgba(0,0,0,0.05); flex-wrap:wrap;">
                     <button id="cfgMainTabTecnicos" onclick="cambiarMainTabConfig('tecnicos')" class="cfg-main-tab" style="flex:1; min-width:120px; padding:12px; border:0; background:var(--blue-btn); color:#fff; border-radius:8px; font-weight:700; cursor:pointer; font-size:13px;">
@@ -5820,7 +5820,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 
 <!-- taller-app.min.js la genera scripts/minificar.sh (robot de GitHub al cambiar taller-app.js). El código fuente sigue en taller-app.js. -->
 <script defer src="crm-ortografia.js?v=20261102-or1"></script>
-<script defer src="taller-app.min.js?v=20270101-un10"></script>
+<script defer src="taller-app.min.js?v=20270101-un11"></script>
 <script defer src="crm-estilos.js?v=20261110-c1"></script>
 <script defer src="taller-app-movil.js?v=20261027-m3"></script>
 <script defer src="conta-base.js?v=20261108-cb2"></script>
