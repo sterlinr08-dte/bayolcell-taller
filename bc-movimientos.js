@@ -154,6 +154,9 @@
       { transform: 'none', clipPath: 'inset(0px 0px 0px 0px round ' + radio + ')' }], op);
     Array.prototype.forEach.call(win.children, function (h) { if (h !== campo && !h.contains(campo)) anima(h, [{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1 }], 300); });
     if (velo) { var v = getComputedStyle(velo); if (velo.contains(win)) { var f = v.backdropFilter || v.webkitBackdropFilter; anima(velo, [Object.assign({ backgroundColor: 'rgba(15,23,42,0)' }, f && f !== 'none' ? { backdropFilter: 'blur(0px)' } : {}), Object.assign({ backgroundColor: v.backgroundColor }, f && f !== 'none' ? { backdropFilter: f } : {})], 260); } else anima(velo, [{ opacity: 0 }, { opacity: 1 }], 220); }
+    // Mientras crece, un segundo toque cae en el fondo y la cerraba: hasta que termine, los toques fuera de la ventana no cuentan.
+    var guarda = function (e) { if (e.detail > 0 && !win.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } };
+    window.addEventListener('click', guarda, true); setTimeout(function () { window.removeEventListener('click', guarda, true); }, 360);
     if (o.b.isConnected && !win.contains(o.b)) anima(o.b, [{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }], 340);
     return true;
   }

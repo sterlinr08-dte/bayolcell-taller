@@ -34,6 +34,13 @@ const { chromium } = require('playwright'), fs = require('fs'), OUT = process.ar
       ok(`${W}: ${n} termina en su sitio, sin restos`, (f.tr === 'none') && f.cp === 'none' && f.op === '1' && f.l >= -1 && f.r <= f.vw + 1, f);
     };
     await p.evaluate(() => nav('recepcion')); await w(900); await prueba('Prefactura', '#v-recepcion .bcrx-scan');
+    for (const [n, s, v, cierra] of [['Prefactura', '#v-recepcion .bcrx-scan', 'recepcion', 0], ['Factura', '.fx-busca .bccf-campo', 'facturar', 0], ['Despachos', '#v-despachos .bc-bus', 'despachos', 1]]) {
+      await p.keyboard.press('Escape'); await w(300); await p.evaluate((v) => { const m = document.getElementById('modalBuscadorArt'); if (m) m.remove(); nav(v); }, v); await w(900); const bt = p.locator(s).first(); await bt.evaluate((e) => e.scrollIntoView({ block: 'center' })); await w(200); const q = await bt.boundingBox(), x = q.x + q.width / 2, y = q.y + q.height / 2;
+      const toca = (a, b) => (W < 1000 ? p.touchscreen.tap(a, b) : p.mouse.click(a, b)); await toca(x, y); await toca(x, y); await toca(3, 840); await w(600);
+      ok(`${W}: ${n}, doble toque rápido no la cierra`, await p.evaluate((v) => [...document.querySelectorAll(v)].some((e) => e.offsetWidth), VENT));
+      if (W > 1000) { await toca(3, 840); await w(300); ok(`${W}: ${n}, después el fondo sí la cierra`, await p.evaluate((v) => ![...document.querySelectorAll(v)].some((e) => e.offsetWidth), VENT)); }
+    }
+    await p.evaluate(() => { const m = document.getElementById('modalBuscadorArt'); if (m) m.remove(); nav('recepcion'); }); await w(700); await p.click('#v-recepcion .bcrx-scan'); await w(500);
     await p.keyboard.press('Escape'); await w(300); await p.evaluate(() => { ANIM.length = 0; window.CONGELA = true; }); await p.keyboard.press('F2'); await w(200);
     ok(W + ': con F2 abre como siempre', await p.evaluate(() => !!document.querySelector('.bcrx-ppk') && !ANIM.some((a) => a.effect.target.matches('.bcrx-ppk')))); await p.evaluate(() => { window.CONGELA = false; ANIM.forEach((a) => a.finish()); }); await p.keyboard.press('Escape'); await w(200);
     await p.evaluate(() => nav('facturar')); await w(1000); await prueba('Factura', '.fx-busca .bccf-campo'); await p.keyboard.press('Escape'); await w(200);
