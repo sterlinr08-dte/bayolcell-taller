@@ -24211,8 +24211,8 @@ function renderMiTrabajo() {
     let html = '';
 
     // ===== MÓDULO 1: ÓRDENES DE CLIENTE (reparaciones recibidas) — su propia caja =====
-    html += `<div style="margin-bottom:18px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:12px; padding:14px;">
-        <h3 style="font-size:16px; margin:0 0 12px; color:#075985;"><i class="ti ti-tool"></i> Órdenes de Cliente (Reparaciones)</h3>`;
+    html += `<div class="card" style="margin-bottom:16px;">
+        <h3 style="font-size:16px; margin:0 0 12px;"><i class="ti ti-tool"></i> Órdenes de Cliente (Reparaciones)</h3>`;
 
     html += `<h4 style="font-size:13px; margin:6px 0 6px; color:#075985;"><i class="ti ti-inbox" style="color:#ef4444;"></i> Órdenes Disponibles (sin tomar)</h4>`;
     if(disponibles.length) {
@@ -24237,12 +24237,12 @@ function renderMiTrabajo() {
 
     // ===== MÓDULO 2: REACONDICIONADOS — tarjeta que abre la ventana del sistema =====
     const pzReacondPend = (cache.piezasReacond || []).filter(p => { const eq = (cache.refurb||[]).find(e=>e.id===p.equipo_id); return eq && eq.tecnico_asignado_id===miId && ['solicitada','pendiente','extra_pendiente','aprobada','entregada'].includes(p.estado); }).length;
-    html += `<div id="miReacondModulo" onclick="abrirMisReacondicionados()" style="cursor:pointer; margin-bottom:18px; background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:16px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+    html += `<div id="miReacondModulo" class="card" onclick="abrirMisReacondicionados()" style="cursor:pointer; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
         <div>
-            <h3 style="font-size:16px; margin:0; color:#92400e;"><i class="ti ti-refresh"></i> Mis Reacondicionados</h3>
-            <div style="font-size:13px; color:#92400e; margin-top:4px;">${misReacond.length} equipo(s) asignado(s)${pzReacondPend ? ` · ${pzReacondPend} pieza(s) en proceso` : ''} · <b>toque para abrir</b></div>
+            <h3 style="font-size:16px; margin:0; color:#475569;"><i class="ti ti-refresh"></i> Mis Reacondicionados</h3>
+            <div style="font-size:13px; color:#475569; margin-top:4px;">${misReacond.length} equipo(s) asignado(s)${pzReacondPend ? ` · ${pzReacondPend} pieza(s) en proceso` : ''} · <b>toque para abrir</b></div>
         </div>
-        <i class="ti ti-chevron-right" style="font-size:26px; color:#92400e;"></i>
+        <i class="ti ti-chevron-right" style="font-size:26px; color:#475569;"></i>
     </div>`;
 
     cont.innerHTML = html;

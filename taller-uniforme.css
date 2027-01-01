@@ -1,0 +1,72 @@
+/* taller-uniforme.css — 01-ene-2027. El estilo de Factura, Atención y Reportes para las demás pantallas del taller (pedido del dueño).
+   Solo toca las pantallas que llevan la clase «uni» en taller.html: para sumar una, se le pone la clase; para sacarla, se le quita.
+   Apagar en un equipo: localStorage.bc_uni_off = '1'. No cambia datos, textos ni lo que cada quien puede ver.
+   «:not(#x#x#x)» solo sube la especificidad, para ganarle a taller-visual-polish y taller-ui-*.
+   No poner «display» con !important a .btn, .card ni celdas: los permisos esconden con style="display:none".
+   bc-curvo.js sube los radios: 20 → 28, 12 → 18. */
+html.bc-uni { --un-t: #0f172a; --un-g: #475569; --un-b: rgba(15,23,42,.14); --un-l: rgba(15,23,42,.08); --un-n: #d4491f; }
+
+/* Títulos */
+html.bc-uni body #app .uni:not(#x#x#x) h2 { font-size: 22px !important; line-height: 28px !important; color: var(--un-t) !important; }
+html.bc-uni body #app .uni:not(#x#x#x) h3 { padding: 0 !important; font-size: 16px !important; line-height: 24px !important; font-weight: 700 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--un-t) !important; }
+html.bc-uni body #app .uni:not(#x#x#x) h4 { font-size: 14px !important; line-height: 20px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--un-g) !important; }
+html.bc-uni body #app .uni:not(#x#x#x) :is(h2, h3, h4) > i.ti {
+  width: auto !important; min-width: 0 !important; height: auto !important; margin: 0 4px 0 0 !important; padding: 0 !important; border: 0 !important;
+  background: none !important; box-shadow: none !important; filter: none !important; color: #64748b !important; font-size: 20px !important; line-height: 1 !important; vertical-align: -3px;
+}
+
+/* Tarjetas */
+html.bc-uni body #app .uni:not(#x#x#x) .card { padding: 16px !important; border: 1px solid var(--un-l) !important; border-radius: 20px !important; background: #fff !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.bc-uni body #app .uni:not(#x#x#x) :is(.card, .kpi-box)::before, html.bc-uni body #app .uni:not(#x#x#x) :is(.card, .kpi-box)::after { display: none !important; }
+
+/* Cifras: una sola tira */
+html.bc-uni body #app .uni:not(#x#x#x) .kpi-row { display: grid !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none !important; gap: 0 !important; margin: 0 0 16px !important; padding: 8px 4px !important; border: 1px solid var(--un-l); border-radius: 20px; background: #fff; }
+html.bc-uni body #app .uni:not(#x#x#x) .kpi-row[style*="display:none"] { display: none !important; }
+html.bc-uni body #app .uni:not(#x#x#x) .card .kpi-row { border: 0; padding: 0 !important; }
+html.bc-uni body #app .uni:not(#x#x#x) .kpi-row > .kpi-box.kpi-box { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0 !important; min-height: 64px !important; margin: 0 !important; padding: 0 4px !important; border: 0 !important; border-radius: 12px !important; background: none !important; box-shadow: none !important; transform: none !important; text-align: center; }
+html.bc-uni body #app .uni:not(#x#x#x) .kpi-row > .kpi-box.clickable:hover { background: #f1f5f9 !important; }
+html.bc-uni body #app .uni:not(#x#x#x) .kpi-row > .kpi-box strong { order: -1; align-self: center !important; width: auto; margin: 0 !important; padding: 0 !important; text-align: center !important; font-size: 22px !important; line-height: 28px !important; font-weight: 700 !important; color: var(--un-t) !important; }
+html.bc-uni body #app .uni:not(#x#x#x) .kpi-row > .kpi-box small { margin: 0 !important; padding: 0 !important; font-size: 13px !important; line-height: 16px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--un-g) !important; }
+html.bc-uni body #app .uni:not(#x#x#x) .kpi-row > .kpi-box small::before { display: none !important; }
+html.bc-uni body #app .uni:not(#x#x#x) .kpi-row > .kpi-box > i.ti { display: none !important; }
+
+/* Botones: blancos; naranja solo la acción principal; la pestaña elegida, oscura */
+html.bc-uni body #app .uni:not(#x#x#x) .btn { min-height: 44px !important; padding: 0 16px !important; border: 1px solid var(--un-b) !important; border-radius: 22px !important; background: #fff !important; color: var(--un-t) !important; font-size: 14px !important; font-weight: 600 !important; box-shadow: none !important; text-shadow: none !important; text-decoration: none !important; }
+html.bc-uni body #app .uni:not(#x#x#x) .btn > i { color: inherit !important; filter: none !important; text-shadow: none !important; }
+html.bc-uni body #app .uni:not(#x#x#x) .btn:is(.btn-blue, .btn-success, .btn-teal):not(.bco-ficha *) { border-color: var(--un-n) !important; background: var(--un-n) !important; color: #fff !important; }
+html.bc-uni body #app .uni:not(#x#x#x) :is([id^="contaTab"], [id^="nomTab"], [id^="fltOrd"]).btn.btn-blue.btn-blue { border-color: var(--un-t) !important; background: var(--un-t) !important; color: #fff !important; }
+html.bc-uni body #app .uni:not(#x#x#x) .btn:focus-visible { outline: 2px solid #2563eb !important; outline-offset: 2px; }
+html.bc-uni body #app .uni:not(#x#x#x) .btn:active { transform: scale(.97); }
+
+/* Los títulos y datos celestes y morados pasan a tinta: el color queda para los estados */
+html.bc-uni body #app .uni:not(#x#x#x) :is([style*="color:#0891b2"], [style*="color:#06b6d4"], [style*="color:#7c3aed"], [style*="color:#075985"]):not(h2, h3, .btn, .kpi-box, [style*="background"]) { color: var(--un-g) !important; }
+
+/* Tablas */
+html.bc-uni body #app .uni:not(#x#x#x) :is(thead, thead tr, thead th) { background: none !important; }
+html.bc-uni body #app .uni:not(#x#x#x) thead th { border: 0 !important; border-bottom: 1px solid var(--un-b) !important; color: var(--un-g) !important; font-size: 13px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; }
+html.bc-uni body #app .uni:not(#x#x#x) tbody td { font-variant-numeric: tabular-nums; }
+html.bc-uni body #app .uni:not(#x#x#x) .card .table-wrap { box-shadow: none !important; }
+
+/* En PC, los filtros de una misma fila quedan en una línea */
+@media (min-width: 1024px) {
+  html.bc-uni body #app .uni:not(#x#x#x) .card > div[style*="flex-wrap:wrap"] > :is(select, input[type="month"], input[type="date"]) { flex: 0 1 240px !important; width: 240px !important; min-width: 0 !important; margin: 0 !important; }
+}
+@media (max-width: 640px) {
+  html.bc-uni body #app .uni:not(#x#x#x) .kpi-row { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  html.bc-uni body #app .uni:not(#x#x#x) .kpi-row:is(:has(> :nth-child(4):last-child), :has(> :nth-child(7):last-child)) { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  html.bc-uni body #app .uni:not(#x#x#x) .kpi-row > .kpi-box small { font-size: 12px !important; }
+  html.bc-uni body #app .uni:not(#x#x#x) .kpi-row > .kpi-box strong { font-size: 20px !important; }
+}
+
+/* Ventanas: cabecera blanca con título en tinta, en vez de un degradado distinto en cada una. El chat (#waWrap) queda fuera. */
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) > .modal-header { border-bottom: 1px solid var(--un-l) !important; background: #fff !important; color: var(--un-t) !important; box-shadow: none !important; text-shadow: none !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) > .modal-header :is(h2, h3, b, strong, span, div):not(.badge, .badge *) { color: var(--un-t) !important; text-shadow: none !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) > .modal-header h3 { font-size: 17px !important; line-height: 24px !important; font-weight: 700 !important; letter-spacing: 0 !important; text-transform: none !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) > .modal-header h3 > i { color: #64748b !important; background: none !important; box-shadow: none !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) > .modal-header :is(p, small) { color: var(--un-g) !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) > .modal-header :is(.modal-close, .modal-back-btn) { min-width: 44px !important; min-height: 44px !important; border: 0 !important; background: #f1f5f9 !important; color: var(--un-g) !important; box-shadow: none !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) > .modal-footer { background: #fff !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .btn.btn-light { border: 1px solid var(--un-b) !important; border-radius: 22px !important; background: #fff !important; color: var(--un-t) !important; box-shadow: none !important; text-shadow: none !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .btn:is(.btn-blue, .btn-success, .btn-teal) { border: 1px solid var(--un-n) !important; border-radius: 22px !important; background: var(--un-n) !important; color: #fff !important; box-shadow: none !important; text-shadow: none !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .btn:is(.btn-light, .btn-blue, .btn-success, .btn-teal) > i { color: inherit !important; filter: none !important; text-shadow: none !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .btn:disabled { opacity: .5; }

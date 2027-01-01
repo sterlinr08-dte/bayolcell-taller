@@ -1,133 +1,133 @@
 /* taller-ui-atencion.css — Atención al cliente (#v-atencion). 01-ene-2027, cinco directrices visuales del dueño.
    Un solo naranja por orden, estado una sola vez, cifras en una tira, y en PC las órdenes a la izquierda.
-   Solo toca #v-atencion: la misma ficha en Órdenes y Mi trabajo no cambia.
+   Desde el 01-ene-2027 también en Mi trabajo, que usa la misma ficha (:is pesa lo mismo que un id). Órdenes no cambia.
    Se apaga con localStorage.bc_uiord_off = '1' (clase html.bc-uiord).
    «#v-atencion» repetido solo sube la especificidad, para ganarle a taller-visual-polish y taller-ui-ordenes. */
-#v-atencion .at-corto { display: none; }
-html.bc-uiord #v-atencion { --at-b: rgba(15,23,42,.14); --at-l: rgba(15,23,42,.08); --at-t: #0f172a; --at-g: #475569; --at-n: #d4491f; }
+:is(#v-atencion, #v-miTrabajo) .at-corto { display: none; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo) { --at-b: rgba(15,23,42,.14); --at-l: rgba(15,23,42,.08); --at-t: #0f172a; --at-g: #475569; --at-n: #d4491f; }
 
 /* Títulos */
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion h2 { display: flex; align-items: center; gap: 8px; font-size: 22px !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 16px !important; font-size: 16px !important; color: var(--at-t) !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion :is(h2, h3) > i.ti {
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) h2 { display: flex; align-items: center; gap: 8px; font-size: 22px !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 16px !important; font-size: 16px !important; color: var(--at-t) !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) :is(h2, h3) > i.ti {
   flex: none; width: auto !important; min-width: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
   background: none !important; box-shadow: none !important; filter: none !important; color: #64748b !important; font-size: 20px !important;
 }
-html.bc-uiord #v-atencion#v-atencion#v-atencion h3 .bco-n { margin: 0; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) h3 .bco-n { margin: 0; }
 
 /* Tarjetas */
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .card { margin: 0 !important; padding: 16px !important; border: 1px solid var(--at-l) !important; border-radius: 20px !important; background: #fff !important; box-shadow: none !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion :is(.card, .kpi-box)::before, html.bc-uiord body #app #v-atencion#v-atencion#v-atencion :is(.card, .kpi-box)::after { display: none !important; }
-html.bc-uiord #v-atencion .at-gr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .card { margin: 0 !important; padding: 16px !important; border: 1px solid var(--at-l) !important; border-radius: 20px !important; background: #fff !important; box-shadow: none !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) :is(.card, .kpi-box)::before, html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) :is(.card, .kpi-box)::after { display: none !important; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo) .at-gr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 
 /* Cifras: una sola tira */
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion #atencionKpis {
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) #atencionKpis {
   display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 0 !important; margin: 0 0 16px !important; padding: 8px 4px;
   border: 1px solid var(--at-l); border-radius: 20px; background: #fff;
 }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion #atencionKpis .kpi-box.kpi-box {
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) #atencionKpis .kpi-box.kpi-box {
   display: flex !important; flex-direction: column; align-items: center; justify-content: center; min-height: 64px !important; margin: 0 !important; padding: 0 !important;
   border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; transform: none !important; text-align: center;
 }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion #atencionKpis strong { order: -1; margin: 0 !important; font-size: 22px !important; line-height: 28px !important; font-weight: 700 !important; color: var(--at-t) !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion #atencionKpis small { margin: 0 !important; font-size: 13px !important; line-height: 16px !important; font-weight: 500 !important; color: var(--at-g) !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) #atencionKpis strong { order: -1; margin: 0 !important; font-size: 22px !important; line-height: 28px !important; font-weight: 700 !important; color: var(--at-t) !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) #atencionKpis small { margin: 0 !important; font-size: 13px !important; line-height: 16px !important; font-weight: 500 !important; color: var(--at-g) !important; }
 
 /* Botones: blancos; naranja solo el que toca en esa orden */
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion :is(.btn, .ord-mas summary) {
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) :is(.btn, .ord-mas summary) {
   min-height: 44px !important; padding: 0 16px !important; border: 1px solid var(--at-b) !important; border-radius: 22px !important; background: #fff !important;
   color: var(--at-t) !important; font-size: 14px !important; font-weight: 600 !important; box-shadow: none !important; text-shadow: none !important; justify-content: center;
 }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .btn i { color: inherit !important; filter: none !important; text-shadow: none !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .ord-mas summary { justify-content: flex-start; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .acciones-verticales > .btn-blue.btn,
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .acciones-verticales > .btn-success.btn:not(.btn-blue ~ .btn-success),
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion :is(.at-aviso :is(.btn-blue, .btn-success), .ev-pend .btn-success).btn { border-color: var(--at-n) !important; background: var(--at-n) !important; color: #fff !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bco-fil[aria-pressed="true"] { border-color: var(--at-t) !important; background: var(--at-t) !important; color: #fff !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .btn:focus-visible { outline: 2px solid #2563eb !important; outline-offset: 2px; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .btn i { color: inherit !important; filter: none !important; text-shadow: none !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .ord-mas summary { justify-content: flex-start; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .acciones-verticales > .btn-blue.btn,
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .acciones-verticales > .btn-success.btn:not(.btn-blue ~ .btn-success),
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) :is(.at-aviso :is(.btn-blue, .btn-success), .ev-pend .btn-success).btn { border-color: var(--at-n) !important; background: var(--at-n) !important; color: #fff !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-fil[aria-pressed="true"] { border-color: var(--at-t) !important; background: var(--at-t) !important; color: #fff !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .btn:focus-visible { outline: 2px solid #2563eb !important; outline-offset: 2px; }
 
 /* Ficha de la orden */
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bco-ficha { margin: 0 !important; padding: 16px 0 !important; border: 0 !important; border-top: 1px solid var(--at-l) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
-html.bc-uiord #v-atencion#v-atencion .at-aviso > div:first-child > b { font-size: 15px !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion#v-atencion :is(.bco-ficha, .at-aviso):last-child { padding-bottom: 0 !important; }
-html.bc-uiord #v-atencion#v-atencion .bco-ficha > div { gap: 8px 24px !important; }
-html.bc-uiord #v-atencion#v-atencion#v-atencion .bco-ficha :is(.bco-est, .bco-est-tit, .ev-steps, .ev-foot, .ev-ic, .ev-dot, .ev-tx small) { display: none !important; }
-html.bc-uiord #v-atencion#v-atencion#v-atencion .bco-ficha[data-tono="morado"] .ev-tx { display: flex !important; flex-direction: row !important; flex-wrap: wrap; align-items: baseline; }
-html.bc-uiord #v-atencion#v-atencion#v-atencion .bco-ficha[data-tono="morado"] .ev-tx small { display: inline !important; margin-left: 8px; font-size: 13px !important; font-weight: 500 !important; }
-html.bc-uiord body #v-atencion#v-atencion#v-atencion .bco-ficha .badge { padding: 0 !important; border: 0 !important; background: none !important; color: var(--at-g) !important; font-size: 13px !important; font-weight: 500 !important; }
-html.bc-uiord body #v-atencion#v-atencion#v-atencion .bco-ficha .badge[onclick] { min-width: 44px; margin: -9px 0 -9px 8px !important; }
-html.bc-uiord body #v-atencion#v-atencion#v-atencion .bco-ficha .badge[title="Quitar urgencia"] { color: #b91c1c !important; font-weight: 700 !important; }
-html.bc-uiord body #v-atencion#v-atencion#v-atencion .bco-ficha [style*="font-size:12px; margin-top:4px"] { font-size: 15px !important; line-height: 20px; color: var(--at-t); }
-html.bc-uiord body #v-atencion#v-atencion#v-atencion .bco-ficha div[style*="font-size:10px"] { font-size: 13px !important; line-height: 20px; }
-html.bc-uiord body #v-atencion#v-atencion#v-atencion .bco-ficha .ev-card { padding: 0 !important; border: 0 !important; border-radius: 22px !important; background: none !important; box-shadow: none !important; backdrop-filter: none; }
-html.bc-uiord body #v-atencion#v-atencion#v-atencion .bco-ficha .ev-chip { min-height: 44px; padding: 0 16px !important; border-radius: 22px !important; background: #f1f5f9 !important; box-shadow: none !important; }
-html.bc-uiord body #v-atencion#v-atencion#v-atencion .bco-ficha .ev-chip :is(b, small) { color: var(--at-t) !important; text-shadow: none !important; }
-html.bc-uiord body #v-atencion#v-atencion#v-atencion .bco-ficha .ev-chip::after { display: none !important; }
-html.bc-uiord body #v-atencion#v-atencion#v-atencion .bco-ficha .ev-chip::before { content: "" !important; display: block !important; position: static !important; flex: none; width: 8px !important; height: 8px !important; border-radius: 50%; background: var(--ev-g2) !important; animation: none !important; transform: none !important; opacity: 1 !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha { margin: 0 !important; padding: 16px 0 !important; border: 0 !important; border-top: 1px solid var(--at-l) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .at-aviso > div:first-child > b { font-size: 15px !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) :is(.bco-ficha, .at-aviso):last-child { padding-bottom: 0 !important; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha > div { gap: 8px 24px !important; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha :is(.bco-est, .bco-est-tit, .ev-steps, .ev-foot, .ev-ic, .ev-dot, .ev-tx small) { display: none !important; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha[data-tono="morado"] .ev-tx { display: flex !important; flex-direction: row !important; flex-wrap: wrap; align-items: baseline; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha[data-tono="morado"] .ev-tx small { display: inline !important; margin-left: 8px; font-size: 13px !important; font-weight: 500 !important; }
+html.bc-uiord body :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha .badge { padding: 0 !important; border: 0 !important; background: none !important; color: var(--at-g) !important; font-size: 13px !important; font-weight: 500 !important; }
+html.bc-uiord body :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha .badge[onclick] { min-width: 44px; margin: -9px 0 -9px 8px !important; }
+html.bc-uiord body :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha .badge[title="Quitar urgencia"] { color: #b91c1c !important; font-weight: 700 !important; }
+html.bc-uiord body :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha [style*="font-size:12px; margin-top:4px"] { font-size: 15px !important; line-height: 20px; color: var(--at-t); }
+html.bc-uiord body :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha div[style*="font-size:10px"] { font-size: 13px !important; line-height: 20px; }
+html.bc-uiord body :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha .ev-card { padding: 0 !important; border: 0 !important; border-radius: 22px !important; background: none !important; box-shadow: none !important; backdrop-filter: none; }
+html.bc-uiord body :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha .ev-chip { min-height: 44px; padding: 0 16px !important; border-radius: 22px !important; background: #f1f5f9 !important; box-shadow: none !important; }
+html.bc-uiord body :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha .ev-chip :is(b, small) { color: var(--at-t) !important; text-shadow: none !important; }
+html.bc-uiord body :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha .ev-chip::after { display: none !important; }
+html.bc-uiord body :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha .ev-chip::before { content: "" !important; display: block !important; position: static !important; flex: none; width: 8px !important; height: 8px !important; border-radius: 50%; background: var(--ev-g2) !important; animation: none !important; transform: none !important; opacity: 1 !important; }
 /* La manito pasa a ser una flecha: se toca para cambiar el estado */
-html.bc-uiord body #v-atencion#v-atencion#v-atencion .bco-ficha .ev-tap-hint { display: block !important; flex: none; width: 8px !important; height: 8px !important; margin: -4px 4px 0 auto !important; padding: 0 !important; border: solid #475569 !important; border-width: 0 2px 2px 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; transform: rotate(45deg); animation: none !important; }
-html.bc-uiord #v-atencion#v-atencion .bco-ficha .ev-tap-hint i { display: none !important; }
+html.bc-uiord body :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha .ev-tap-hint { display: block !important; flex: none; width: 8px !important; height: 8px !important; margin: -4px 4px 0 auto !important; padding: 0 !important; border: solid #475569 !important; border-width: 0 2px 2px 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; transform: rotate(45deg); animation: none !important; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha .ev-tap-hint i { display: none !important; }
 
 /* Fallas: sin ninguna, solo el botón */
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bco-fallas.bco-fallas { margin-top: 8px !important; padding: 8px 16px !important; border: 1px solid var(--at-l) !important; border-radius: 12px !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bco-fallas.vacia { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
-html.bc-uiord #v-atencion#v-atencion .bco-fallas.vacia > div + div, html.bc-uiord #v-atencion#v-atencion .bco-fallas.vacia b { display: none !important; }
-html.bc-uiord #v-atencion#v-atencion#v-atencion#v-atencion .bco-fallas.vacia > div:first-child { margin: 0 !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bco-fallas .btn.btn { padding: 0 !important; border-color: transparent !important; background: none !important; color: var(--at-g) !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-fallas.bco-fallas { margin-top: 8px !important; padding: 8px 16px !important; border: 1px solid var(--at-l) !important; border-radius: 12px !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-fallas.vacia { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-fallas.vacia > div + div, html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-fallas.vacia b { display: none !important; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-fallas.vacia > div:first-child { margin: 0 !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-fallas .btn.btn { padding: 0 !important; border-color: transparent !important; background: none !important; color: var(--at-g) !important; }
 
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bces-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--at-b) !important; background: #fff !important; font-size: 14px !important; font-weight: 600 !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bces-btn:not([title]) { color: var(--at-t) !important; } /* con resultado, el color es el estado */
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion a.btn { text-decoration: none !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bco-fallas input[type="checkbox"] { flex: none !important; width: 24px !important; min-width: 24px !important; height: 24px !important; min-height: 24px !important; margin: 10px !important; padding: 0 !important; border-radius: 6px !important; }
-html.bc-uiord #v-atencion#v-atencion .bco-fallas div[style*="linear-gradient(90deg"] { background: var(--at-g) !important; }
-html.bc-uiord #v-atencion#v-atencion .bco-fallas span[style*="#0891b2"], html.bc-uiord #v-atencion#v-atencion .bco-fallas b i { color: var(--at-g) !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bco-fallas button[title="Eliminar"] { background: none !important; color: #64748b !important; font-size: 18px !important; }
-html.bc-uiord #v-atencion#v-atencion .bc-dem { padding: 8px 12px !important; margin-bottom: 8px !important; border-radius: 12px !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bces-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--at-b) !important; background: #fff !important; font-size: 14px !important; font-weight: 600 !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bces-btn:not([title]) { color: var(--at-t) !important; } /* con resultado, el color es el estado */
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) a.btn { text-decoration: none !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-fallas input[type="checkbox"] { flex: none !important; width: 24px !important; min-width: 24px !important; height: 24px !important; min-height: 24px !important; margin: 10px !important; padding: 0 !important; border-radius: 6px !important; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-fallas div[style*="linear-gradient(90deg"] { background: var(--at-g) !important; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-fallas span[style*="#0891b2"], html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-fallas b i { color: var(--at-g) !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-fallas button[title="Eliminar"] { background: none !important; color: #64748b !important; font-size: 18px !important; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bc-dem { padding: 8px 12px !important; margin-bottom: 8px !important; border-radius: 12px !important; }
 
 /* La casilla se ve de 24 px y se toca en 44 */
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion#v-atencion .bco-cas { display: grid !important; place-items: center; flex: none; width: 44px !important; min-width: 44px !important; height: 44px !important; margin: 0 !important; padding: 0 !important; cursor: pointer; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion#v-atencion .bco-cas input { margin: 0 !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-cas { display: grid !important; place-items: center; flex: none; width: 44px !important; min-width: 44px !important; height: 44px !important; margin: 0 !important; padding: 0 !important; cursor: pointer; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-cas input { margin: 0 !important; }
 
 /* Un botón con nombre largo toma el renglón completo en vez de cortarse */
-html.bc-uiord #v-atencion#v-atencion#v-atencion#v-atencion .bco-ficha .acciones-verticales > :is(button, a.btn) { min-width: max-content !important; max-width: 100% !important; white-space: nowrap; }
-html.bc-uiord #v-atencion#v-atencion#v-atencion#v-atencion .bco-ficha .ord-mas-body > :is(button, a) { min-width: max-content !important; max-width: 100% !important; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha .acciones-verticales > :is(button, a.btn) { min-width: max-content !important; max-width: 100% !important; white-space: nowrap; }
+html.bc-uiord :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha .ord-mas-body > :is(button, a) { min-width: max-content !important; max-width: 100% !important; }
 /* Propuesta del técnico: aviso ámbar plano, es un estado */
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .ev-pend { padding: 16px !important; border: 1px solid #fcd34d !important; border-radius: 20px !important; background: #fffbeb !important; box-shadow: none !important; animation: none !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .ev-pend { padding: 16px !important; border: 1px solid #fcd34d !important; border-radius: 20px !important; background: #fffbeb !important; box-shadow: none !important; animation: none !important; }
 /* Datos sueltos en gris; en rojo solo lo vencido o atrasado */
-html.bc-uiord body #v-atencion#v-atencion#v-atencion .bco-ficha div[style*="color:#0891b2"], html.bc-uiord body #v-atencion#v-atencion#v-atencion .bco-ficha div[style*="color:#7c3aed"], html.bc-uiord body #v-atencion#v-atencion#v-atencion .bco-ficha i[style*="color:#0891b2"] { color: var(--at-g) !important; font-weight: 500 !important; }
-html.bc-uiord body #v-atencion#v-atencion#v-atencion#v-atencion .bco-ficha .acciones-verticales > .badge[style*="#991b1b"] { color: #b91c1c !important; font-weight: 600 !important; }
+html.bc-uiord body :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha div[style*="color:#0891b2"], html.bc-uiord body :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha div[style*="color:#7c3aed"], html.bc-uiord body :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha i[style*="color:#0891b2"] { color: var(--at-g) !important; font-weight: 500 !important; }
+html.bc-uiord body :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bco-ficha .acciones-verticales > .badge[style*="#991b1b"] { color: #b91c1c !important; font-weight: 600 !important; }
 
 /* Período de «Reparaciones terminadas» */
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bc-per { gap: 8px !important; margin-bottom: 16px !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bc-per > button { min-height: 44px !important; padding: 0 16px !important; border: 1px solid var(--at-b) !important; border-radius: 22px !important; background: #fff !important; color: var(--at-t) !important; font-size: 14px !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bc-per > button[aria-pressed="true"] { border-color: var(--at-t) !important; background: var(--at-t) !important; color: #fff !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bc-per span { margin: 0 !important; font-size: 13px !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bc-per-f { display: flex !important; align-items: center; gap: 8px; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bc-per input { flex: 0 1 160px; width: 160px !important; min-width: 0 !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .at-tec { display: flex; align-items: center; gap: 8px; margin-bottom: 16px !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .at-tec label { flex: none; width: auto !important; margin: 0 !important; font-size: 13px !important; }
-html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .at-tec select { flex: 0 1 320px; width: auto !important; min-width: 0 !important; margin: 0 !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bc-per { gap: 8px !important; margin-bottom: 16px !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bc-per > button { min-height: 44px !important; padding: 0 16px !important; border: 1px solid var(--at-b) !important; border-radius: 22px !important; background: #fff !important; color: var(--at-t) !important; font-size: 14px !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bc-per > button[aria-pressed="true"] { border-color: var(--at-t) !important; background: var(--at-t) !important; color: #fff !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bc-per span { margin: 0 !important; font-size: 13px !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bc-per-f { display: flex !important; align-items: center; gap: 8px; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bc-per input { flex: 0 1 160px; width: 160px !important; min-width: 0 !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .at-tec { display: flex; align-items: center; gap: 8px; margin-bottom: 16px !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .at-tec label { flex: none; width: auto !important; margin: 0 !important; font-size: 13px !important; }
+html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .at-tec select { flex: 0 1 320px; width: auto !important; min-width: 0 !important; margin: 0 !important; }
 
 @media (min-width: 1024px) {
-  html.bc-uiord #v-atencion .at-gr { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
-  html.bc-uiord #v-atencion :is(.at-col, .at-lado) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  html.bc-uiord #v-atencion .at-lado { grid-column: 2; grid-row: 1; }
-  html.bc-uiord #v-atencion .at-col { grid-column: 1; grid-row: 1; }
+  html.bc-uiord :is(#v-atencion, #v-miTrabajo) .at-gr { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  html.bc-uiord :is(#v-atencion, #v-miTrabajo) :is(.at-col, .at-lado) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  html.bc-uiord :is(#v-atencion, #v-miTrabajo) .at-lado { grid-column: 2; grid-row: 1; }
+  html.bc-uiord :is(#v-atencion, #v-miTrabajo) .at-col { grid-column: 1; grid-row: 1; }
 }
 @media (max-width: 1023px) {
-  html.bc-uiord #v-atencion :is(.at-col, .at-lado, #atencionDemoras) { display: contents; }
-  html.bc-uiord #v-atencion .at-dem { order: 0; }
-  html.bc-uiord #v-atencion .at-hist { order: 1; }
-  html.bc-uiord #v-atencion .at-col > * { order: 2; }
-  html.bc-uiord #v-atencion .at-dem.at-cero { order: 3; }
+  html.bc-uiord :is(#v-atencion, #v-miTrabajo) :is(.at-col, .at-lado, #atencionDemoras) { display: contents; }
+  html.bc-uiord :is(#v-atencion, #v-miTrabajo) .at-dem { order: 0; }
+  html.bc-uiord :is(#v-atencion, #v-miTrabajo) .at-hist { order: 1; }
+  html.bc-uiord :is(#v-atencion, #v-miTrabajo) .at-col > * { order: 2; }
+  html.bc-uiord :is(#v-atencion, #v-miTrabajo) .at-dem.at-cero { order: 3; }
 }
 @media (max-width: 640px) {
-  html.bc-uiord #v-atencion .at-corto { display: inline; }
-  html.bc-uiord #v-atencion .at-largo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  html.bc-uiord body #app #v-atencion#v-atencion#v-atencion #atencionKpis strong { font-size: 20px !important; }
-  html.bc-uiord body #app #v-atencion#v-atencion#v-atencion #atencionKpis small { font-size: 12px !important; }
-  html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bc-per > :is(span:first-child) { flex: 1 1 100%; }
-  html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bc-per-f { flex: 1 1 100%; }
-  html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bc-per-f > span { flex: 0 0 48px; }
-  html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .bc-per input { flex: 1 1 auto; }
-  html.bc-uiord body #app #v-atencion#v-atencion#v-atencion .acciones-verticales .btn { padding: 0 8px !important; }
+  html.bc-uiord :is(#v-atencion, #v-miTrabajo) .at-corto { display: inline; }
+  html.bc-uiord :is(#v-atencion, #v-miTrabajo) .at-largo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) #atencionKpis strong { font-size: 20px !important; }
+  html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) #atencionKpis small { font-size: 12px !important; }
+  html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bc-per > :is(span:first-child) { flex: 1 1 100%; }
+  html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bc-per-f { flex: 1 1 100%; }
+  html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bc-per-f > span { flex: 0 0 48px; }
+  html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .bc-per input { flex: 1 1 auto; }
+  html.bc-uiord body #app :is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo):is(#v-atencion, #v-miTrabajo) .acciones-verticales .btn { padding: 0 8px !important; }
 }

@@ -1818,7 +1818,7 @@ body{
 <!-- Órdenes y Atención (26-oct-2026): lista compacta, ficha con píldoras. Apagar: localStorage.bc_uiord_off='1' -->
 <script>var BC_UIORD=true;try{if(BC_UIORD&&localStorage.getItem('bc_uiord_off')!=='1')document.documentElement.classList.add('bc-uiord');}catch(e){if(BC_UIORD)document.documentElement.classList.add('bc-uiord');}</script>
 <link rel="stylesheet" href="taller-ui-ordenes.css?v=20261230-uo2">
-<link rel="stylesheet" href="taller-ui-atencion.css?v=20270101-at1">
+<link rel="stylesheet" href="taller-ui-atencion.css?v=20270101-at2">
 <link rel="stylesheet" href="taller-ui-reportes.css?v=20270101-rp1">
 <script>var BC_UID=true;try{if(BC_UID&&localStorage.getItem('bc_uid_off')!=='1')document.documentElement.classList.add('bc-uid');}catch(e){if(BC_UID)document.documentElement.classList.add('bc-uid');}</script>
 <link rel="stylesheet" href="taller-ui-despachos.css?v=20261026-a4">
@@ -1873,6 +1873,8 @@ body{
 <!-- Interfaz global (26-oct-2026): menú, barra de arriba, Configuración, Reportes, sin MAYÚSCULAS forzadas. Apagar: BC_UI=false o localStorage bc_ui_off=1 -->
 <script>var BC_UI=true;try{if(BC_UI&&localStorage.getItem('bc_ui_off')!=='1')document.documentElement.classList.add('bc-ui');}catch(e){if(BC_UI)document.documentElement.classList.add('bc-ui');}</script>
 <link rel="stylesheet" href="taller-ui-global.css?v=20270101-u3">
+<script>var BC_UNI=true;try{if(BC_UNI&&localStorage.getItem('bc_uni_off')!=='1')document.documentElement.classList.add('bc-uni');}catch(e){if(BC_UNI)document.documentElement.classList.add('bc-uni');}</script>
+<link rel="stylesheet" href="taller-uniforme.css?v=20270101-un1">
 <!-- Espaciado de formularios (regla del dueño 29-oct-2026; piloto 30-oct en 5 formularios): capa reversible. Apagar: BC_FESP=false o localStorage bc_fesp_off=1 -->
 <script>var BC_FESP=true;try{if(BC_FESP&&localStorage.getItem('bc_fesp_off')!=='1')document.documentElement.classList.add('bc-fesp');}catch(e){if(BC_FESP)document.documentElement.classList.add('bc-fesp');}</script>
 <link rel="stylesheet" href="bc-form-espaciado.css?v=20261101-e3">
@@ -2196,7 +2198,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- CONTABILIDAD (solo admin + contadora) -->
-            <div id="v-contabilidad" class="view">
+            <div id="v-contabilidad" class="view uni">
                 <h2 style="margin:0 0 12px;"><i class="ti ti-calculator" style="color:#0891b2;"></i> Contabilidad</h2>
                 <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
                     <button id="contaTabMensual" class="btn btn-blue" style="font-size:12px;" onclick="contaTab('mensual')"><i class="ti ti-report-money"></i> Estado Mensual</button>
@@ -2672,7 +2674,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- MI TRABAJO (técnico) -->
-            <div id="v-miTrabajo" class="view">
+            <div id="v-miTrabajo" class="view uni">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
                     <h2 style="margin:0;"><i class="ti ti-briefcase" style="color:#0891b2;"></i> Mi Trabajo</h2>
                     <button class="btn btn-light" onclick="refrescarVista(renderMiTrabajo, this)" style="font-size:12px;"><i class="ti ti-refresh"></i> Actualizar</button>
@@ -2708,7 +2710,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- DASHBOARD -->
-            <div id="v-dashboard" class="view">
+            <div id="v-dashboard" class="view uni">
                 <div class="kpi-row">
                     <div class="kpi-box clickable" style="border-top-color:#ef4444;" onclick="nav('ordenes')"><small>Recibidos Hoy</small><strong id="kHoy" class="skeleton">0</strong><i class="ti ti-download"></i></div>
                     <div class="kpi-box clickable" style="border-top-color:#f59e0b;" onclick="nav('ordenes')"><small>En Diagnóstico</small><strong id="kDiag" class="skeleton">0</strong><i class="ti ti-search"></i></div>
@@ -5818,7 +5820,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 
 <!-- taller-app.min.js la genera scripts/minificar.sh (robot de GitHub al cambiar taller-app.js). El código fuente sigue en taller-app.js. -->
 <script defer src="crm-ortografia.js?v=20261102-or1"></script>
-<script defer src="taller-app.min.js?v=20270101-bq1"></script>
+<script defer src="taller-app.min.js?v=20270101-un1"></script>
 <script defer src="crm-estilos.js?v=20261110-c1"></script>
 <script defer src="taller-app-movil.js?v=20261027-m3"></script>
 <script defer src="conta-base.js?v=20261108-cb2"></script>
