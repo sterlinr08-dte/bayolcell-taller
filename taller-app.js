@@ -12352,6 +12352,7 @@ async function _nominaVolantes(periodoId) {
     w.document.close();
 }
 function imprimirFormatoInfoPlus() {
+    if(!isAdminUser()) return toast('Solo administrador', 'error'); // llevan costos
     const datos = _datosFormatoInfoPlus();
     if(!datos) return;
     const { lote, prov, filtrosTxt, lista } = datos;
@@ -12481,6 +12482,7 @@ function imprimirFormatoInfoPlus() {
     w.document.close();
 }
 function exportarFormatoInfoPlusExcel() {
+    if(!isAdminUser()) return toast('Solo administrador', 'error'); // llevan costos
     const datos = _datosFormatoInfoPlus();
     if(!datos) return;
     const { lote, lista } = datos;
@@ -12911,7 +12913,7 @@ function renderEquipoReacondCard(eq, num) {
         </footer>
         ${eq.notas_diagnostico ? `<div class="bcf-nota" title="${escapeHtml(eq.notas_diagnostico)}"><i class="ti ti-note"></i> ${escapeHtml(eq.notas_diagnostico)}</div>` : ''}
         <div class="bcf-acc" onclick="event.stopPropagation()">
-            <button class="bcf-ib" onclick="${esFicha ? `verFichaDespacho('${eq.id}')` : `verHistorialEquipoReacond('${eq.id}')`}" title="${esFicha ? 'Ver ficha (costos y piezas Info Plus)' : 'Ver historial completo (trabajo, técnicos y costos)'}" aria-label="Ver detalle"><i class="ti ti-eye"></i></button>
+            <button class="bcf-ib" onclick="${esFicha ? `verFichaDespacho('${eq.id}')` : `verHistorialEquipoReacond('${eq.id}')`}" title="${esFicha ? 'Ver ficha' : 'Ver historial completo (trabajo, técnicos y costos)'}" aria-label="Ver detalle"><i class="ti ti-eye"></i></button>
             ${esFicha ? `<button class="bcf-ib" onclick="imprimirLabelEquipo('${eq.id}')" title="Imprimir label" aria-label="Imprimir label"><i class="ti ti-printer"></i></button>` : ''}
             ${estado === 'evaluado' ? `<button class="bcf-ib" onclick="continuarEvaluacion('${eq.id}')" title="Editar evaluación" aria-label="Editar evaluación"><i class="ti ti-pencil"></i></button>` : ''}
             <span class="bcf-acc-sp"></span>
@@ -18922,7 +18924,8 @@ async function _descontarPiezasAlCompletar(equipoId) {
 }
 // 22-oct-2026 (dueño): las piezas del cuadro de costo se ven como los renglones de una factura: Pieza · Cant. · Costo · Total,
 // con cabecera, columnas alineadas y la línea del total. Editar/quitar (admin) a 44 px.
-function _piezasCostoHTML(conCosto, esAdminPiezas, total) {
+// sinMonto: la misma lista sin dinero, para quien no es el dueño (01-ene-2027).
+function _piezasCostoHTML(conCosto, esAdminPiezas, total, sinMonto) {
     if(!conCosto || !conCosto.length) return '';
     const filas = conCosto.map(p => {
         const esIP = !p.agregada_por_tecnico && !p.pieza_id && !!p.pieza_codigo;
@@ -18930,14 +18933,14 @@ function _piezasCostoHTML(conCosto, esAdminPiezas, total) {
         const cant = Number(p.cantidad) || 1, cu = Number(p.costo_unitario) || 0;
         // Origen como punto de color (azul = Info Plus, violeta = externa) para no robarle espacio al nombre.
         const origen = esIP ? '<span class="cbx-dot ip" title="Info Plus"></span>' : (esExterna ? '<span class="cbx-dot ext" title="Pieza externa"></span>' : '<span class="cbx-dot"></span>');
-        const unit = cant > 1 ? `<span class="cu">${money(cu)} c/u</span>` : '';
+        const unit = cant > 1 && !sinMonto ? `<span class="cu">${money(cu)} c/u</span>` : '';
         const acc = esAdminPiezas ? `<a onclick="editarPiezaInfoPlus('${p.id}')" title="Editar" aria-label="Editar" class="ed"><i class="ti ti-edit"></i></a><a onclick="eliminarPiezaInfoPlus('${p.id}')" title="Quitar" aria-label="Quitar" class="rm"><i class="ti ti-trash"></i></a>` : '';
-        return `<div class="cbx-tr it"><div class="pz">${origen}<span class="nm" title="${escapeHtml(p.pieza_nombre || 'Pieza')}${esIP ? ' (Info Plus)' : (esExterna ? ' (externa)' : '')}">${escapeHtml(p.pieza_nombre || 'Pieza')}${unit}</span></div><div class="n c">${cant}</div><div class="n t">${money(cant * cu)}</div>${acc ? `<div class="ac">${acc}</div>` : ''}</div>`;
+        return `<div class="cbx-tr it"><div class="pz">${origen}<span class="nm" title="${escapeHtml(p.pieza_nombre || 'Pieza')}${esIP ? ' (Info Plus)' : (esExterna ? ' (externa)' : '')}">${escapeHtml(p.pieza_nombre || 'Pieza')}${unit}</span></div><div class="n c">${cant}</div>${sinMonto ? '' : `<div class="n t">${money(cant * cu)}</div>`}${acc ? `<div class="ac">${acc}</div>` : ''}</div>`;
     }).join('');
-    return `<div class="cbx-tab${esAdminPiezas ? '' : ' sin-acc'}">
-        <div class="cbx-tr cbx-th"><div>Pieza</div><div class="n">Cant.</div><div class="n">Total</div><div></div></div>
+    return `<div class="cbx-tab${esAdminPiezas ? '' : ' sin-acc'}${sinMonto ? ' sin-monto' : ''}">
+        <div class="cbx-tr cbx-th"><div>Pieza</div><div class="n">Cant.</div>${sinMonto ? '' : '<div class="n">Total</div>'}<div></div></div>
         ${filas}
-        <div class="cbx-tr cbx-tt"><div>Total piezas</div><div></div><div class="n t">${money(total)}</div><div></div></div>
+        ${sinMonto ? '' : `<div class="cbx-tr cbx-tt"><div>Total piezas</div><div></div><div class="n t">${money(total)}</div><div></div></div>`}
     </div>`;
 }
 // HTML de la sección "Piezas de Info Plus" (descontadas / por descontar) para la caja de costo (solo admin).
@@ -19464,8 +19467,23 @@ async function verFichaDespacho(equipoId) {
     const fallasHtml = fallas.length
         ? fallas.map(f => `<span style="display:inline-flex;align-items:center;gap:5px;background:linear-gradient(180deg,#fef2f2,#fff);color:#b91c1c;font-size:11.5px;font-weight:700;padding:5px 12px;border-radius:999px;margin:3px;border:1px solid rgba(185,28,28,.12);"><i class="ti ti-alert-triangle" style="font-size:13px;opacity:.7;"></i> ${escapeHtml(f.falla_corto || f.falla_nombre || '')}${f.adicional ? ' (adic.)' : ''}</span>`).join('')
         : '<span style="color:#64748b;font-size:12.5px;">Sin fallas registradas.</span>';
+    // 01-ene-2027 (dueño): los costos solo los ve él. Los demás ven las piezas sin dinero; un administrador conserva sus botones.
     let costoHtml = '';
-    if(isAdminUser()) {
+    const _esAdm = isAdminUser();
+    const accionesHtml = _esAdm ? `<div class="cbx-acts">
+                    <button class="cbx-act blue" onclick="agregarPiezaInfoPlus('${equipoId}')"><span class="ci"><i class="ti ti-search"></i></span>Agregar piezas<br>(Info Plus)</button>
+                    <button class="cbx-act violet" onclick="agregarPiezaExterna('${equipoId}')"><span class="ci"><i class="ti ti-plus"></i></span>Pieza<br>externa</button>
+                    <button class="cbx-act green" onclick="marcarEquipoListo('${equipoId}')"><span class="ci"><i class="ti ti-checkbox"></i></span>Marcar<br>Listo</button>
+                </div>` : '';
+    if(!esDueno()) {
+        const usadas = piezas.filter(p => ['recibida', 'entregada', 'aprobada'].includes(p.estado));
+        costoHtml = `<div class="cbx"><div class="cbx-body">
+            <div class="fe-card-h"><i class="ti ti-tools" style="color:#64748b;"></i> Piezas usadas</div>
+            ${_piezasCostoHTML(usadas, _esAdm, 0, true) || '<div class="cbx-empty">Sin piezas</div>'}
+            ${_esAdm ? _piezasDescuentoHTML(piezas) : ''}
+            ${accionesHtml}
+        </div></div>`;
+    } else {
         const compra = Number(eq.costo_compra) || 0;
         const flete = (typeof calcularFleteEquipo === 'function') ? (calcularFleteEquipo(eq) || 0) : 0;
         const usadas = piezas.filter(p => ['recibida', 'entregada', 'aprobada'].includes(p.estado));
@@ -19496,11 +19514,7 @@ async function verFichaDespacho(equipoId) {
                 <div class="cbx-row"><span class="l"><span class="dot" style="background:${repuestos > 0 ? '#fbbf24' : '#e2e8f0'};"></span>Piezas con costo <small>(${conCosto.length})</small></span><b>${money(repuestos)}</b></div>
                 ${piezasLineas || '<div class="cbx-empty">Sin piezas agregadas todavía</div>'}
                 ${esAdminPiezas ? _piezasDescuentoHTML(piezas) : ''}
-                ${esAdminPiezas ? `<div class="cbx-acts">
-                    <button class="cbx-act blue" onclick="agregarPiezaInfoPlus('${equipoId}')"><span class="ci"><i class="ti ti-search"></i></span>Agregar piezas<br>(Info Plus)</button>
-                    <button class="cbx-act violet" onclick="agregarPiezaExterna('${equipoId}')"><span class="ci"><i class="ti ti-plus"></i></span>Pieza<br>externa</button>
-                    <button class="cbx-act green" onclick="marcarEquipoListo('${equipoId}')"><span class="ci"><i class="ti ti-checkbox"></i></span>Marcar<br>Listo</button>
-                </div>` : ''}
+                ${accionesHtml}
             </div>
         </div>`;
     }
@@ -19526,7 +19540,9 @@ async function verFichaDespacho(equipoId) {
     const envio = Number(lote.gastos_envio) || 0;
     const prov = (cache.proveedores || []).find(p => p.id === (eq.proveedor_id || lote.proveedor_id));
     const provNombre = prov ? (prov.nombre || prov.empresa || prov.razon_social || '—') : '—';
-    const envioHtml = `<${isAdminUser() ? 'button type="button" onclick="editarGastosEnvioLote()" title="Editar el envío del lote"' : 'span'} class="fe-envio2"><i class="ti ti-truck"></i>Envío del lote <b>${money(envio)}</b>${isAdminUser() ? '<i class="ti ti-pencil fe-envio2-ed"></i>' : ''}</${isAdminUser() ? 'button' : 'span'}>`;
+    const envioHtml = esDueno()
+        ? `<button type="button" onclick="editarGastosEnvioLote()" title="Editar el envío del lote" class="fe-envio2"><i class="ti ti-truck"></i>Envío del lote <b>${money(envio)}</b><i class="ti ti-pencil fe-envio2-ed"></i></button>`
+        : (_esAdm ? `<button type="button" onclick="editarGastosEnvioLote()" title="Editar el envío del lote" class="fe-envio2"><i class="ti ti-truck"></i>Envío del lote<i class="ti ti-pencil fe-envio2-ed"></i></button>` : '');
     // Técnico
     const tec = (cache.tecnicos || []).find(t => t.id === eq.tecnico_asignado_id);
     const tecNombre = eq.tecnico_asignado_id ? nombreEmpleado(eq.tecnico_asignado_id) : 'Sin asignar';
@@ -19582,8 +19598,8 @@ async function verFichaDespacho(equipoId) {
         </div>
         <div class="fe-head-actions">
           <button class="fe-btn red" onclick="imprimirLabelEquipo('${equipoId}')"><i class="ti ti-printer"></i> Imprimir Label</button>
-          <button class="fe-btn" onclick="exportarFormatoInfoPlusExcel()"><i class="ti ti-file-spreadsheet"></i> Info Plus (Excel)</button>
-          <button class="fe-btn" onclick="imprimirFormatoInfoPlus()"><i class="ti ti-file-text"></i> Formato Info Plus</button>
+          ${esDueno() ? `<button class="fe-btn" onclick="exportarFormatoInfoPlusExcel()"><i class="ti ti-file-spreadsheet"></i> Info Plus (Excel)</button>
+          <button class="fe-btn" onclick="imprimirFormatoInfoPlus()"><i class="ti ti-file-text"></i> Formato Info Plus</button>` : ''}
           ${(isAdminUser() && eq.estado_evaluacion === 'listo_venta' && !eq.completado) ? `<button class="fe-btn" onclick="despacharEquipoDesdeFicha('${equipoId}')" title="Mover este teléfono a otro almacén en Info Plus"><i class="ti ti-truck-delivery"></i> Despachar a almacén</button>` : ''}
           <div class="fe-menuwrap">
             <button class="fe-btn" onclick="var m=this.nextElementSibling;m.style.display=(m.style.display==='block'?'none':'block');event.stopPropagation();"><i class="ti ti-dots"></i> Más acciones <i class="ti ti-chevron-down"></i></button>
@@ -19626,7 +19642,7 @@ async function verFichaDespacho(equipoId) {
             <div class="fe-card"><div class="fe-card-h"><i class="ti ti-message" style="color:#64748b;"></i> Notas internas</div><div class="fe-notas${notas ? '' : ' vacio'}">${notas || 'Sin notas.'}</div></div>
           </div>
           <div class="fe-col">
-            ${costoHtml || '<div class="fe-card" style="color:#64748b;">Costo visible solo para el administrador.</div>'}
+            ${costoHtml}
           </div>
         </div>
         <div class="fe-foot">Creado: ${_fmtFecha(eq.creado_en)} &nbsp;|&nbsp; Última actualización: ${_fmtFecha(eq.actualizado_en || eq.creado_en)}</div>
@@ -19671,6 +19687,7 @@ function _cbxStyles() {
     .cbx-tr .ac{display:flex;justify-content:flex-end;gap:2px;flex:none;}
     .cbx-tr .ac a{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;cursor:pointer;font-size:15px;}
     .cbx-tr .ac a.ed{color:#0369a1;} .cbx-tr .ac a.rm{color:#b91c1c;} .cbx-tr .ac a:hover{background:#f1f5f9;}
+    .cbx .cbx-tab.sin-monto .cbx-tr{grid-template-columns:minmax(0,1fr) 40px 92px;} .cbx .cbx-tab.sin-monto.sin-acc .cbx-tr{grid-template-columns:minmax(0,1fr) 40px 0;}
     .cbx-tr.cbx-tt{background:#fffbeb;font-weight:800;border-top:1px solid #fde68a;}
     .cbx-tab.ip2 .cbx-tr{grid-template-columns:minmax(0,1fr) auto;}
     .cbx-tr .inv{display:flex;justify-content:flex-end;}
@@ -25113,7 +25130,7 @@ async function cargarHistorialEquipoDevolucion(equipoId) {
                     <div><b>Compra:</b><br>${escapeHtml(fechaCompra)}</div>
                     ${proveedor ? `<div><b>Proveedor:</b><br>${escapeHtml(proveedor.nombre)}</div>` : ''}
                     ${lote ? `<div><b>Lote:</b><br>${escapeHtml(lote.codigo_lote || '—')}</div>` : ''}
-                    <div><b>Costo total invertido:</b><br><span style="color:#dc2626; font-weight:700;">${money(costoTotal)}</span></div>
+                    ${esDueno() ? `<div><b>Costo total invertido:</b><br><span style="color:#dc2626; font-weight:700;">${money(costoTotal)}</span></div>` : ''}
                 </div>
                 
                 ${fallas.length > 0 ? `
