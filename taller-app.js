@@ -18509,7 +18509,7 @@ function _invPintarVistaEmpleado() {
     const cats = [{ k: 'TODOS', lbl: '📋 Todas' }].concat(INV_CATS.map(c => ({ k: c.k, lbl: c.lbl }))).concat([{ k: 'OTROS', lbl: '📦 Otros' }]);
     const chips = cats.filter(c => c.k === 'TODOS' || cuenta[c.k]).map(c => {
         const on = _invCatSel === c.k;
-        return `<button type="button" onclick="_invEmpSetCat('${c.k}')" aria-pressed="${on}" style="min-height:44px; background:${on ? '#16a34a' : '#f1f5f9'}; color:${on ? '#fff' : '#334155'}; border:1px solid ${on ? '#16a34a' : '#e2e8f0'}; border-radius:22px; padding:8px 14px; font-size:13.5px; font-weight:700; cursor:pointer; margin:4px;">${c.lbl}</button>`;
+        return `<button type="button" onclick="_invEmpSetCat('${c.k}')" aria-pressed="${on}" style="min-height:44px; background:${on ? '#0f172a' : '#ffffff'}; color:${on ? '#fff' : '#334155'}; border:1px solid ${on ? '#0f172a' : '#cbd5e1'}; border-radius:22px; padding:8px 14px; font-size:13.5px; font-weight:700; cursor:pointer; margin:4px;">${c.lbl}</button>`;
     }).join('');
     cont.innerHTML = `<div class="card" style="padding:16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;"><h3 style="margin:0; font-size:16px;"><i class="ti ti-clipboard-list" style="color:#16a34a;"></i> Hoja para contar · ${escapeHtml(_invAlmNombreHoja(alm))}</h3>${_iAyuda('hojaConteo')}</div>
