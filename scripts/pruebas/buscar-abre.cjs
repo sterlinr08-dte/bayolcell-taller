@@ -39,6 +39,8 @@ const { chromium } = require('playwright'), fs = require('fs'), OUT = process.ar
     await p.evaluate(() => nav('facturar')); await w(1000); await prueba('Factura', '.fx-busca .bccf-campo'); await p.keyboard.press('Escape'); await w(200);
     await p.evaluate(() => nav('despachos')); await w(600); await prueba('Despachos', '#v-despachos .bc-bus'); await p.evaluate(() => _artBuscCerrar());
     await p.evaluate(() => abrirAjusteRapido()); await w(500); await prueba('Ajuste', '#modalAjusteRapido .bc-bus'); await p.evaluate(() => _artBuscCerrar());
+    await p.evaluate(() => { const x = document.createElement('button'); x.className = 'bc-bus'; x.id = 'pruPrecio'; x.textContent = 'Precio'; x.style.cssText = 'position:fixed;left:20px;top:300px;width:120px;z-index:99999'; x.onclick = () => { x.style.zIndex = 1; bcCrmPrecios(); }; document.body.appendChild(x); });
+    await prueba('Consulta', '#pruPrecio'); await p.evaluate(() => document.querySelector('.cp-x').click()); await w(300); ok(W + ': Consulta cierra', await p.evaluate(() => !document.querySelector('.cp-velo')));
     ok(W + ': sin errores', !E.length, E); await c.close();
   }));
   const { c, p, w } = await abrir(390, { reducedMotion: 'reduce' }); await p.evaluate(() => { window.CONGELA = true; nav('recepcion'); }); await w(800); await p.tap('#v-recepcion .bcrx-scan'); await w(200);
