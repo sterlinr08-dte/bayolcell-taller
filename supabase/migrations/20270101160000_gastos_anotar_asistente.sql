@@ -1,4 +1,4 @@
--- 01-ene-2027 · Dueño: «Automatiza y q duet lo vaya completando» (opción B). SIN APLICAR: necesita su OK.
+-- 01-ene-2027 · Dueño: «Automatiza y q duet lo vaya completando» (opción B). Aplicada el 01-ene-2027 con su OK, en 4 partes.
 -- Puerta angosta para que un asistente anote gastos pagados. Solo agrega, siempre «por_confirmar»; no cambia ni borra nada.
 -- Vive en el esquema privado «muse» (sin permiso para anon ni authenticated): no es una ruta pública ni usa llaves.
 begin;
