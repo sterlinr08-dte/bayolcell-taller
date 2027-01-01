@@ -7111,6 +7111,7 @@ async function abrirBuscadorArticulos(targetSS, onPick, refHtml, seed) {
     document.body.appendChild(m);
     _abPrepararFallas(m);
     if(cache.infoplusArticulos && cache.infoplusArticulos.length) renderBuscadorArticulos();
+    if(window.bcMov && bcMov.abre) bcMov.abre(m.querySelector('.ab-modal'), m.querySelector('.ab-inp'), m);
     await _ensureInfoplusArticulos();
     renderBuscadorArticulos();
     setTimeout(() => { const b = document.getElementById('artBuscModal'); if(b) { b.focus(); const n = b.value.length; try { b.setSelectionRange(n, n); } catch(_e) {} } }, 60);
