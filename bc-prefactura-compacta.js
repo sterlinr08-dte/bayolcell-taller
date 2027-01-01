@@ -111,7 +111,8 @@
     var c = doc.getElementById('rxArticulos'); if (!c) return;
     qa('.bcpf-it', c).forEach(function (it, i) {
       if (it.dataset.pfc === '1') return; it.dataset.pfc = '1';
-      var nb = q('.dnb', it); if (nb) { var o = nb.textContent; var b = bonito(o); if (b !== o) { nb.textContent = b; nb.setAttribute('data-orig', o); } }
+      var nb = q('.dnb', it); if (nb) { var o = nb.textContent; var b = o.toUpperCase(); if (b !== o) { nb.textContent = b; nb.setAttribute('data-orig', o); } }
+      var fi = q('.fin', it); if (fi) fi.textContent = fi.textContent.toUpperCase();
       var l2 = q('.l2', it), dc = q('.dc', it), cod = (q('.nc', it) || {}).textContent || String(i);
       if (!l2 || !dc) return;
       var tiene = Number(String(dc.value).replace(/[^0-9.]/g, '')) > 0;

@@ -3,8 +3,8 @@
    cifras en letra monoespaciada, artículos en 2 líneas, totales a la derecha, barra fija abajo), con el color de BAYOL
    en lugar del dorado. Medidas del dueño: todo lo que se toca ≥44 px, campos 48 px y letra 16, «Guardar» 54 px. */
 html.bc-pf #v-recepcion {
-  --pf-canvas: #f3f0e8; --pf-canvas2: #f0ede4; --pf-ink: #111; --pf-steel: #5b5951; --pf-mute: #6b675f;
-  --pf-line: rgba(90,72,20,.18); --pf-line2: rgba(128,101,21,.09); --pf-hair: rgba(0,0,0,.16);
+  --pf-canvas: #f8fafc; --pf-canvas2: #f8fafc; --pf-ink: #0f172a; --pf-steel: #475569; --pf-mute: #64748b;
+  --pf-line: #e2e8f0; --pf-line2: #e2e8f0; --pf-hair: #d5dbe4;
   --pf-acc: #e4572e; --pf-acc-dark: #b8401f; --pf-acc-soft: rgba(228,87,46,.12);
   --pf-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "JetBrains Mono", Consolas, monospace;
   --pf-shadow: 0 1px 2px rgba(10,10,10,.07), 0 8px 20px -6px rgba(10,10,10,.14);
@@ -824,7 +824,7 @@ html.bc-pf #v-recepcion .bcpf-promo-t { display: none; } /* el texto corto solo 
 /* 23-oct-2026 (dueño, foto en PC): «quitar #, mejor que salgan los códigos de los artículos, ahorra más espacio; y la línea
    divisoria un poco más pronunciada». En PC la primera columna muestra el código (la etiqueta de código bajo el nombre se
    quita, así cada artículo ocupa una sola línea). En celular sigue el 01, 02 y el código bajo el nombre. */
-html.bc-pf #v-recepcion .bcpf-it { border-bottom: 1px solid rgba(90, 72, 20, .28); }
+html.bc-pf #v-recepcion .bcpf-it { border-bottom: 1px solid #e2e8f0; }
 html.bc-pf #v-recepcion .bcpf-it .n em { font-style: normal; }
 html.bc-pf #v-recepcion .bcpf-it .n .nc { display: none; }
 @media (min-width: 761px) {

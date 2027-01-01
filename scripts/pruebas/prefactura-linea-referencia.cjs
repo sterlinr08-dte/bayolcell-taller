@@ -26,7 +26,8 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
     out.helper = arts.map(a => _ipDescCompleta(a));
     for (const a of arts.slice(0, 5)) { await _rpAgregarArticulo(a); await w(80); }
     out.lineas = _rpState.items.map(it => it.desc);
-    out.pantalla = [...document.querySelectorAll('#v-recepcion .dnb, #v-recepcion .bcpf-lin .d')].map(x => x.textContent.replace(/\s+/g, ' ').trim());
+    out.pantalla = [...document.querySelectorAll('#v-recepcion .bcpf-it')].map(x => [x.querySelector('.dnb'), x.querySelector('.fin')].filter(Boolean).map(y => y.textContent.trim()).join(' · '));
+    out.negrita = [...document.querySelectorAll('#v-recepcion .dnb')].some(x => /·/.test(x.textContent));
     out.infoplus = _rpState.items.map((it, i) => _rpDescInfoplus(it, i));
     out.largoMax = Math.max(...out.infoplus.map(s => s.length));
     return out;
@@ -40,6 +41,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
   c('sin referencia: igual', r.helper[4] === 'COVER IPHONE XR TRANSPARENTE', r.helper[4]);
   c('las 5 líneas llevan el texto completo', JSON.stringify(r.lineas) === JSON.stringify(r.helper.slice(0, 5)), r.lineas);
   c('se ve en pantalla', r.pantalla.some(t => /14 NORMAL · 128GB/i.test(t)) && r.pantalla.some(t => /BLANCO · VACIO/i.test(t)), r.pantalla.slice(0, 3));
+  c('el detalle va aparte, en letra fina', !r.negrita);
   c('va a Info Plus con la referencia', r.infoplus.some(t => /· 128GB/.test(t)) && r.infoplus.some(t => /· VACIO/.test(t)), r.infoplus);
   c('ninguna línea pasa de 100 letras', r.largoMax <= 100, r.largoMax);
   c('sin errores de JS', errs.length === 0, errs);
