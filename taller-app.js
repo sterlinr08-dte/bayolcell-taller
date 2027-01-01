@@ -6860,7 +6860,7 @@ function _initEvalPiezaSelect(modelo) {
         items: arts.map(a => ({
             id: a.codigo,
             label: `${a.codigo} · ${(a.descripcion || '').trim()}`,
-            sub: [a.marca, _existLabelIP(a), Number(a.costo) > 0 ? ('Costo ' + money(a.costo)) : ''].filter(x => x).join(' · '),
+            sub: [a.marca, _existLabelIP(a), Number(a.costo) > 0 && esDueno() ? ('Costo ' + money(a.costo)) : ''].filter(x => x).join(' · '), // costo: solo el dueño (01-ene-2027)
             search: [a.codigo, a.descripcion, a.marca, a.referencia].filter(x => x).join(' ').toLowerCase(),
             _ip: a
         })),
