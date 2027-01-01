@@ -192,12 +192,17 @@
       var d = null, j;
       if (m.c) for (j = 0; j < out.length && !d; j++) if (out[j].g && out[j].c === m.c) d = out[j];
       if (!d) { sinNombre.push(m); return; }
-      sumar(d, m); cubrir(d, function (r) { return r.c === m.c; });
+      // Contadora e INFOTEP se pagan una vez al mes aunque cambien de nombre: el pago cubre también el otro renglón.
+      var par = parejaDe(m.c); sumar(d, m); cubrir(d, function (r) { return r.c === m.c || (par && par.una && par.re.test(r.concepto || '')); });
     });
     sinNombre.forEach(function (m) {
       var d = null, j;
       if (m.k) for (j = 0; j < out.length && !d; j++) if (out[j].g && out[j].k === m.k) d = out[j];
       if (d) { sumar(d, m); cubrir(d, function (r) { return r.k === m.k; }); return; }
+      // «Pago al contador» y «Contadora» son el mismo gasto: sin esto, el pago se sumaba encima de lo ya anotado.
+      var par = parejaDe(m.c);
+      if (par) for (j = 0; j < out.length && !d; j++) if (out[j].g && par.re.test(out[j].concepto || '')) d = out[j];
+      if (d) { sumar(d, m); cubrir(d, function (r) { return par.re.test(r.concepto || ''); }); return; }
       out.push(d = { g: null, i: -1, concepto: m.renglon || 'Pagos sin renglón', k: m.k, c: m.c, mano: null, banco: null, n: 0, pagos: [], sinRenglon: !m.renglon });
       sumar(d, m);
     });
@@ -208,7 +213,9 @@
   function bancoDe(cod, i) { var r = listaEf(cod)[i]; return r && r.banco != null ? r : null; }
   // 01-ene-2027: gastos que cada mes se anotan con otro nombre («Contadora» y «Pago al contador»). Son el mismo gasto: sin esto,
   // el estimado sumaba el del mes anterior encima del ya anotado. Solo sirve para estimar; no cambia la clave guardada.
-  var PAREJAS = [{ k: 'contador', re: /contador/i }, { k: 'publicidad', re: /publicidad/i }, { k: 'infotep', re: /infotep/i }];
+  // También sirve para que un pago encuentre su renglón. una = se paga una sola vez al mes.
+  var PAREJAS = [{ k: 'contador', re: /contador/i, una: true }, { k: 'publicidad', re: /publicidad/i }, { k: 'infotep', re: /infotep/i, una: true }];
+  function parejaDe(t) { return PAREJAS.filter(function (p) { return p.re.test(t || ''); })[0] || null; }
   function clavesEst(r) {
     var ks = r.k ? [r.k] : [];
     PAREJAS.forEach(function (p) { if (ks.indexOf(p.k) < 0 && p.re.test(r.concepto || '')) ks.push(p.k); });
@@ -803,9 +810,9 @@
   // Nada suma hasta confirmarlo. El pago pasa a «confirmado» en conta_movimientos; el fijo se escribe en su renglón del mes, y si
   // después llega el pago real manda el pago: no se cuenta dos veces. Apagar en un equipo: localStorage.bc_pe_fijos_off='1'.
   var FIJOS_DESDE = '2027-01';
-  var FIJO_RE = /alquiler|contador|internet|info ?plus|hexnode|zernio|supabase|hosting|publicidad fija|^seguros?$|alarma/i;
+  var FIJO_RE = /alquiler|contador|internet|info ?plus|hexnode|zernio|supabase|hosting|^seguros?$|alarma/i;
   var FIJO_NO = { nomina: 1, tss: 1, regalia: 1, intereses: 1, comisiones: 1 };   // estos salen de su propio módulo o cambian
-  function fijosOn(mes) { try { if (localStorage.getItem('bc_pe_fijos_off') === '1') return false; } catch (e) {} return mes >= FIJOS_DESDE && estadoMes(mes) === 'actual'; }
+  function fijosOn(mes) { try { if (localStorage.getItem('bc_pe_fijos_off') === '1') return false; } catch (e) {} return mes >= FIJOS_DESDE && (estadoMes(mes) === 'actual' || mes === mesAnterior(mesHoy())); }   // el mes recién cerrado también, para lo que quedó sin confirmar
   function esFijo(r) {
     if (FIJO_NO[r.k]) return false;
     return r.g && typeof r.g.fijo === 'boolean' ? r.g.fijo : FIJO_RE.test(String(r.concepto || '').trim());

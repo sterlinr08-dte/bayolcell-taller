@@ -6,11 +6,13 @@ Rama `claude/gastos-por-confirmar`, encima de `claude/contabilidad-revision` (qu
 
 **Pantalla** (`conta-equilibrio.js` pe39, `conta-captura.js` pc5)
 - Tarjeta «Por confirmar» en General, cada tienda y Gastos comunes: un toque por gasto o todos juntos; «Deshacer» 10 segundos.
-- Fijos: alquiler, contadora, internet, Info Plus, Hexnode, Zernio, Supabase, publicidad fija, seguros y alarma. Toman el último monto de los 3 meses anteriores (diciembre quedó con alquileres en blanco). Cualquier otro se marca con el botón de repetir de su renglón.
+- Fijos: alquiler, contadora, internet, Info Plus, Hexnode, Zernio, Supabase, seguros y alarma. Toman el último monto de los 3 meses anteriores (diciembre quedó con alquileres en blanco). Cualquier otro se marca con el botón de repetir de su renglón.
 - Nómina, TSS, regalía, comisiones y préstamos nunca son fijos: salen de su módulo o cambian cada mes.
 - El fijo confirmado se escribe en su renglón del mes. Si llega el pago real manda el pago, regla que ya existía: no se cuenta dos veces.
 - Dos pagos iguales dicen «Hay otro igual» y no entran en «Confirmar todos». «Quitar» no borra: queda «descartado».
-- Solo el mes en curso y desde enero de 2027. Sin tareas programadas: se calcula al abrir. Apagar: `localStorage.bc_pe_fijos_off='1'`.
+- Un pago con otro nombre del mismo gasto («Pago al contador» y «Contadora») reemplaza lo anotado; antes se sumaba encima.
+- El reporte 606 solo toma pagos confirmados; la lista del Estado Mensual no enseña los quitados.
+- El mes en curso y el recién cerrado, desde enero de 2027. Sin tareas programadas: se calcula al abrir. Apagar: `localStorage.bc_pe_fijos_off='1'`.
 
 **Base: escrita, SIN APLICAR** (`20270101160000_gastos_anotar_asistente.sql`, con vuelta atrás)
 - `muse.anotar_gasto`, `muse.renglones` y `muse.ver_gastos`, en el esquema privado. Solo agrega y siempre «por_confirmar». Rechaza la referencia repetida, la tienda o el renglón que no existen, 2026, y nómina, TSS y préstamos.

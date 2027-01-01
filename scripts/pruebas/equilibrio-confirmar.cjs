@@ -61,6 +61,9 @@ const ok = (v, t, d) => { console.log((v ? 'PASS ' : 'FAIL ') + t + (v || d === 
     // Llega el pago real del alquiler: manda el pago, no se cuenta doble.
     const antes = await fijos(4); await p.evaluate(() => DB.conta_movimientos.push({ id: '9', tipo: 'gasto', fecha: '2027-01-06', monto: 21500, sucursal: 'Moca', renglon_equilibrio: 'Alquiler', estado: 'confirmado', anotado_por: 'Duet', referencia: 'R9' }));
     await p.evaluate(() => BayolEquilibrio.recargar()); await w(3500); ok((await fijos(4)) === antes + 500, W + ': el pago real reemplaza al fijo, no se suma encima', [antes, await fijos(4)]);
+    // El pago trae otro nombre del mismo gasto: reemplaza lo anotado, no se suma.
+    const com = async () => (await GA()).tiendas.reduce((t, x) => t + x.gc, 0), c0 = await com(); await p.evaluate(() => DB.conta_movimientos.push({ id: '10', tipo: 'gasto', fecha: '2027-01-06', monto: 10500, sucursal: 'General', renglon_equilibrio: 'Pago al contador (N)', estado: 'confirmado', anotado_por: 'Duet', referencia: 'R10' }));
+    await p.evaluate(() => BayolEquilibrio.recargar()); await w(3500); ok(Math.abs((await com()) - c0 - 500) < 0.01, W + ': «Pago al contador» reemplaza a «Contadora», no se cuenta doble', [c0, await com()]);
     // Quitar uno de los iguales.
     await toca(fila('Internet') + ' .pe-pc-n'); await toca(fila('Internet') + ' .no'); s = await S(); ok(s.n === 1 && !/Hay otro igual/.test(s.t) && (await p.evaluate(() => DB.conta_movimientos.filter((x) => x.estado === 'descartado').length)) === 1, W + ': Quitar no borra, solo descarta', s);
     // Marcar un gasto cualquiera como fijo.
