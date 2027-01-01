@@ -396,6 +396,8 @@
     var alm = ''; try { alm = _rpAlmNombre(); } catch (e) {}
     return '<div class="bcpf-stk"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Solo hay ' + s + ' en ' + esc(alm) + '. No se puede facturar esta cantidad.</div>';
   }
+  // «CELULAR IPHONE 14 PRO MAX · 256GB»: el nombre en negrita y el detalle de Info Plus en letra fina debajo. Se guarda e imprime completo.
+  function nomDe(it) { var d = String(it.desc || ''), i = it.servicio ? -1 : d.indexOf(' · '); return i < 0 ? [d, ''] : [d.slice(0, i), d.slice(i + 3)]; }
   function pintarCarrito() {
     var c = doc.getElementById('rxArticulos'); if (!c) return;
     var s = st();
@@ -409,8 +411,8 @@
       return '<div class="bcpf-it">' +
         // 23-oct-2026 (dueño: «quitar #, mejor que salgan los códigos»): en PC la primera columna es el código; en celular sigue el 01, 02.
         '<span class="n"><em class="ni">' + ('0' + (i + 1)).slice(-2) + '</em><em class="nc" title="' + esc(it.cod) + '">' + esc(it.cod) + '</em></span>' +
-        '<div class="d"><button type="button" class="dnb" data-ver="' + i + '" title="Ver precios y cambiar la descripción">' + esc(it.desc) + '</button>' +
-        '<div class="dsub"><span class="cod">' + esc(it.cod) + '</span>' + (it.servicio ? '<span class="srv">Servicio</span>' : '') + (esRapido(it) ? '<span class="srv dlv">' + RAPIDOS[String(it.cod)].nom + '</span>' : '') + '</div></div>' +
+        '<div class="d"><button type="button" class="dnb" data-ver="' + i + '" title="Ver precios y cambiar la descripción">' + esc(nomDe(it)[0]) + '</button>' +
+        '<div class="dsub"><span class="cod">' + esc(it.cod) + '</span>' + (nomDe(it)[1] ? '<span class="fin">' + esc(nomDe(it)[1]) + '</span>' : '') + (it.servicio ? '<span class="srv">Servicio</span>' : '') + (esRapido(it) ? '<span class="srv dlv">' + RAPIDOS[String(it.cod)].nom + '</span>' : '') + '</div></div>' +
         '<b class="imp">' + plata(importe(it)) + (Number(it.descPct) ? '<s>' + plata(Number(it.precio) * Number(it.cant)) + '</s>' : '') + '</b>' +
         '<button type="button" class="del" aria-label="Quitar ' + esc(it.desc) + '" onclick="_rpQuitar(' + i + ')"><i class="ti ti-trash" aria-hidden="true"></i></button>' +
         // 24-oct-2026 (dueño: «bloquea el precio libre para empleados, solamente en servicio»): el empleado solo escribe el

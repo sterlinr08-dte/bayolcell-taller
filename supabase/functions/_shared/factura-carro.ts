@@ -8,6 +8,7 @@
 // Servicio, delivery, activación y recarga no tienen precio fijo: al agregarlos el precio es libre. Si ya venían, «subir» no los baja.
 // Función pura, sin red: se prueba en scripts/pruebas/facturar-servidor.mjs.
 import { NIVELES } from "./factura-cambios.ts";
+import { nombreCompleto } from "./articulo-nombre.ts";
 export type Regla = "subir" | "minimo" | "libre";
 export type CambioCarro = { campo: "precio" | "nivel" | "articulo" | "cantidad" | "quitado"; codarticulo: string | null; antes: number | null; despues: number; cantidad: number | null };
 const LIBRES = new Set(["1121", "1161", "1186", "1187"]), SERVICIO = "1121", TOPE = 60;
@@ -58,7 +59,7 @@ export function aplicarCarro(base: any[], nivelBase: number, c: any, q: { regla:
     } else {
       const d = k === SERVICIO ? String(x?.descripcion ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) : "";
       registro.push({ campo: "articulo", codarticulo: k, antes: null, despues: precio, cantidad: cant });
-      out.push({ codarticulo: k, precio, cantidad: cant, codunidad: 1, descripcion: d || nombre(k), extra: true });
+      out.push({ codarticulo: k, precio, cantidad: cant, codunidad: 1, descripcion: d || (LIBRES.has(k) ? "" : nombreCompleto(q.arts.get(k))) || nombre(k), extra: true });
     }
   }
   // Quitar un artículo y agregarlo otra vez (o subirle la cantidad a otra línea suya más barata) no puede bajar lo que traía la prefactura.
