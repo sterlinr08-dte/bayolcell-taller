@@ -18122,7 +18122,7 @@ function _invRenderConteo() {
     const chips = cats.filter(c => c.k === 'TODOS' || (catCount[c.k] || 0) > 0).map(c => {
         const n = c.k === 'TODOS' ? Object.values(catCount).reduce((s, v) => s + v, 0) : (catCount[c.k] || 0);
         const on = _invCatSel === c.k;
-        return `<button onclick="_invSetCat('${c.k}')" style="background:${on ? '#16a34a' : '#f1f5f9'}; color:${on ? '#fff' : '#334155'}; border:1px solid ${on ? '#16a34a' : '#e2e8f0'}; border-radius:20px; padding:6px 13px; font-size:12.5px; font-weight:700; cursor:pointer; margin:3px;">${c.lbl} <span style="opacity:.75;">${n}</span></button>`;
+        return `<button onclick="_invSetCat('${c.k}')" style="background:${on ? '#0f172a' : '#ffffff'}; color:${on ? '#fff' : '#334155'}; border:1px solid ${on ? '#0f172a' : '#cbd5e1'}; border-radius:20px; padding:6px 13px; font-size:12.5px; font-weight:700; cursor:pointer; margin:3px;">${c.lbl} <span style="opacity:.75;">${n}</span></button>`;
     }).join('');
 
     const arts = _invArtsVisibles();

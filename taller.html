@@ -1874,7 +1874,7 @@ body{
 <script>var BC_UI=true;try{if(BC_UI&&localStorage.getItem('bc_ui_off')!=='1')document.documentElement.classList.add('bc-ui');}catch(e){if(BC_UI)document.documentElement.classList.add('bc-ui');}</script>
 <link rel="stylesheet" href="taller-ui-global.css?v=20270101-u3">
 <script>var BC_UNI=true;try{if(BC_UNI&&localStorage.getItem('bc_uni_off')!=='1')document.documentElement.classList.add('bc-uni');}catch(e){if(BC_UNI)document.documentElement.classList.add('bc-uni');}</script>
-<link rel="stylesheet" href="taller-uniforme.css?v=20270101-un5">
+<link rel="stylesheet" href="taller-uniforme.css?v=20270101-un6">
 <!-- Espaciado de formularios (regla del dueño 29-oct-2026; piloto 30-oct en 5 formularios): capa reversible. Apagar: BC_FESP=false o localStorage bc_fesp_off=1 -->
 <script>var BC_FESP=true;try{if(BC_FESP&&localStorage.getItem('bc_fesp_off')!=='1')document.documentElement.classList.add('bc-fesp');}catch(e){if(BC_FESP)document.documentElement.classList.add('bc-fesp');}</script>
 <link rel="stylesheet" href="bc-form-espaciado.css?v=20261101-e3">
@@ -3108,7 +3108,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- INVENTARIO -->
-            <div id="v-inventario" class="view">
+            <div id="v-inventario" class="view uni">
                 <h2 style="margin:0 0 12px; display:flex; align-items:center; gap:8px;"><i class="ti ti-packages" style="color:var(--blue-btn);"></i> Inventario</h2>
                 <div class="layout-inventario">
                     <div class="card">
@@ -3157,7 +3157,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- PIEZAS SOLICITADAS (panel central) -->
-            <div id="v-piezasSolicitadas" class="view">
+            <div id="v-piezasSolicitadas" class="view uni">
                 <h2 style="margin:0 0 14px;"><i class="ti ti-packages" style="color:#0891b2;"></i> Piezas Solicitadas</h2>
                 <div class="card">
                     <div class="ps-tabs" style="display:flex; gap:8px; margin-bottom:14px;">
@@ -3468,7 +3468,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- CATALOGO DE ARTICULOS -->
-            <div id="v-articulos" class="view">
+            <div id="v-articulos" class="view uni">
                 <h2 style="margin:0 0 12px; display:flex; align-items:center; gap:8px;"><i class="ti ti-package" style="color:var(--blue-btn);"></i> Artículos</h2>
                 <!-- CATÁLOGO DE ARTÍCULOS (INFO PLUS) — único catálogo del sistema -->
                 <div class="card" id="infoplusCard">
@@ -3477,7 +3477,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
                         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                             <span id="infoplusCount" style="font-size:13px; color:var(--text-muted);"></span>
                             <button class="btn btn-success" id="ipSyncBtn" style="font-size:13px;" onclick="sincronizarInfoplus(this)"><i class="ti ti-refresh"></i> Sincronizar Taller (Info Plus)</button>
-                            <label class="btn btn-blue" style="font-size:13px; cursor:pointer; margin:0;"><i class="ti ti-building-warehouse"></i> Cargar existencia Taller (CSV/HTML)
+                            <label class="btn btn-light" style="font-size:13px; cursor:pointer; margin:0;"><i class="ti ti-building-warehouse"></i> Cargar existencia Taller (CSV/HTML)
                                 <input type="file" id="tallerFile" accept=".csv,.html,.htm,text/csv,text/html" style="display:none;" onchange="importarExistenciaTaller(this)">
                             </label>
                             <label class="btn btn-light" style="font-size:13px; cursor:pointer; margin:0;"><i class="ti ti-upload"></i> Importar CSV
@@ -3499,7 +3499,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- COMPRAS (Proveedores + Compras anidados) -->
-            <div id="v-proveedores" class="view">
+            <div id="v-proveedores" class="view uni">
                 <h2 style="margin:0 0 12px; display:flex; align-items:center; gap:8px;"><i class="ti ti-truck-delivery" style="color:var(--blue-btn);"></i> Proveedores</h2>
                 <!-- Vista principal con TABS -->
                 <div id="prov-lista">
@@ -4042,7 +4042,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- ============= DESPACHO DE ALMACÉN ============= -->
-            <div id="v-despachos" class="view">
+            <div id="v-despachos" class="view uni">
                 <div class="card" style="margin-bottom:15px; border-left:4px solid #0891b2;">
                     <h2 style="margin:0 0 4px 0; font-size:18px;"><i class="ti ti-truck-delivery" style="color:#0891b2;"></i> Despacho de Almacén <button onclick="ayudaModulo('despachos')" title="Ayuda del módulo" style="background:none; border:none; cursor:pointer; color:#475569; font-size:16px; vertical-align:middle; padding:0 3px;"><i class="ti ti-info-circle"></i></button></h2>
                     <button class="btn btn-light" onclick="abrirAjusteRapido()" style="margin-top:10px;"><i class="ti ti-adjustments-alt"></i> Ajuste de inventario</button>
@@ -4080,7 +4080,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- ============= INVENTARIO FÍSICO ============= -->
-            <div id="v-invfisico" class="view">
+            <div id="v-invfisico" class="view uni">
                 <div class="card" style="margin-bottom:15px; border-left:4px solid #16a34a;">
                     <h2 style="margin:0 0 4px 0; font-size:18px;"><i class="ti ti-clipboard-check" style="color:#16a34a;"></i> Inventario Físico <span class="nav-badge-admin">ADMIN</span> <button onclick="ayudaModulo('invfisico')" title="Ayuda del módulo" style="background:none; border:none; cursor:pointer; color:#475569; font-size:16px; vertical-align:middle; padding:0 3px;"><i class="ti ti-info-circle"></i></button></h2>
                     <p style="color:var(--text-muted); font-size:13px; margin:0;">Cuente la mercancía real y cuádrela con Info Plus. Puede contar por almacén y por categoría, sin parar la venta: el sistema ajusta por <b>diferencia</b>, así que aunque se venda mientras cuenta, el faltante real no cambia. Puede dejarlo a medias y continuar otro día.</p>
@@ -4272,7 +4272,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
                     </div>
                 </div>
             </div>
-            <div id="v-liquidacion" class="view">
+            <div id="v-liquidacion" class="view uni">
                 <div class="card">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
                         <h3 style="margin:0;"><i class="ti ti-building-bank" style="color:#7c3aed;"></i> Liquidación de Aduana</h3>
@@ -4290,7 +4290,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
                             <button class="btn btn-light" style="padding:6px 12px;" onclick="_aduanaAgregarFila()"><i class="ti ti-plus"></i> Producto</button>
                             <button class="btn btn-light" style="padding:6px 12px; color:#7c3aed;" onclick="document.getElementById('aduanaArchivoInput').click()"><i class="ti ti-upload"></i> Subir PDF/Excel</button>
                             <input id="aduanaArchivoInput" type="file" accept="application/pdf,.pdf,.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" style="display:none;" onchange="_aduanaSubirArchivo(this.files[0]); this.value='';">
-                            <button class="btn btn-light" style="padding:6px 12px; color:#0891b2;" onclick="guardarLiquidacionAduana()"><i class="ti ti-device-floppy"></i> Guardar</button>
+                            <button class="btn btn-blue" style="padding:6px 12px;" onclick="guardarLiquidacionAduana()"><i class="ti ti-device-floppy"></i> Guardar</button>
                             <button class="btn btn-light" style="padding:6px 12px; color:#6d28d9;" onclick="abrirHistorialLiquidaciones()"><i class="ti ti-history"></i> Historial</button>
                             <button class="btn btn-light" style="padding:6px 12px; color:#b91c1c;" onclick="_aduanaLimpiar()"><i class="ti ti-trash"></i> Limpiar todo</button>
                         </div>
@@ -4348,7 +4348,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
                     </div>
                     <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap;">
                         <button class="btn btn-light" style="color:#15803d; border-color:#86efac;" onclick="exportarLiquidacionAduanaExcel()"><i class="ti ti-file-spreadsheet"></i> Excel</button>
-                        <button class="btn btn-blue" onclick="imprimirLiquidacionAduana()"><i class="ti ti-printer"></i> Imprimir</button>
+                        <button class="btn btn-light" onclick="imprimirLiquidacionAduana()"><i class="ti ti-printer"></i> Imprimir</button>
                         <button class="btn btn-dark" style="background:#0369a1;" onclick="abrirComparacionInfoPlus()"><i class="ti ti-git-compare"></i> Comparar con Info Plus →</button>
                     </div>
                 </div>
@@ -5464,8 +5464,8 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             <button class="btn btn-light" onclick="cerrarComparacionIP()">Cerrar</button>
             <button class="btn btn-light" style="color:#15803d; border-color:#86efac;" onclick="exportarComparacionIPExcel()"><i class="ti ti-file-spreadsheet"></i> Excel</button>
             <button class="btn btn-blue" onclick="imprimirComparacionIP()"><i class="ti ti-printer"></i> Imprimir</button>
-            <button class="btn btn-dark" style="background:#16a34a;" onclick="imprimirFormatoCompraIP()"><i class="ti ti-clipboard-list"></i> Formato compra IP</button>
-            <button class="btn btn-dark" style="background:#15803d;" onclick="exportarFormatoCompraIPExcel()"><i class="ti ti-file-spreadsheet"></i> Compra (Excel)</button>
+            <button class="btn btn-light" onclick="imprimirFormatoCompraIP()"><i class="ti ti-clipboard-list"></i> Formato compra IP</button>
+            <button class="btn btn-light" onclick="exportarFormatoCompraIPExcel()"><i class="ti ti-file-spreadsheet"></i> Compra (Excel)</button>
         </div>
     </div>
 </div>
@@ -5820,7 +5820,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 
 <!-- taller-app.min.js la genera scripts/minificar.sh (robot de GitHub al cambiar taller-app.js). El código fuente sigue en taller-app.js. -->
 <script defer src="crm-ortografia.js?v=20261102-or1"></script>
-<script defer src="taller-app.min.js?v=20270101-un2"></script>
+<script defer src="taller-app.min.js?v=20270101-un6"></script>
 <script defer src="crm-estilos.js?v=20261110-c1"></script>
 <script defer src="taller-app-movil.js?v=20261027-m3"></script>
 <script defer src="conta-base.js?v=20261108-cb2"></script>

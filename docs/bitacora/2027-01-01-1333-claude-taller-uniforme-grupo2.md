@@ -1,0 +1,12 @@
+# 01-ene-2027 · Taller uniforme, grupo 2: inventario y compras
+
+- **Pedido:** el estilo de Factura en todo el taller, por grupos; cada uno se enseña antes de publicar.
+- **Pantallas:** Inventario, Artículos, Compras y proveedores (con el proveedor y el lote abiertos), Despachos, Inventario físico, Piezas solicitadas y Liquidación de aduana. Llevan la clase `uni` en `taller.html`.
+- **Un solo naranja por pantalla:** Nueva compra, Nuevo lote, Sincronizar, Hacer despacho, Empezar a contar, Cuadrar, Guardar (liquidación). «Abrir», «Ver Lotes», «Continuar», «Cargar existencia» e «Imprimir» (liquidación) pasan a blanco.
+- **Pestañas y filtros elegidos:** oscuros. En el teléfono, Compras / Proveedores ahora dicen su nombre (antes solo el icono).
+- **Fuera:** franja roja del proveedor, encabezados azules del lote, barras de color de Piezas solicitadas, morado de Liquidación, dos botones verdes de «Comparar costos con Info Plus».
+- **Teléfono:** los botones de Despachos van de dos en dos; «Agregar equipo» ya no sale cortado.
+- **Archivos:** `taller-uniforme.css`, `taller.html`, `taller-app.js` (color del filtro de categorías del conteo) y su versión minificada.
+- **Pruebas:** mismos controles que en `main` para el dueño y para un empleado con permisos, en 12 estados, a 1280 y 390; sin desborde a 360. Pasan compra-liquidar, conteo-pantalla, despacho-vendedores, despacho-navarrete, hoja-conteo-imei, serie-articulo, traer-taller-compra y costo-pieza-oculto.
+- **Sin comprobar:** un iPhone real.
+- **Estado:** sin publicar.
