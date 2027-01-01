@@ -255,7 +255,7 @@
     docu.appendChild(el('div', 'bcpf-keys', '<span><kbd>F2</kbd> Buscar artículo</span><span><kbd>F9</kbd> Guardar</span><span><kbd>F10</kbd> Nueva prefactura</span>'));
     doc.addEventListener('keydown', function (e) {
       if (!v.classList.contains('active')) return;
-      if (e.key === 'F9') { e.preventDefault(); try { _rpGuardar(false); } catch (er) {} }
+      if (e.key === 'F9') { e.preventDefault(); guardarYa(false); }
       else if (e.key === 'F10') { e.preventDefault(); nueva(); }
     });
     R.mas = mas; R.res = q('.bcpf-res', mas);
@@ -273,6 +273,7 @@
 
     // Barra fija abajo (como STUDIO): Total · Imprimir · Guardar e imprimir · Guardar
     var bar = el('div', 'bcpf-bar', '<div class="bt"><span class="bl">Total</span><b class="bn">RD$ 0.00</b></div>' +
+      '<button type="button" class="bb bcan" hidden>Cancelar</button>' +
       '<button type="button" class="bb bimp" aria-label="Imprimir la prefactura" title="Imprimir"><i class="ti ti-printer" aria-hidden="true"></i></button>' +
       '<button type="button" class="bb bgi"><i class="ti ti-printer" aria-hidden="true"></i><span>Guardar e imprimir</span></button>' +
       '<button type="button" class="bb bg"><i class="ti ti-device-floppy" aria-hidden="true"></i><span>Guardar</span></button>' +
@@ -280,8 +281,9 @@
       '<span class="bfin" hidden>Ya facturada</span>');
     v.appendChild(bar); v.classList.add('bcpf-con-barra');
     R.bar = bar; R.bn = q('.bn', bar);
-    q('.bg', bar).addEventListener('click', function () { try { _rpGuardar(false); } catch (e) {} });
-    q('.bgi', bar).addEventListener('click', function () { try { _rpGuardar(true); } catch (e) {} });
+    q('.bg', bar).addEventListener('click', function () { guardarYa(false); });
+    q('.bgi', bar).addEventListener('click', function () { guardarYa(true); });
+    q('.bcan', bar).addEventListener('click', function () { cancelar(); });
     q('.bfac', bar).addEventListener('click', function () { var n = this.dataset.num; if (n && window.abrirCajaFactura) window.abrirCajaFactura(n); });
     q('.bimp', bar).addEventListener('click', function () { try { _rpImprimir(); } catch (e) {} });
     v.addEventListener('focusin', function (e) { if (e.target.matches('input,textarea,select') && matchMedia('(max-width: 760px)').matches) bar.classList.add('bcpf-oculta'); });
@@ -628,6 +630,9 @@
     // focusout), así que la barra se quedaba escondida. Después de cada pintado se vuelve a mirar quién tiene el foco.
     if (R.bar.classList.contains('bcpf-oculta')) { var af = doc.activeElement; if (!af || !doc.getElementById('v-recepcion').contains(af) || !af.matches('input,textarea,select')) R.bar.classList.remove('bcpf-oculta'); }
     R.bar.querySelector('.bfin').hidden = !facturada;
+    var bcan = R.bar.querySelector('.bcan'), hayA = hayAlgo(s); if (R.desh && (hayA || facturada)) quitarDesh();
+    bcan.hidden = !!facturada || !(hayA || R.desh); bcan.textContent = R.desh ? 'Deshacer' : 'Cancelar';
+    R.bar.classList.toggle('con-desh', !!R.desh); R.bar.querySelector('.bl').textContent = R.desh ? (R.desh.s && R.desh.s.codprefactura ? 'Prefactura ' + R.desh.s.codprefactura + ' sigue en Info Plus' : 'Prefactura cancelada') : 'Total';
     pintarFacturar(s, items, facturada, conEq || !!val('c_nombre') || !!val('c_whatsapp') || !!val('o_observaciones') || !!falla);
   }
 
@@ -653,6 +658,42 @@
     if (R.num) pintarCarrito(), pintarDoc();
   });
 
+  // «Cancelar» (dueño, 31-dic-2026: «ponlo smart»): limpia de una vez y el mismo botón dice «Deshacer» unos segundos, hasta que se empiece
+  // otra. Solo limpia aquí: la que ya está en Info Plus no se anula.
+  // Mientras se guarda no se puede.
+  function hayAlgo(s) { return !!((s && ((s.items && s.items.length) || s.codprefactura || s.ordenId || String(s.codcliente || '1') !== '1')) || ['c_nombre', 'c_whatsapp', 'c_cedula', 'c_rnc', 'e_marca', 'e_modelo', 'e_imei', 'o_falla', 'o_observaciones'].some(val)); }
+  function guardando() { try { return !!R.va || !!_rpGuardando; } catch (e) { return !!R.va; } }
+  function verGuardando() { var b = R.bar && R.bar.querySelector('.bcan'); if (b) b.disabled = guardando(); }
+  async function guardarYa(imprimir) { R.va = (R.va || 0) + 1; verGuardando(); try { await _rpGuardar(imprimir); } catch (e) {} finally { R.va--; verGuardando(); } }
+  doc.addEventListener('prefactura:guardar', function () { verGuardando(); setTimeout(verGuardando, 0); });
+  function cancelar() {
+    var s = st(); if (guardando()) return;
+    if (R.desh) { var v = R.desh; quitarDesh(); if (!hayAlgo(s)) reponer(v); return; }
+    if (!hayAlgo(s)) return;
+    var d = foto(s), alm = val('rxAlmacen'), ven = val('rxVendedor'); enBlanco(); if (!(s && s.codprefactura)) mismaTienda(alm, ven); R.porFacturar = ''; R.desh = d;
+    clearTimeout(R.tDesh); R.tDesh = setTimeout(function () { if (R.desh === d) { R.desh = null; pintarDoc(); } }, window.__bcpfDeshacer || 10000); pintarDoc();
+  }
+  function quitarDesh() { R.desh = null; clearTimeout(R.tDesh); }
+  // Todo lo escrito, solo en memoria y por unos segundos.
+  function foto(s) {
+    var campos = [].map.call(doc.querySelectorAll('#v-recepcion input[id], #v-recepcion textarea[id], #v-recepcion select[id]'), function (e) { return e.type === 'file' ? null : [e.id, e.value, !!e.checked]; }).filter(Boolean);
+    var chip = doc.getElementById('rxClienteChip'), alm = doc.getElementById('rxAlmacen'), patron = ''; try { patron = getPatternSequence() || ''; } catch (e) {}
+    return { s: s, campos: campos, chip: chip && chip.innerHTML, tocado: alm && alm.dataset.tocado, patron: patron, mas: R.mas && R.mas.open, com: R.com && R.com.open, leyendo: s && (s.nivelLee || s.nivelFalta) };
+  }
+  function reponer(d) {
+    d.campos.forEach(function (c) {
+      var e = doc.getElementById(c[0]); if (!e) return;
+      if (e.type === 'checkbox' || e.type === 'radio') e.checked = c[2];
+      else if (e.tagName !== 'SELECT' || [].some.call(e.options, function (o) { return o.value === c[1]; })) e.value = c[1];
+    });
+    var chip = doc.getElementById('rxClienteChip'), alm = doc.getElementById('rxAlmacen'); if (chip && d.chip != null) chip.innerHTML = d.chip; if (alm && d.tocado) alm.dataset.tocado = d.tocado;
+    try { toggleRncRecepcion(); togglePatternPanel(); if (d.patron) setPatternSequence(d.patron); } catch (e) {}
+    _rpState = d.s; if (R.mas) R.mas.open = !!d.mas; if (R.com) R.com.open = !!d.com;
+    try { _rpRenderCart(); _rpRenderResumen(); } catch (e) {}
+    if (d.s && d.leyendo && String(d.leyendo) === String(d.s.codcliente)) leerNivel(d.leyendo, 'nuevo');   // se canceló mientras se leía su precio
+    pintarCarrito(); pintarDoc();
+  }
+
   // «Nueva» / F10: empieza otra prefactura (pregunta si hay algo escrito)
   async function nueva() {
     var s = st();
@@ -661,6 +702,9 @@
       var ok = true; try { ok = await confirmar('¿Empezar una prefactura nueva?\n\nSe borra lo que no se ha guardado.'); } catch (e) { ok = confirm('¿Empezar una prefactura nueva?'); }
       if (!ok) return;
     }
+    enBlanco();
+  }
+  function enBlanco() {
     try { limpiarRecepcion(); } catch (e) {}
     try { _rpInit(); } catch (e) {}
     if (R.mas) { R.mas.open = false; delete R.mas.dataset.tocado; }
@@ -674,15 +718,18 @@
   // 21-oct-2026 (dueño, «Limpiar sola»): al guardar una prefactura SOLO de artículos, la pantalla queda lista para la siguiente.
   // Se conservan el almacén y el vendedor; «Facturar a» vuelve a CONTADO (1). La guardada se vuelve a ver con la lupa.
   // Con equipo no se toca: guardarRecepcion ya limpia y lleva a Órdenes.
-  function limpiarTrasGuardar(num, eraUpdate) {
-    var alm = val('rxAlmacen'), ven = val('rxVendedor');
-    try { limpiarRecepcion(); } catch (e) {}
-    try { _rpInit(); } catch (e) {}
+  function mismaTienda(alm, ven) {
     [['rxAlmacen', alm], ['rxVendedor', ven]].forEach(function (p) {
       var el = doc.getElementById(p[0]); if (!el || !p[1] || el.value === p[1]) return;
       if (![].some.call(el.options || [], function (o) { return o.value === p[1]; })) return;
       el.value = p[1]; el.dispatchEvent(new Event('change', { bubbles: true }));
     });
+  }
+  function limpiarTrasGuardar(num, eraUpdate) {
+    var alm = val('rxAlmacen'), ven = val('rxVendedor');
+    try { limpiarRecepcion(); } catch (e) {}
+    try { _rpInit(); } catch (e) {}
+    mismaTienda(alm, ven);
     if (R.mas) { R.mas.open = false; delete R.mas.dataset.tocado; }
     if (R.com) { R.com.open = false; delete R.com.dataset.abierto; }
     R.porFacturar = String(alm) === '7' ? String(num) : '';

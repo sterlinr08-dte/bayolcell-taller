@@ -80,7 +80,8 @@
       '.fx-pie{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}.bccf-der:has(#bccfLado:empty){display:none}#bccfLado{padding:0}#bccfLado .bccf-pago .bccf-seg{display:grid;grid-template-columns:1fr 1fr}#bccfLado>.bccf-lb2:first-child{margin-top:0}.fx-tot{border:1px solid rgba(15,23,42,.1);border-radius:16px;padding:16px;font-size:15px;color:#475569;align-self:start}.fx-tot div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-height:32px}.fx-tot b{color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}.fx-tot .t{display:none}',
       '.fx-tot{order:-1}.fx-desc{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0}.fx-desc .fx-pr{width:140px;flex:none}',
       '.modo-hecha #bccfTop,.modo-hecha #bccfTotales,.modo-fin #bccfTop,.modo-fin #bccfTotales,.modo-ya #bccfTop .fx-rap,.modo-ya #bccfTop .fx-busca{display:none}.modo-hecha #bccfLado{border:0;padding:0}',
-      '.fx-btns{display:grid;grid-template-columns:1fr 1.7fr;gap:10px}.bccf-pri.fx-solo{background:#fff!important;color:#b8401f!important;border:1.5px solid #c2410c!important;box-shadow:none}.fx-btns .bccf-pri{padding:0 10px;white-space:nowrap}.bccf-pri.fx-rojo{background:#fff!important;color:#b91c1c!important;border:1.5px solid #fca5a5!important;box-shadow:none;margin-top:10px}',
+      '.fx-can{min-height:54px;padding:0 14px;border:1px solid rgba(15,23,42,.14);border-radius:999px;background:#fff;color:#475569;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}.fx-can[hidden]{display:none}.fx-can:active{transform:scale(.97)}',
+      '.fx-btns{display:grid;grid-template-columns:1fr 1.7fr;gap:10px}.fx-btns:has(.fx-can:not([hidden])){grid-template-columns:auto 1fr 1.7fr}@media(max-width:480px){.fx-btns:has(.fx-can:not([hidden])){grid-template-columns:auto auto 1fr;gap:8px}.fx-btns:has(.fx-can:not([hidden])) .bccf-pri>i{display:none}.fx-btns .fx-can{padding:0 12px}}.bccf-pri.fx-solo{background:#fff!important;color:#b8401f!important;border:1.5px solid #c2410c!important;box-shadow:none}.fx-btns .bccf-pri{padding:0 10px;white-space:nowrap}.bccf-pri.fx-rojo{background:#fff!important;color:#b91c1c!important;border:1.5px solid #fca5a5!important;box-shadow:none;margin-top:10px}',
       '.fx-velo{position:fixed;inset:0;z-index:9990;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px}.fx-velo[hidden]{display:none}.fx-vent{background:#fff;border-radius:20px;width:100%;max-width:540px;max-height:min(720px,calc(100dvh - 32px));display:flex;flex-direction:column;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;box-shadow:0 24px 60px -20px rgba(15,23,42,.5)}.fx-vent,.fx-vent *{box-sizing:border-box}.fx-vent header{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 8px 18px;font-size:17px;font-weight:700;flex:none}.fx-vent .cu{padding:0 16px 16px;overflow:auto;min-height:0}.fx-vent .bccf-campo{margin:0 0 8px}.fx-vent .bccf-tabs{margin:0 0 10px}',
       '@container bccf (min-width:760px){',
       ' .fx-doc{padding:24px}.fx-c:first-child,.fx-c:has(.bccf-seg){grid-column:auto}#bccfLado .bccf-pago .bccf-seg{display:flex}.fx-dh .fx-b{flex:none}.fx-franja{grid-template-columns:minmax(0,1.5fr) minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1fr)}.fx-datos{grid-template-columns:repeat(3,minmax(0,1fr))}.fx-rap button{flex-direction:row;gap:8px}.fx-rap .tx{text-align:left}',
@@ -90,7 +91,7 @@
       ' #bccfLado .bccf-campo:has([data-k="detalle"]){grid-column:1/-1}#bccfLado .bccf-campo>i+input{padding-left:2px}#bccfLado .bccf-conf{text-align:left;white-space:nowrap;padding:0 12px!important;gap:8px;font-size:14px!important} #bccfLado .bccf-bill button{min-height:50px}#bccfLado .bccf-pago:has(.bccf-fila2) .bccf-bill{grid-column:1/-1}#bccfLado .bccf-pago:has(.bccf-fila2) .bccf-bill button{flex:0 1 132px}#bccfLado .bccf-dev{justify-content:flex-start;gap:10px;padding:2px 4px}#bccfLado .bccf-cuadre{justify-content:flex-start;gap:12px}#bccfLado .bccf-cuadre .bccf-otro{order:-1}',
       ' .fx-pie{grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr)}.fx-tot{order:0}.modo-hecha .fx-pie{grid-template-columns:1fr}',
       '}',
-      '@media(min-width:900px){#facturarContenido #bccfPie.bccf-pie{display:flex;align-items:center;gap:20px;position:fixed;z-index:60;bottom:0;left:50%;transform:translateX(-50%);width:min(1080px,100%);margin:0;border-radius:18px 18px 0 0;border-bottom:0}.bccf-fondo:has(+ #bccfPie.bccf-pie){padding-bottom:120px}#facturarContenido .bccf-pie .bccf-tot{margin:0;flex:1;justify-content:flex-start;gap:16px;align-items:center}#facturarContenido .bccf-pie .bccf-tot b{font-size:34px;font-weight:800;letter-spacing:-.02em}#facturarContenido .fx-btns{grid-template-columns:150px 230px!important}#facturarContenido .bccf-pie .bccf-nota{order:-1;margin:0}#facturarContenido .bccf-pie .bccf-kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:6px;font-size:12px;font-weight:600}#facturarContenido .bccf-pie .bccf-sig{width:auto;margin:0}}',
+      '@media(min-width:900px){#facturarContenido #bccfPie.bccf-pie{display:flex;align-items:center;gap:20px;position:fixed;z-index:60;bottom:0;left:50%;transform:translateX(-50%);width:min(1080px,100%);margin:0;border-radius:18px 18px 0 0;border-bottom:0}.bccf-fondo:has(+ #bccfPie.bccf-pie){padding-bottom:120px}#facturarContenido .bccf-pie .bccf-tot{margin:0;flex:1;justify-content:flex-start;gap:16px;align-items:center}#facturarContenido .bccf-pie .bccf-tot b{font-size:34px;font-weight:800;letter-spacing:-.02em}#facturarContenido .fx-btns{grid-template-columns:150px 230px!important}#facturarContenido .fx-btns:has(.fx-can:not([hidden])){grid-template-columns:auto 150px 230px!important}#facturarContenido .bccf-pie .bccf-nota{order:-1;margin:0}#facturarContenido .bccf-pie .bccf-kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:6px;font-size:12px;font-weight:600}#facturarContenido .bccf-pie .bccf-sig{width:auto;margin:0}}',
       // Fija, como la barra de Prefactura: «sticky» depende de quién se desplaza y en el teléfono no agarra.
       '@media(max-width:899px){#facturarContenido #bccfPie.bccf-pie{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0;border-radius:18px 18px 0 0;border-width:1px 0 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}.bccf-fondo:has(+ #bccfPie.bccf-pie){padding-bottom:180px}#facturarContenido .bccf-pie .bccf-tot{align-items:center;margin-bottom:8px}#facturarContenido .bccf-pie .bccf-tot b{font-size:clamp(22px,6.9vw,28px);font-weight:800;letter-spacing:-.02em}#facturarContenido .bccf-pie .bccf-tot{gap:12px}#facturarContenido .bccf-pie .bccf-nota{margin-top:6px}}',
       '@media(min-width:1025px){#facturarContenido #bccfPie.bccf-pie{left:calc(50% + var(--bcpf-menu,38px));width:min(1080px,calc(100% - 120px))}}',
@@ -253,6 +254,27 @@
   function aMedias() { var e = ESTADO; return !!(e.carro && e.carro.length && (e.tocado || !e.pref) && !e.fin && !e.ocupada && !e.duda); }
   function dejar() {
     return !aMedias() ? Promise.resolve(true) : Promise.resolve(typeof confirmar === 'function' ? confirmar('¿Dejar esta factura sin cobrar?', { ok: 'Dejarla' }) : true);
+  }
+  // «Cancelar» (dueño, 31-dic-2026: «ponlo smart»): limpia de una vez y el mismo botón dice «Deshacer» unos segundos, hasta que se empiece otra.
+  // Solo limpia aquí: en Info Plus no anula ni toca nada. Con una factura enviándose o en duda no sale: ya pudo gastar su NCF.
+  var _desh = null, _tDesh = 0;
+  function hayAlgo() { var e = ESTADO; return !!(e && (e.pref || (e.carro && e.carro.length) || (e.pagos && e.pagos.length) || e.cli.cod !== '1' || e.cli.nombre || e.cli.tel || e.cli.ced)); }
+  function trancada(e) { return !!(e.ocupada || e.duda || e.fin || _hecha); }
+  function verCancelar() {
+    if (_desh && (hayAlgo() || trancada(ESTADO))) { _desh = null; clearTimeout(_tDesh); }
+    var b = document.getElementById('bccfCancelar'); if (!b) return;
+    b.hidden = trancada(ESTADO) || !(hayAlgo() || _desh); var t = _desh ? 'Deshacer' : 'Cancelar'; if (b.textContent !== t) b.textContent = t;
+  }
+  function cancelar() {
+    if (_desh) { var v = _desh; _desh = null; clearTimeout(_tDesh); if (!hayAlgo() && !trancada(ESTADO)) reponer(v); return; }
+    var est = ESTADO; if (trancada(est) || !hayAlgo()) return;
+    clearTimeout(_tPagos); volverALista(); _desh = est; pintarPie(ESTADO.ultimo); clearTimeout(_tDesh);
+    _tDesh = setTimeout(function () { if (_desh !== est) return; _desh = null; if (!trancada(ESTADO)) pintarPie(ESTADO.ultimo); }, window.__bccfDeshacer || 10000);
+  }
+  // Vuelve a poner en pantalla una venta que se había soltado, tal como estaba y con su misma clave.
+  function reponer(est) {
+    if (!est.carro) { jalar(est.pref); return; }
+    ESTADO = est; est.ocupado = est.pendiente = false; est.edicion++; est.ultimo = local(); _hecha = ''; _topK = ''; marcar(); pintar(est.ultimo, true); preparar();
   }
   function nueva() { dejar().then(function (si) { if (si) volverALista(); }); }
   function jalar(num) { guardarDevuelta(); ESTADO = nuevo(num); _hecha = ''; _topK = ''; var v = document.getElementById('bccfVent'); if (v && !v.hidden) cerrarVent(v); marcar(); preparar(); }
@@ -618,18 +640,20 @@
   var PUNTOS = '<span class="bccf-pts" aria-hidden="true"><i></i><i></i><i></i></span>';
   function pintarPie(d) {
     var p = document.getElementById('bccfPie'); if (!p) return;
+    if (_desh && hayAlgo()) _desh = null;
     var total = d ? d.resumen.total : 0, listo = !!(d && d.listo && faltaRecibir() <= 0) && !_sucio, duda = !!(d && ESTADO && ESTADO.duda);
     if (duda) listo = false;
     var busca = duda && ESTADO.duda === 3 ? (ESTADO.conTicket === false ? 1 : 2) : 0;   // «Comprobando» sale en el botón que se tocó
     p.className = 'bccf-pie';
     p.innerHTML = '<div class="bccf-tot"><span>Total a cobrar' + (d && d.cajero ? '<small class="bccf-cobra">' + esc((d.caja || 'Caja') + ' · ' + nombreCorto(d.cajero).split(' ')[0]) + '</small>' : '') + (d && Number(d.resumen.descuento) > 0 ? '<small class="bccf-cobra">Descuento ' + rd(d.resumen.descuento, true) + '</small>' : '') + '</span><b' + (d ? '>' + rd(total, true) : ' style="color:#cbd5e1">RD$ 0.00') + '</b></div>' +
-      '<div class="fx-btns"><button type="button" class="bccf-pri fx-solo' + (busca === 1 ? ' bccf-ocup' : '') + '" id="bccfCobrar" ' + (listo ? '' : 'disabled') + '>' + (busca === 1 ? 'Comprobando' + PUNTOS : '<i class="ti ti-cash"></i>Cobrar<span class="bccf-kbd" style="background:rgba(15,23,42,.06)">F9</span>') + '</button>' +
+      '<div class="fx-btns"><button type="button" class="fx-can" id="bccfCancelar" hidden>Cancelar</button><button type="button" class="bccf-pri fx-solo' + (busca === 1 ? ' bccf-ocup' : '') + '" id="bccfCobrar" ' + (listo ? '' : 'disabled') + '>' + (busca === 1 ? 'Comprobando' + PUNTOS : '<i class="ti ti-cash"></i>Cobrar<span class="bccf-kbd" style="background:rgba(15,23,42,.06)">F9</span>') + '</button>' +
       '<button type="button" class="bccf-pri' + (busca === 2 ? ' bccf-ocup' : '') + '" id="bccfFacturar" title="Ctrl+Enter" ' + (listo ? '' : 'disabled') + '>' + (busca === 2 ? 'Comprobando' + PUNTOS : '<i class="ti ti-printer"></i>Cobrar e imprimir') + '</button></div>' +
-      '<div class="bccf-nota"><i class="ti ti-info-circle"></i>' + (duda ? (ESTADO.duda === 2 ? 'Factura creada · Avise al administrador' : ESTADO.duda === 3 ? 'No la facture otra vez' : 'No la facture otra vez · Avise al administrador') : !d || d.envio === undefined ? 'Factura real · Gasta un NCF' : d.envio ? 'Factura real · Gasta un NCF' : 'Envío apagado · Facture en Info Plus') + '</div>';
+      '<div class="bccf-nota"><i class="ti ti-info-circle"></i>' + (duda ? (ESTADO.duda === 2 ? 'Factura creada · Avise al administrador' : ESTADO.duda === 3 ? 'No la facture otra vez' : 'No la facture otra vez · Avise al administrador') : _desh ? (_desh.pref ? 'Prefactura ' + _desh.pref + ' sigue por cobrar' : 'Factura cancelada') : !d || d.envio === undefined ? 'Factura real · Gasta un NCF' : d.envio ? 'Factura real · Gasta un NCF' : 'Envío apagado · Facture en Info Plus') + '</div>';
     // 01-dic-2026 · Paso 2: el botón llama al envío real (infoplus-factura-enviar). El servidor lo tiene APAGADO hasta
     // que Dagoberto confirme y el dueño apruebe la primera factura; mientras tanto contesta «apagado» y no guarda nada.
     var bf = document.getElementById('bccfFacturar'), bc = document.getElementById('bccfCobrar');
     bf.onclick = function () { cobrar(true); }; bc.onclick = function () { cobrar(false); };
+    document.getElementById('bccfCancelar').onclick = cancelar; verCancelar();
     // El dueño no siempre quiere el ticket (24-dic-2026). La elección va con la venta: si termina después, se respeta igual.
     function cobrar(conTicket) {
       if (bf.disabled || ESTADO.duda || !ESTADO.ultimo || !ESTADO.ultimo.listo || faltaRecibir() > 0) return;
@@ -697,8 +721,7 @@
   function retomar(x) {
     if (_vuelven.indexOf(x) < 0) return;
     var antes = aMedias() ? ESTADO : null, est = x.est; guardarDevuelta(); clearTimeout(_tPagos);
-    _vuelven = _vuelven.filter(function (y) { return y !== x; }); ESTADO = est; if (antes) guardarVenta(antes, 'Sin cobrar'); pintarVuelven();
-    est.ocupado = est.pendiente = false; est.edicion++; est.ultimo = local(); _hecha = ''; _topK = ''; marcar(); pintar(est.ultimo, true); preparar();
+    _vuelven = _vuelven.filter(function (y) { return y !== x; }); ESTADO = est; if (antes) guardarVenta(antes, 'Sin cobrar'); pintarVuelven(); reponer(est);
   }
 
   // Sin respuesta clara, el sistema la busca solo y termina como una factura normal. Nadie tiene que ir a buscarla (dueño, 24-dic-2026).
@@ -707,11 +730,11 @@
   // «30 segundos es mucho» (dueño, 24-dic-2026): a los 6 s de tocar, la cajera puede seguir con otra.
   // «10 segundos como máximo»: a los 10 s la pantalla se libera sola. El sistema termina solo y avisa; el bloqueo sigue en el servidor.
   function permitirSeguir(est) {
-    est.ocupada = 1; clearTimeout(est.tSeguir); clearTimeout(est.tTope);
+    est.ocupada = 1; verCancelar(); clearTimeout(est.tSeguir); clearTimeout(est.tTope);
     est.tTope = setTimeout(function () { if (!est.ocupada || est !== ESTADO) return; volverALista(); aviso(nombreVenta(est) + ': le avisamos al terminar', 'info'); }, window.__bccfTope || 10000);
     est.tSeguir = setTimeout(function () { if (est.ocupada) { est.seguir = 1; pintarSeguir(est); } }, window.__bccfSeguir || 6000);
   }
-  function quitarSeguir(est) { est.ocupada = est.seguir = 0; clearTimeout(est.tSeguir); clearTimeout(est.tTope); var b = document.getElementById('bccfSeguir'); if (b && est === ESTADO) b.remove(); }
+  function quitarSeguir(est) { est.ocupada = est.seguir = 0; clearTimeout(est.tSeguir); clearTimeout(est.tTope); var b = document.getElementById('bccfSeguir'); if (b && est === ESTADO) b.remove(); verCancelar(); }
   function pintarSeguir(est) {
     var p = document.getElementById('bccfPie'), n = p && p.querySelector('.bccf-nota'); if (!n || !est.seguir || est !== ESTADO || document.getElementById('bccfSeguir')) return;
     n.innerHTML = '<i class="ti ti-info-circle"></i>Le avisamos al terminar';
@@ -1246,13 +1269,13 @@
     var el = document.getElementById('bccfDev'); if (!el) return;
     var f = faltaRecibir(), n = Number(ESTADO.recibido) || 0;
     el.className = 'bccf-dev' + (n && f > 0 ? ' mal' : ''); el.innerHTML = '<span>' + (n && f > 0 ? 'Falta' : 'Devuelta') + '</span><b>' + rd(n ? Math.abs(f) : 0, true) + '</b>';
-    pintarCuadre();
+    pintarCuadre(); verCancelar();
     if (!ESTADO.ocupado) apagar(!!ESTADO.duda || !(ESTADO.ultimo && ESTADO.ultimo.listo && f <= 0) || _sucio);
   }
   var _sucio = false;
   var _tPagos = null;
   // Cualquier cambio apaga «Facturar» hasta que el servidor vuelva a revisar.
-  function sucio() { _sucio = true; ESTADO.edicion++; apagar(true); }
+  function sucio() { _sucio = true; ESTADO.edicion++; apagar(true); verCancelar(); }
   // «ya»: al elegir la forma se pinta enseguida; el servidor la revisa detrás.
   function validarPagos(ya) {
     if (ya === true && ESTADO.ultimo) { var u = Object.assign({}, ESTADO.ultimo, { listo: false, errores: [] }); pintar(u); }
