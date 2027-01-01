@@ -268,6 +268,9 @@ html.bc-pf #v-recepcion .bcpf-bar .bg { background: linear-gradient(135deg, #cf4
 html.bc-pf #v-recepcion .bcpf-bar .bfac { background: linear-gradient(135deg, #cf4a22, #b8401f); border-color: #a33718; color: #fff; box-shadow: 0 4px 12px rgba(184,64,31,.32); }
 html.bc-pf #v-recepcion .bcpf-bar .bfac.junto { background: #0a0a0a; border-color: #0a0a0a; color: #fffefa; box-shadow: none; }
 html.bc-pf #v-recepcion .bcpf-bar .bb[hidden] { display: none; }
+/* También en .bcm-b: «Guardando» es más específico y la hacía más gruesa. */
+html.bc-pf #v-recepcion .bcpf-bar .bb .bcm-imp { width: 20px; height: 20px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html.bc-pf #v-recepcion .bcpf-bar .bb .bcm-imp svg { width: 24px; height: 12px; overflow: hidden; stroke-width: 2; }
 html.bc-pf #v-recepcion .bcpf-bar .bcan { color: #475569; font-weight: 600; }
 html.bc-pf #v-recepcion .bcpf-bar.con-desh .bn { display: none; }
 html.bc-pf #v-recepcion .bcpf-bar.con-desh .bl { text-transform: none; letter-spacing: 0; }
@@ -308,17 +311,15 @@ html.bc-pf #v-recepcion .pcli:active { transform: scale(.97); }
   html.bc-pf #v-recepcion .bcpf-q { flex-direction: column; justify-content: center; gap: 2px; min-height: 60px; padding: 6px 4px; border-radius: 12px; font-size: 13px; }
   html.bc-pf #v-recepcion.active .bcpf-bar { left: 0; transform: none; width: 100%; border-radius: 0; border-left: 0; border-right: 0; }
   html.bc-pf #v-recepcion .bcpf-bar.bcpf-oculta { transform: translateY(110%); }
-  /* 01-ene-2027: «Guardar» y «Guardar e imprimir» con su letrero; sin icono para que los tres quepan en una fila. */
-  html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-bar .bb { padding: 0 10px !important; font-size: 14px !important; white-space: nowrap; }
-  html.bc-pf #v-recepcion .bcpf-bar :is(.bg, .bgi) > i { display: none; }
-  html.bc-pf #v-recepcion .bcpf-bar .bgi { flex: 2 0 auto; }
+  html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-bar .bb { padding: 0 10px !important; white-space: nowrap; }
+  html.bc-pf #v-recepcion .bcpf-bar .bgi { flex: 1 0 auto; }
   html.bc-pf #v-recepcion .bcpf-bar .bfac.junto { flex: 1 1 100%; order: 9; }
   /* Dos filas siempre, como la de Factura: total arriba, botones abajo. Así «Cancelar» cabe y nada brinca. */
   html.bc-pf #v-recepcion.active .bcpf-bar { flex-wrap: wrap; background: rgba(255,254,250,.98); }
   html.bc-pf #v-recepcion .bcpf-bar .bt { flex: 1 1 100%; justify-content: space-between; }
   html.bc-pf #v-recepcion .bcpf-bar .bl { display: inline; text-transform: none; letter-spacing: 0; }
   html.bc-pf #v-recepcion .bcpf-bar .bn { font-size: 22px; }
-  html.bc-pf #v-recepcion .bcpf-bar .bg { flex: 2 0 auto; }
+  html.bc-pf #v-recepcion .bcpf-bar .bg { flex: 1 0 auto; }
   html.bc-pf #v-recepcion.bcpf-con-barra { padding-bottom: 150px; }
   html.bc-pf #v-recepcion.bcpf-con-barra:has(.bfac.junto:not([hidden])) { padding-bottom: 212px; }
 }

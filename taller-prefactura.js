@@ -271,18 +271,19 @@
     // 22-oct-2026 (dueño): «quitar Prefacturas realizadas». El historial queda en la ficha del cliente (pestaña Compras) y en la píldora «Prefacturas».
     if (titLista) { titLista.classList.add('bcpf-hist', 'bcpf-oculto'); var h = q('h3', titLista); if (h) h.lastChild.nodeValue = ' Prefacturas realizadas'; var hb = q('button[onclick*="_rpHistorial"]', titLista); if (hb) hb.classList.add('bcpf-oculto'); } // «Historial de prefacturas» repetía la píldora «Prefacturas»
 
-    // Barra fija abajo: Total · Cancelar · Guardar · Guardar e imprimir (dueño, 01-ene-2027: «quita las dos impresoras»).
+    // Barra fija abajo: Total · Cancelar · Guardar · Guardar con la impresora (dueño, 01-ene-2027: «guardar más el icono de la
+    // impresora y la animación de imprimir»). La hoja de abajo va en su propio svg para que salga por la ranura.
     var bar = el('div', 'bcpf-bar', '<div class="bt"><span class="bl">Total</span><b class="bn">RD$ 0.00</b></div>' +
       '<button type="button" class="bb bcan" hidden>Cancelar</button>' +
       '<button type="button" class="bb bg"><i class="ti ti-device-floppy" aria-hidden="true"></i><span>Guardar</span></button>' +
-      '<button type="button" class="bb bgi"><i class="ti ti-printer" aria-hidden="true"></i><span>Guardar e imprimir</span></button>' +
+      '<button type="button" class="bb bgi">' + IMPRESORA + '<span>Guardar</span></button>' +
       '<button type="button" class="bb bfac" hidden><i class="ti ti-receipt" aria-hidden="true"></i><span></span></button>' +
       '<span class="bfin" hidden>Ya facturada</span>');
     v.appendChild(bar); v.classList.add('bcpf-con-barra');
     R.bar = bar; R.bn = q('.bn', bar);
     q('.bg', bar).addEventListener('click', function () { guardarYa(false); });
     // Facturada o sin cambios: solo imprime. Así no se vuelve a mandar a Info Plus ni por WhatsApp al cliente.
-    q('.bgi', bar).addEventListener('click', function () { if (soloImprimir(st())) { try { _rpImprimir(); } catch (e) {} } else guardarYa(true); });
+    q('.bgi', bar).addEventListener('click', function () { if (soloImprimir(st())) { try { if (window.bcMov && window.bcMov.imprime) window.bcMov.imprime(this); _rpImprimir(); } catch (e) {} } else guardarYa(true); });
     q('.bcan', bar).addEventListener('click', function () { cancelar(); });
     q('.bfac', bar).addEventListener('click', function () { var n = this.dataset.num; if (n && window.abrirCajaFactura) window.abrirCajaFactura(n); });
     v.addEventListener('focusin', function (e) { if (e.target.matches('input,textarea,select') && matchMedia('(max-width: 760px)').matches) bar.classList.add('bcpf-oculta'); });
@@ -391,6 +392,8 @@
     if (b) abrirImei(Number(b.getAttribute('data-imei')));
   });
   doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarImei(); });
+  var IMPRESORA = '<svg class="bcm-imp" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 17h2a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2M17 9V5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v4"/>' +
+    '<svg x="0" y="12" width="24" height="12" viewBox="0 12 24 12"><path class="hoja" d="M7 15a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/></svg></svg>';
   function filaStock(it) {
     var s = null; try { s = _rpStockItem(it); } catch (e) {}
     if (s === null || Number(it.cant) <= s) return '';
@@ -627,7 +630,7 @@
         // 22-oct-2026 (dueño): Info Plus no toma cambios de descuento ni de comentario en una prefactura ya enviada.
         '<div class="t-aviso"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Esta prefactura no se modificará en Info Plus. Los cambios quedan solo en este sistema.</div>'
         : 'No cobra ni descuenta inventario: se factura en Info Plus.');
-    var bgi = R.bar.querySelector('.bgi'), bgt = bgi.querySelector('span:not(.bcm-b)'); bgi.hidden = false; if (bgt) bgt.textContent = facturada ? 'Imprimir' : 'Guardar e imprimir';
+    var bgi = R.bar.querySelector('.bgi'), bgt = bgi.querySelector('span:not(.bcm-b)'); bgi.hidden = false; if (bgt) bgt.textContent = facturada ? 'Imprimir' : 'Guardar'; bgi.title = facturada ? 'Imprimir' : 'Guardar e imprimir'; bgi.setAttribute('aria-label', bgi.title);
     R.bar.querySelector('.bg').hidden = !!facturada;
     // 23-oct-2026 (dueño: «cuando pongo descuento el botón de guardar e imprimir desaparece»): al cambiar precio,
     // cantidad o descuento se redibuja el carrito y el campo con el foco desaparece sin avisar (el navegador no manda
