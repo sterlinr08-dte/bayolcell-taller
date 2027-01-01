@@ -310,6 +310,20 @@ function toast(msg, tipo) {
 }
 function toastError(msg) { toast(msg, 'error'); }
 
+// Copiar (dueño, 01-ene-2027): el mismo botón dice «Copiado», y solo si de verdad copió. «dice» es el aviso de los botones sin texto.
+function bcCopiar(btn, texto, dice) {
+    const t = String(texto || '');
+    const vieja = () => { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px;'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch(_) {} ta.remove(); return ok; };
+    const va = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(() => true, vieja) : Promise.resolve(vieja());
+    return va.then(ok => {
+        if(!ok) { toast('No se pudo copiar', 'error'); return false; }
+        const habla = window.bcMov && bcMov.copiado && btn, conTexto = !!(btn && btn.textContent.trim());
+        if(habla) bcMov.copiado(btn);
+        if(!habla || !conTexto) toast(dice || 'Copiado');
+        return true;
+    });
+}
+
 // Modal de confirmación (reemplaza confirm()). Devuelve una Promise<boolean>.
 function confirmar(mensaje, opciones) {
     opciones = opciones || {};
@@ -7967,7 +7981,7 @@ function _eqStyles() {
       .eq-cod{font-size:12px;font-weight:800;color:#e31e24;} .eq-mk{color:#64748b;font-weight:700;margin-left:4px;text-transform:uppercase;}
       .eq-name{font-size:14.5px;font-weight:800;color:#0f172a;text-transform:uppercase;line-height:1.15;}
       .eq-meta{font-size:11.5px;color:#475569;margin-top:1px;}
-      .eq-imei code{font-size:12.5px;color:#0f172a;font-weight:600;} .eq-copy{cursor:pointer;color:#94a3b8;margin-left:6px;} .eq-copy:hover{color:#0369a1;}
+      .eq-imei code{font-size:12.5px;color:#0f172a;font-weight:600;} .eq-imei>div:first-child{white-space:nowrap;} .eq-copy{width:44px;height:44px;border:0;background:none;padding:0;margin:-14px -14px -14px -8px !important;font-size:14px;line-height:1;vertical-align:middle;cursor:pointer;color:#64748b;} .eq-copy:hover{color:#0369a1;}
       .eq-vb{display:inline-block;font-size:10px;font-weight:800;padding:1px 8px;border-radius:999px;margin-top:4px;}
       .eq-vb.ok{background:#dcfce7;color:#166534;} .eq-vb.serial{background:#f1f5f9;color:#475569;} .eq-vb.no{background:#fee2e2;color:#b91c1c;} .eq-vb.gar{background:#fef3c7;color:#92400e;}
       .eq-notas{font-size:11.5px;color:#475569;text-transform:uppercase;} .eq-costo{font-size:15px;font-weight:800;color:#0f172a;text-align:right;}
@@ -7981,7 +7995,7 @@ function _eqStyles() {
     document.head.appendChild(s);
 }
 function _eqImeiOk(imei) { return /^\d{15}$/.test((imei || '').trim()); }
-function _eqCopy(imei) { try { navigator.clipboard.writeText(imei); } catch(_) {} toast('✓ IMEI copiado.'); }
+function _eqCopy(imei, btn) { return bcCopiar(btn, imei, 'IMEI copiado'); }
 function _eqChip(k) { _eqLote.chip = (_eqLote.chip === k ? '' : k); _eqLote.page = 1; renderEquiposLote(); }
 function _eqPage(p) { _eqLote.page = p; renderEquiposLote(); const c = document.getElementById('equiposLoteTable'); if(c) c.scrollIntoView({ block: 'nearest' }); }
 function _eqSize(s) { _eqLote.size = Number(s) || 20; _eqLote.page = 1; renderEquiposLote(); }
@@ -8026,7 +8040,7 @@ function _eqCardRow(e, esAdmin) {
           <div class="eq-meta">${cap ? `<i class="ti ti-device-mobile"></i> ${escapeHtml(cap)}` : ''}${_eqColorReal(e) ? `  ·  <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:50%;background:${_eqColorHex(_eqColorReal(e), e.modelo)};border:1px solid rgba(0,0,0,.2);display:inline-block;"></span>${escapeHtml(_eqColorReal(e))}</span>` : ''}${precio > 0 ? `  ·  <b style="color:#16a34a;">${money(precio)}</b>` : ''}${gar}</div>
         </div>
       </div>
-      <div class="eq-imei"><div><code>${escapeHtml(imei || '—')}</code>${imei ? ` <i class="ti ti-copy eq-copy" title="Copiar" onclick="_eqCopy('${escapeHtml(imei).replace(/'/g, '')}')"></i>` : ''}</div>${imeiBadge}</div>
+      <div class="eq-imei"><div><code>${escapeHtml(imei || '—')}</code>${imei ? ` <button type="button" class="eq-copy" title="Copiar IMEI" aria-label="Copiar IMEI" onclick="_eqCopy('${escapeHtml(imei).replace(/'/g, '')}', this)"><i class="ti ti-copy"></i></button>` : ''}</div>${imeiBadge}</div>
       <div class="eq-notas">${e.notas_diagnostico ? escapeHtml(e.notas_diagnostico) : '<span style="color:#cbd5e1;">—</span>'}</div>
       ${esAdmin ? `<div class="eq-costo">${money(e.costo_compra)}</div>` : '<div></div>'}
       <div class="eq-acc">
@@ -19620,7 +19634,7 @@ async function verFichaDespacho(equipoId) {
           <div class="fe-id">
             <div class="fe-titlerow"><h1 class="fe-title">${titulo}</h1><span class="fe-num">#${nEnLote}</span><span class="fe-badge" style="background:${estBadge.bg};color:${estBadge.c};"><i class="ti ti-circle-check"></i> ${esVendido ? 'DESPACHADO' : 'LISTO PARA VENTA'}${esVendido && eq.completado ? ' · REGISTRO CERRADO' : ''}</span></div>
             <div class="fe-sub">${escapeHtml(((eq.marca || '') + ' ' + (eq.modelo || '')).trim())}</div>
-            <div class="fe-idline"><i class="ti ti-device-mobile"></i> IMEI <b>${escapeHtml(eq.imei || '—')}</b> <button type="button" class="fe-copy" title="Copiar IMEI" onclick="navigator.clipboard&&navigator.clipboard.writeText('${escapeHtml(eq.imei || '')}');if(typeof toast==='function')toast('IMEI copiado');"><i class="ti ti-copy"></i></button>${eq.serial ? `<span class="fe-sep"></span>Serial <b>${escapeHtml(eq.serial)}</b>` : ''}</div>
+            <div class="fe-idline"><i class="ti ti-device-mobile"></i> IMEI <b>${escapeHtml(eq.imei || '—')}</b> <button type="button" class="fe-copy" title="Copiar IMEI" aria-label="Copiar IMEI" onclick="_eqCopy('${escapeHtml(eq.imei || '')}', this)"><i class="ti ti-copy"></i></button>${eq.serial ? `<span class="fe-sep"></span>Serial <b>${escapeHtml(eq.serial)}</b>` : ''}</div>
             <div class="fe-idline2">Tomado ${_fmtFecha(eq.creado_en)}${(tecNombre && tecNombre !== 'Sin asignar') ? ` · por <span class="fe-por">${escapeHtml(tecNombre)}</span>` : ''}</div>
           </div>
           <div class="fe-proc">
@@ -19798,7 +19812,8 @@ function _feStyles() {
     .fe-sub{font-size:12.5px;margin-top:2px;}
     .fe-idline{margin-top:8px;font-size:13px;gap:5px;}
     .fe-idline b{font-variant-numeric:tabular-nums;letter-spacing:.01em;}
-    .fe-copy{border:none;background:none;color:#64748b;cursor:pointer;padding:2px 4px;border-radius:6px;font-size:14px;line-height:1;}
+    .fe-copy::after{content:'';position:absolute;inset:-14px -12px;}
+    .fe-copy{position:relative;border:none;background:none;color:#64748b;cursor:pointer;padding:2px 4px;border-radius:6px;font-size:14px;line-height:1;}
     .fe-copy:hover{background:#f1f5f9;color:#0f172a;}
     .fe-sep{width:1px;height:12px;background:#e2e8f0;margin:0 6px;}
     .fe-idline2{margin-top:3px;font-size:12px;}
@@ -22810,7 +22825,8 @@ let _rpEnviandoWa = false;
 // 23-oct-2026 (dueño): el botón de WhatsApp de la Prefactura manda las CUENTAS DE PAGO del negocio (Configuración → Datos del taller).
 // Mismo camino que la prefactura: línea de la sucursal del almacén y chat del cliente. Solo texto libre, así que el cliente
 // debe habernos escrito en las últimas 24 h (regla de Meta); si no, se avisa en pantalla y no se envía nada.
-async function _rpEnviarCuentasWhatsApp() {
+// Devuelve true solo si salió: con eso el botón dice «Enviado» (dueño, 01-ene-2027).
+async function _rpEnviarCuentasWhatsApp(conBoton) {
     if(_rpEnviandoWa) return;
     const g = id => (document.getElementById(id)?.value || '').trim();
     const cuentas = ((cache.configTaller && cache.configTaller.cuentas_pago) || '').trim();
@@ -22857,7 +22873,8 @@ async function _rpEnviarCuentasWhatsApp() {
             if(!h.abierto && /template|plantilla|132001|not found|does not exist/i.test(String(msg))) { _rpAvisoEscribanos(linea, suc, wa); return; }
             throw new Error(msg);
         }
-        toast('Cuentas de pago enviadas por WhatsApp desde ' + linea.nombre + ' (' + suc + ').');
+        if(!conBoton) toast('Cuentas enviadas');
+        return true;
     } catch(e) { logError('enviar cuentas WhatsApp', e); toastError(getFriendlyError(e, 'No se pudieron enviar las cuentas.')); }
     finally { _rpEnviandoWa = false; }
 }
@@ -22875,7 +22892,7 @@ function _rpAvisoEscribanos(linea, suc, waCliente) {
         <p style="margin:0 0 14px; color:#475569; font-size:14px; line-height:1.45;">WhatsApp solo deja mandar las cuentas si el cliente nos escribe primero. Dígale que escriba a la línea <b>${escapeHtml((linea && linea.nombre) || '')} (${escapeHtml(suc || '')})</b> o que escanee el código. En cuanto escriba, vuelva a tocar «Enviar cuentas de pago».</p>
         <div style="font:700 26px/1 ui-monospace, Menlo, monospace; letter-spacing:.01em; margin:0 0 10px;">${escapeHtml(bonito)}</div>
         <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:14px;">
-            <button class="btn btn-light" style="min-height:46px;" onclick="navigator.clipboard&&navigator.clipboard.writeText('${escapeHtml(bonito)}').then(()=>toast('Número copiado.'))"><i class="ti ti-copy"></i> Copiar número</button>
+            <button class="btn btn-light" style="min-height:46px;" onclick="bcCopiar(this, '${escapeHtml(bonito)}')"><i class="ti ti-copy"></i> Copiar número</button>
             <button class="btn btn-light" style="min-height:46px;" onclick="document.getElementById('modalRpEscribanos').remove(); _rpEnviarCuentasWhatsApp();"><i class="ti ti-refresh"></i> Ya escribió, enviar</button>
         </div>
         <div id="rpEscribanosQr" style="display:inline-block; padding:10px; background:#fff; border:1px solid #e5e7eb; border-radius:12px;"></div>
@@ -31102,7 +31119,8 @@ async function anularAbono(pagoId) {
     if(!(isAdminUser() || tienePermiso('financiamientos_eliminar'))) { toast('Solo quien tiene permiso de eliminar puede anular abonos.', 'error'); return; }
     const p = (_finCache.pagos || []).find(x => x.id === pagoId);
     if(!p) return;
-    if(!confirm(`¿Anular el abono #${p.recibo || ''} de ${money(p.monto)}?`)) return;
+    // La ventana del taller, no la del navegador: así el botón rojo se mantiene presionado (taller-mejoras-ref.js).
+    if(!await confirmar(`¿Anular el abono #${p.recibo || ''} de ${money(p.monto)}?`, { ok: 'Anular' })) return;
     try {
         const finId = p.financiamiento_id;
         const { error } = await supabaseClient.from('financiamiento_pagos').delete().eq('id', pagoId);
