@@ -22307,6 +22307,9 @@ function _rpStockItem(it) {
     const ex = (a.existencias && typeof a.existencias === 'object') ? a.existencias : {};
     return Number(ex[alm]) || 0;
 }
+// 01-ene-2027 (dueño: «en prefactura permita prefacturar con existencia en 0 pero facturar no»): en 0 se prefactura con aviso.
+// El que lleva IMEI no: su IMEI tiene que estar en la tienda. La factura la frena el servidor (factura-armar.ts).
+function _rpEnCero(it) { const s = _rpStockItem(it); return s !== null && s <= 0 && !it.serial; }
 function _rpAlmNombre() { const alm = document.getElementById('rxAlmacen')?.value || '1'; return INFOPLUS_ALMACENES[alm] || ('almacén ' + alm); }
 function _rpAgregar() {
     if(!_rpState) _rpInit();
@@ -22367,7 +22370,7 @@ async function _rpAgregarArticulo(a) {
             if(serial && !it.serial) { it.serial = true; it.imeis = it.imeis || []; it.cant = (it.imeis || []).length; }
             else if(!serial && it.serial && !(it.imeis || []).length) { it.serial = false; delete it.imeis; it.cant = 1; }
             const stock = _rpStockItem(it);
-            if(stock !== null && stock <= 0) toast(`Sin stock en ${_rpAlmNombre()}`, 'error');
+            if(stock !== null && stock <= 0) toast(_rpEnCero(it) ? 'Sin existencia: no se podrá facturar' : `Sin stock en ${_rpAlmNombre()}`, 'error');
             _rpRenderCart(); _rpRenderResumen();
             if(serial && !(it.imeis || []).length) { const idx = _rpState.items.indexOf(it); try { document.dispatchEvent(new CustomEvent('rp:serial', { detail: { i: idx } })); } catch(e) {} setTimeout(() => document.getElementById('rpImei_' + idx)?.focus(), 60); }
         })();
@@ -22435,7 +22438,7 @@ function _rpProblemasFactura() {
     (_rpState?.items || []).forEach(it => {
         if(it.serial && !(it.imeis || []).length) probs.push(`"${it.desc}" necesita al menos un IMEI.`);
         const stock = _rpStockItem(it);
-        if(stock !== null && Number(it.cant) > stock) probs.push(`"${it.desc}": pide ${it.cant} y hay ${stock} en ${_rpAlmNombre()}.`);
+        if(stock !== null && Number(it.cant) > stock && !_rpEnCero(it)) probs.push(`"${it.desc}": pide ${it.cant} y hay ${stock} en ${_rpAlmNombre()}.`);
     });
     // 24-oct-2026 (auditoría): el tope de descuento se vuelve a comprobar aquí, porque al quitar un artículo o bajar
     // un precio después de escribir el descuento en pesos, el % real podía quedar por encima del tope.
@@ -22474,6 +22477,7 @@ function _rpFilaImeis(it, i) {
 function _rpFilaStock(it) {
     const stock = _rpStockItem(it);
     if(stock === null || Number(it.cant) <= stock) return '';
+    if(_rpEnCero(it)) return `<tr><td></td><td colspan="5" style="padding-top:0;"><div style="font-size:13px;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:8px;"><i class="ti ti-alert-triangle"></i> Sin existencia: no se podrá facturar</div></td></tr>`;
     return `<tr><td></td><td colspan="5" style="padding-top:0;"><div style="font-size:11.5px;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:5px 8px;"><i class="ti ti-alert-triangle"></i> Solo hay ${stock} en ${escapeHtml(_rpAlmNombre())}. No se puede facturar esta cantidad.</div></td></tr>`;
 }
 function _rpDesc(i, v) { _rpState.items[i].desc = (v || '').trim() || _rpState.items[i].desc; _rpMarcarCambio(); _rpRenderResumen(); }
@@ -22488,7 +22492,7 @@ async function _rpAgregarServicio() {
     _rpMarcarCambio(); _rpRenderCart(); _rpRenderResumen();
 }
 // 23-oct-2026 (dueño: «no debería de sumar si lo hay dos»): la cantidad nunca pasa de la existencia del almacén.
-// Si se pide más, se queda en lo que hay y se avisa. Con existencia 0 se deja 1 y el aviso rojo de la fila bloquea el guardado.
+// Si se pide más, se queda en lo que hay y se avisa. Con existencia 0 se deja la cantidad pedida, con aviso en la fila (01-ene-2027).
 function _rpCant(i, v) {
     const it = _rpState.items[i]; let n = Math.max(1, parseInt(v) || 1);
     const s = _rpStockItem(it);
