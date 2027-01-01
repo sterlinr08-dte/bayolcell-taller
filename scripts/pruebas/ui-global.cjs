@@ -36,8 +36,8 @@ async function abrir(b, W, sinChart) {
       const i = [...document.querySelectorAll('#cfgContentGeneral .bcInfoI')].filter(e => e.offsetParent); o.infoI = i.length;
       if (i[0]) { i[0].click(); await new Promise(r => setTimeout(r, 50)); const t = document.getElementById('bcInfoTip'); o.tip = t ? t.textContent.slice(0, 40) : ''; document.body.click(); o.tipCerrado = !document.getElementById('bcInfoTip'); }
       nav('reportes'); await new Promise(r => setTimeout(r, 600));
-      const kg = document.querySelector('#v-reportes .kpi-grid'); o.kpiCols = kg ? getComputedStyle(kg).gridTemplateColumns.split(' ').filter(x => x !== '0px').length : 0;
-      o.cobro = (document.querySelector('#reporteCobros .kpi-box strong') || {}).textContent;
+      const kg = document.querySelector('#v-reportes .rp-t'); o.kpiCols = kg ? getComputedStyle(kg).gridTemplateColumns.split(' ').filter(x => x !== '0px').length : 0;
+      o.cobro = (document.querySelector('#reporteCobros .rp-total') || {}).textContent;
       o.desborde = document.documentElement.scrollWidth > innerWidth + 1;
       return o; });
     ok(r.capa, W + ' capa bc-ui activa');
@@ -50,7 +50,7 @@ async function abrir(b, W, sinChart) {
     ok(r.campos.every(c => c[0] >= 48 && c[1] >= 16), W + ' campos 48 px / 16 px (' + r.campos.length + ')');
     ok(r.guardar >= 54, W + ' botón Guardar ' + r.guardar + ' px');
     ok(r.notaDatosOculta && r.infoI >= 3 && r.tip && r.tipCerrado, W + ' ayudas detrás de la ⓘ (' + r.infoI + ', «' + r.tip + '…»)');
-    ok(r.kpiCols >= 2, W + ' KPI de Reportes en ' + r.kpiCols + ' columnas');
+    ok(r.kpiCols >= 2, W + ' cifras de Reportes en ' + r.kpiCols + ' columnas');
     ok(r.cobro === 'RD$ 0.00', W + ' dinero con formato «' + r.cobro + '»');
     ok(!r.desborde, W + ' sin desplazamiento horizontal');
     ok(p.errs.length === 0, W + ' sin errores de JavaScript ' + JSON.stringify(p.errs));

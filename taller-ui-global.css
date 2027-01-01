@@ -116,19 +116,10 @@ html.bc-ui body .view .kpi-box small { letter-spacing: .03em; color: #64748b; li
   html.bc-ui body .view .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   html.bc-ui body .view .kpi-box strong { font-size: 18px; }
 }
-/* Gráfica de Reportes: alto fijo para que no salte al pintarse */
-html.bc-ui body #v-reportes #repCanvas { height: 260px !important; max-height: 260px; }
-html.bc-ui body #v-reportes #reporteContenido .card:has(> #repCanvas) { min-height: 320px; }
-/* Tablas anchas de Reportes y Estadísticas: se desplazan dentro de su tarjeta, nunca la pantalla entera */
-html.bc-ui body :is(#v-reportes, #v-estadisticas) :is(.table-wrap, div[style*="overflow-x:auto"]) { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-html.bc-ui body :is(#v-reportes, #v-estadisticas) td { white-space: nowrap; }
-html.bc-ui body :is(#v-reportes, #v-estadisticas) td:nth-child(2) { white-space: normal; min-width: 140px; }
-/* Selector de técnico: etiqueta encima y campo a lo ancho en el celular */
-@media (max-width: 600px) {
-  html.bc-ui body #v-reportes .card:has(> div > #rep_tecnico) > div { flex-direction: column; align-items: stretch !important; gap: 6px !important; }
-  html.bc-ui body #v-reportes #rep_tecnico { max-width: none !important; min-width: 0 !important; width: 100%; }
-}
-
+/* Tablas anchas de Estadísticas: se desplazan dentro de su tarjeta, nunca la pantalla entera */
+html.bc-ui body #v-estadisticas :is(.table-wrap, div[style*="overflow-x:auto"]) { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+html.bc-ui body #v-estadisticas td { white-space: nowrap; }
+html.bc-ui body #v-estadisticas td:nth-child(2) { white-space: normal; min-width: 140px; }
 /* ── 7. Configuración: pestañas, formularios en orden (DESIGN.md §4b) ──────── */
 /* Pestañas como control segmentado de píldoras; en el celular se desplazan de lado, sin apretar el texto */
 html.bc-ui body #v-configuracion > div:has(> .cfg-main-tab) {

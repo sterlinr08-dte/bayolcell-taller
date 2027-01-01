@@ -1,0 +1,76 @@
+/* taller-ui-reportes.css — Reportes (#v-reportes). 01-ene-2027, cinco directrices visuales del dueño.
+   El período arriba manda en toda la pantalla; lo cobrado es lo que resalta; en PC, el taller va a la derecha.
+   «#v-reportes» repetido solo sube la especificidad, para ganarle a taller-visual-polish y taller-ui-global. */
+#v-reportes { --rp-b: rgba(15,23,42,.14); --rp-l: rgba(15,23,42,.08); --rp-t: #0f172a; --rp-g: #475569; color: var(--rp-t); font-size: 15px; line-height: 20px; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes h2 { margin: 0 0 16px !important; font-size: 22px !important; line-height: 28px; color: var(--rp-t) !important; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes h3 { display: flex; align-items: center; gap: 8px; margin: 0 !important; font-size: 16px !important; line-height: 24px; color: var(--rp-t) !important; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes h4 { margin: 0 0 12px !important; font-size: 14px !important; line-height: 20px; font-weight: 600 !important; color: var(--rp-g) !important; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes p { margin: 0; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-m { color: var(--rp-g); font-size: 14px; line-height: 20px; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-nota:not(.bcInfoOculto) { color: var(--rp-g); font-size: 13px; }
+
+/* Período */
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes #reportePeriodo { display: grid; gap: 8px; margin-bottom: 16px; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-per { display: flex; flex-wrap: wrap; gap: 8px; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-fec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end; max-width: 480px; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-fec label { display: grid; gap: 4px; margin: 0; min-width: 0; font-size: 13px; font-weight: 500; color: var(--rp-g); }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-fec .btn { grid-column: 1 / -1; min-height: 48px !important; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes :is(input, select) { width: 100% !important; min-width: 0 !important; max-width: none !important; height: 48px !important; min-height: 48px !important; margin: 0 !important; padding: 0 12px; border: 1px solid var(--rp-b) !important; border-radius: 12px !important; background-color: #fff !important; color: var(--rp-t) !important; font-size: 16px !important; box-shadow: none !important; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes select[hidden] { display: none !important; }
+
+/* Botones */
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px !important; margin: 0 !important; padding: 0 16px !important; border: 1px solid var(--rp-b) !important; border-radius: 22px !important; background: #fff !important; color: var(--rp-t) !important; font-size: 14px !important; font-weight: 600 !important; box-shadow: none !important; text-shadow: none !important; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .btn[aria-pressed="true"] { border-color: var(--rp-t) !important; background: var(--rp-t) !important; color: #fff !important; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .btn.btn-blue { border-color: #d4491f !important; background: #d4491f !important; color: #fff !important; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .btn i { color: inherit !important; font-size: 18px; }
+
+/* Tarjetas */
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-gr, html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-col, html body #app #v-reportes#v-reportes#v-reportes#v-reportes #reporteGeneralTiempos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 0 !important; padding: 16px !important; border: 1px solid var(--rp-l) !important; border-radius: 20px !important; background: #fff !important; box-shadow: none !important; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .card::before, html body #app #v-reportes#v-reportes#v-reportes#v-reportes .card::after { display: none !important; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes #reporteContenido { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+
+/* Lo cobrado, el protagonista */
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-total { display: block; font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-av { display: flex; align-items: center; gap: 8px; flex: 1; color: #92400e; font-size: 14px; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-pz { display: flex; align-items: center; gap: 8px; }
+
+/* Cifras en una tira */
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-t { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); text-align: center; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-t > div + div { border-left: 1px solid var(--rp-l); }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-t strong { display: block; font-size: 18px; line-height: 24px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-t small { display: block; font-size: 13px !important; line-height: 16px; color: var(--rp-g); }
+
+/* Barras */
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-b + .rp-b { margin-top: 16px; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .card > .rp-b + .rp-b { margin-top: 0; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-b p { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 4px; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-b p > span { min-width: 0; overflow-wrap: anywhere; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-b p > span:first-letter { text-transform: uppercase; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-b b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-b :is(u, u i) { display: block; height: 8px; border-radius: 4px; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-b u { overflow: hidden; background: #eef2f6; text-decoration: none; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-b u i { background: #475569; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-dos { display: grid; gap: 24px; }
+
+/* Por técnico */
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-tab { width: 100%; margin: 0; border-collapse: collapse; background: none; font-variant-numeric: tabular-nums; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-tab :is(tr, thead, tbody) { background: none !important; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-tab :is(th, td) { min-width: 0 !important; height: 44px; padding: 0 0 0 8px !important; border: 0 !important; border-top: 1px solid var(--rp-l) !important; background: none !important; text-align: right !important; color: var(--rp-t) !important; font-size: 15px !important; font-weight: 600; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-tab thead th { height: 28px; border-top: 0 !important; color: var(--rp-g) !important; font-size: 13px !important; font-weight: 500; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-tab tbody th { padding-left: 0 !important; font-size: 15px !important; text-align: left !important; font-weight: 500; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-l { margin: 0; padding: 0; list-style: none; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-l li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--rp-l); }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-l li:last-child { padding-bottom: 0; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-l li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-l small { display: block; font-size: 13px !important; color: var(--rp-g); }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-e { display: flex; align-items: center; gap: 8px; max-width: 45%; color: var(--rp-g); font-size: 14px; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-e::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-e[data-t="ok"]::before { background: #059669; }
+html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-e[data-t="va"]::before { background: #d97706; }
+
+@media (max-width: 699px) { html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-b p .rp-m { display: block; } html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-tab :is(th, td) { padding-left: 4px !important; } html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-tab thead th { letter-spacing: -.01em; } }
+@media (max-width: 380px) { html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-tab :is(th, td) { padding-left: 4px !important; font-size: 14px !important; } html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-tab tbody th { padding-left: 0 !important; font-size: 14px !important; } html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-tab thead th { font-size: 13px !important; white-space: normal; vertical-align: bottom; } }
+@media (min-width: 700px) { html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-fec { grid-template-columns: 1fr 1fr auto; } html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-fec .btn { grid-column: auto; } html body #app #v-reportes#v-reportes#v-reportes#v-reportes #rep_tecnico { max-width: 280px !important; } }
+@media (min-width: 700px) and (max-width: 1023px) { html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-dos { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1024px) { html body #app #v-reportes#v-reportes#v-reportes#v-reportes .rp-gr { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; max-width: 1120px; } }
