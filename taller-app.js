@@ -7179,7 +7179,7 @@ function _abCard(a, i) {
       <div class="ab-thumb">${_abEmoji(_abCat(a.descripcion))}</div>
       <div class="ab-info">
         <div class="ab-name"><span class="ab-cod">${escapeHtml(a.codigo)}</span>${escapeHtml(a.descripcion || '(sin descripcion)')}</div>
-        <div class="ab-meta">${a.marca ? `<span class="mk">${escapeHtml(a.marca)}</span>` : ''}${precio > 0 && precio !== pventa ? `<span>Lista ${money(precio)}</span>` : ''}${costo > 0 && isAdminUser() ? `<span>Costo ${money(costo)}</span>` : ''}<span class="ab-badges">${_abInv(a)}</span></div>
+        <div class="ab-meta">${a.marca ? `<span class="mk">${escapeHtml(a.marca)}</span>` : ''}${precio > 0 && precio !== pventa ? `<span>Lista ${money(precio)}</span>` : ''}${costo > 0 && esDueno() ? `<span>Costo ${money(costo)}</span>` : ''}<span class="ab-badges">${_abInv(a)}</span></div>
       </div>
       <div class="ab-right">
         <div class="ab-price"><b>${pventa > 0 ? money(pventa) : ''}</b></div>
