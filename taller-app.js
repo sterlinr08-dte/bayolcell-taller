@@ -20699,12 +20699,12 @@ function construirReporteComunes() {
     (cache.ordenes || []).forEach(o => {
         if(!fechaEnRango(o.creado_en)) return;
         const e = findEquipo(o.equipo_id);
-        const m = `${e.marca || ''} ${e.modelo || ''}`.trim();
+        const m = `${e.marca || ''} ${e.modelo || ''}`.trim().toUpperCase();
         if(m) modelosCount[m] = (modelosCount[m] || 0) + 1;
     });
     (cache.refurb || []).forEach(eq => {
         if(!fechaEnRango(eq.creado_en)) return;
-        const m = `${eq.marca || ''} ${eq.modelo || ''}`.trim();
+        const m = `${eq.marca || ''} ${eq.modelo || ''}`.trim().toUpperCase();
         if(m) modelosCount[m] = (modelosCount[m] || 0) + 1;
     });
     
@@ -20723,7 +20723,9 @@ function _repTira(celdas) { return `<div class="rp-t">${celdas.map(([v, l]) => `
 function _repTiempos(m) { return _repTira([[formatoHoras(m.ord_trabajo.prom), 'Reparar'], [formatoHoras(m.ord_total.prom), 'Entregar'], [formatoHoras(m.rf_trabajo.prom), 'Reacondicionar']]); }
 // Terminado dentro del período: la misma regla para el total y para cada técnico
 function _repOrdTerminada(o) { return ['finalizado','entregado'].includes(normalizarEstadoOrden(o.estado)) && fechaEnRango(o.fecha_finalizado || o.fecha_entregado || o.creado_en); }
-function _repRefTerminado(r) { return ['listo_venta','vendido'].includes(r.estado_evaluacion) && fechaEnRango(r.fecha_despacho || r.creado_en); }
+function _repRefTerminado(r) { return ['listo_venta','vendido'].includes(r.estado_evaluacion) && fechaEnRango(r.fecha_terminado || r.fecha_despacho || r.fecha_completado || r.creado_en); }
+// Día en que el técnico actual recibió el trabajo: si se lo derivaron, el día de la derivación
+function _repAsignado(x) { return (x.tecnico_anterior_id && x.tecnico_anterior_id !== x.tecnico_asignado_id && x.fecha_derivacion) || x.fecha_asignacion || x.creado_en; }
 
 function construirPeriodoReportes() {
     const lbl = _repFiltroFechas.label, propio = lbl === 'Personalizado', dia = f => f ? f.split('-').reverse().join('/') : '';
@@ -20799,7 +20801,7 @@ function calcularMetricasTecnico(tecnicoId) {
     const ordenes = (cache.ordenes || []).filter(o => o.tecnico_asignado_id === tecnicoId);
     const refurb = (cache.refurb || []).filter(r => r.tecnico_asignado_id === tecnicoId);
     // Asignadas: por el día en que se le asignó. Terminadas: por el día en que terminó. En proceso: lo que tiene ahora, sin importar el período.
-    const asignado = x => fechaEnRango(x.fecha_asignacion || x.creado_en);
+    const asignado = x => fechaEnRango(_repAsignado(x));
     const ordProceso = o => ['en_proceso','espera_repuesto','pendiente_cliente'].includes(normalizarEstadoOrden(o.estado));
     const refProceso = r => ['en_proceso','tecnico_recibio','espera_pieza','listo_revision'].includes(r.estado_evaluacion);
     return {
@@ -20823,12 +20825,12 @@ function renderReporteTecnico() {
     if(!cont || !tecnicoId) return;
     const m = calcularMetricasTecnico(tecnicoId);
     const natural = x => { const y = String(x || '').replace(/_/g, ' ').toLowerCase(); return y.charAt(0).toUpperCase() + y.slice(1); };
-    const fila = (fecha, equipo, ref, estado, tono) => ({ fecha, html: `<li><div>${escapeHtml(equipo.trim() || 'Equipo')}<small>${escapeHtml(ref)}</small></div><span class="rp-e" data-t="${tono}">${escapeHtml(estado)}</span></li>` });
+    const fila = (fecha, equipo, ref, estado, tono) => ({ fecha, html: `<li><div>${escapeHtml((equipo.trim() || 'Equipo').toUpperCase())}<small>${escapeHtml(ref)}</small></div><span class="rp-e" data-t="${tono}">${escapeHtml(estado)}</span></li>` });
     const trabajos = [
         ...m.ordenes.map(o => { const e = findEquipo(o.equipo_id), k = normalizarEstadoOrden(o.estado);
-            return fila(o.fecha_asignacion || o.creado_en, `${e.marca||''} ${e.modelo||''}`, `${formatoOrden(o.numero_orden)} · Servicio`, _BCF_ORD_TXT[k] || natural(k), ['finalizado','entregado'].includes(k) ? 'ok' : ['cancelado','no_reparado'].includes(k) ? 'no' : 'va'); }),
+            return fila(_repAsignado(o), `${e.marca||''} ${e.modelo||''}`, `${formatoOrden(o.numero_orden)} · Servicio`, _BCF_ORD_TXT[k] || natural(k), ['finalizado','entregado'].includes(k) ? 'ok' : ['cancelado','no_reparado'].includes(k) ? 'no' : 'va'); }),
         ...m.refurb.map(r => { const a = findArticulo(r.articulo_id), k = r.estado_evaluacion || 'pendiente';
-            return fila(r.fecha_asignacion || r.creado_en, `${a.marca||r.marca||''} ${a.modelo||r.modelo||''}`.toUpperCase(), `${r.imei || 'Sin IMEI'} · Reacondicionado`, natural(obtenerEtiquetaEstado(k).text), ['listo_venta','vendido'].includes(k) ? 'ok' : 'va'); })
+            return fila(_repAsignado(r), `${a.marca||r.marca||''} ${a.modelo||r.modelo||''}`, `${r.imei || 'Sin IMEI'} · Reacondicionado`, natural(obtenerEtiquetaEstado(k).text), ['listo_venta','vendido'].includes(k) ? 'ok' : 'va'); })
     ].sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
     const pz = m.piezas_pend;
     cont.innerHTML = `
