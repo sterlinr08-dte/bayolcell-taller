@@ -71,8 +71,8 @@ html.bc-uni body #app .uni:not(#x#x#x) .bcf-kpis .bcf-kpi-txt b { order: -1; fon
 html.bc-uni body #app .uni:not(#x#x#x) .bcf-kpis .bcf-kpi-txt small { font-size: 13px; line-height: 16px; font-weight: 500; color: var(--un-g); }
 html.bc-uni body #app .uni:not(#x#x#x) .bcf-fchip.on.on { border-color: var(--un-t) !important; background: var(--un-t) !important; color: #fff !important; }
 html.bc-uni body #app .uni:not(#x#x#x) .bcf-fchip.on.on small { color: #fff !important; }
-html.bc-uni body #app .uni:not(#x#x#x) :is(.bcf-card, .bcf-ord) { border: 1px solid var(--un-l) !important; box-shadow: none !important; }
-html.bc-uni body #app .uni:not(#x#x#x) .bcf-card.bcf-sel { border-color: var(--un-t) !important; }
+html.bc-uni body #app .uni:not(#x#x#x) :is(.bcf-card, .bcf-ord):not(.rord > *) { border: 1px solid var(--un-l) !important; box-shadow: none !important; }
+html.bc-uni body #app .uni:not(#x#x#x) .bcf-card.bcf-sel:not(.rord > *) { border-color: var(--un-t) !important; }
 html.bc-uni body #app .uni:not(#x#x#x) .bcf-abrir { color: var(--un-t) !important; font-size: 14px; font-weight: 600; }
 html.bc-uni body #app .uni:not(#x#x#x) .bcf-track:not(.bcf-track-alerta) .bcf-fill { background: #475569 !important; }
 html.bc-uni body #app .uni:not(#x#x#x) .bcf-track:not(.bcf-track-alerta) .bcf-ico i { color: var(--un-g) !important; }
