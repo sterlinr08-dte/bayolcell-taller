@@ -113,7 +113,7 @@ function panel(){
     var b = ev.target.closest && ev.target.closest('[data-ac],[data-tarea],[data-tec]'); if (!b || !abierto || b.disabled) return;
     if (b.hasAttribute('data-tarea')) return void tarea(abierto, b.getAttribute('data-tarea'));
     if (b.hasAttribute('data-tec')) return void hacer(abierto, function(){ return asignar(abierto, b.getAttribute('data-tec')); });
-    accion(abierto, b.getAttribute('data-ac'));
+    accion(abierto, b.getAttribute('data-ac'), b);
   });
   p.querySelector('#rcsAbrir').onclick = function(){
     var c = filaDe(abierto); cerrar(true);
@@ -284,9 +284,9 @@ function tarea(id, tid){
     try { if (reacondLoteAbiertoId && G('renderDetalleLoteReacond')) renderDetalleLoteReacond(); } catch(_){}
   });
 }
-function accion(id, k){
+function accion(id, k, boton){
   var e = eq(id); if (!e) return;
-  if (k === 'imei') { var v = String(e.imei || ''); var fin = function(){ aviso('IMEI copiado'); };
+  if (k === 'imei') { var v = String(e.imei || ''), cp = G('bcCopiar'); if (cp) return void cp(boton, v, 'IMEI copiado'); var fin = function(){ aviso('IMEI copiado'); };
     try { if (navigator.clipboard && navigator.clipboard.writeText) return void navigator.clipboard.writeText(v).then(fin, function(){ copiaVieja(v); fin(); }); } catch(_){}
     copiaVieja(v); return fin(); }
   var f = G({ color: 'abrirColoresLote', label: 'imprimirLabelEquipo', evaluacion: 'continuarEvaluacion', historial: 'verHistorialEquipoReacond' }[k]);
