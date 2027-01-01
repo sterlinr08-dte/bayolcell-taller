@@ -460,6 +460,7 @@
       });
       estado.cargando = typeof _ensureInfoplusArticulos === 'function';   // antes decía «No hay artículos cargados» mientras cargaba
       filtrar(); pintar();
+      if (window.bcMov && bcMov.abre) bcMov.abre(q('.bcrx-ppk', slot), q('.bcrx-ppk-inp', slot), q('.bcrx-ppk-fondo', slot));
       if (fx) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }   // en el mismo toque: el iPhone abre el teclado y no se pierde ninguna letra
       else setTimeout(function () { inp.focus(); }, 40);
       if (typeof _ensureInfoplusArticulos === 'function') Promise.resolve(_ensureInfoplusArticulos()).then(function (l) { estado.cargando = false; if (q('.bcrx-ppk', slot)) { if (fx && !(l && l.length)) { var t = estado.q; cerrarPanel(); fx.sinCatalogo(t); return; } filtrar(); pintar(); } });
