@@ -14,7 +14,7 @@ Resumen corto de `docs/MEMORIA.md`. Si una regla cambia, se cambia aquí Y en ME
 - Tamaños: todo lo que se toca ≥ 44×44 px; campos 48 px de alto con letra 16 px; botón principal 54 px; letra mínima de controles 13 px. Medir con Playwright a 390 y 1280 px y mirarlo en captura real (con íconos Tabler cargados).
 - Diseño: leer `DESIGN.md` y `docs/REFERENCIAS-DISENO.md` antes de cualquier pantalla (acento naranja `#e4572e`). Una sola entrada por función. Sin FOUC. Números con `tabular-nums`.
 - **Cinco directrices visuales (dueño, 31-dic-2026, `DESIGN.md`):** espacios en múltiplos de 8; radio de adentro = el de afuera menos el espacio; una sola familia de íconos sin emojis; un solo protagonista por pantalla (un número importante sale grande una sola vez); un solo color de acento para la acción principal, verde, ámbar y rojo solo para estados.
-- Avisos cortos, profesionales, de 1–2 frases, sin redundancia (`REGLAMENTOS.md` §4). Etiquetas sin MAYÚSCULAS.
+- Avisos cortos, profesionales, de 1–2 frases, sin redundancia (`REGLAMENTOS.md` §4). Etiquetas sin MAYÚSCULAS. **Excepción (dueño, 01-ene-2027): los artículos van siempre en MAYÚSCULA,** nombre corrido a lo ancho y el detalle de Info Plus debajo en letra fina.
 - «Es un sistema, no un tutorial»: nada de texto explicativo en pantalla; la ayuda va detrás de la ⓘ.
 - Todo «smart»: piensa por el usuario, elegante, igual en iPhone y PC; nunca salta candados de precio, permiso o inventario.
 - Usar las skills instaladas sin que las nombren (`HERRAMIENTAS.md`).

@@ -14,4 +14,4 @@
 
 **Falta para publicar (con su OK):** unir la rama y actualizar las Edge Functions `infoplus-factura-preparar` e `infoplus-factura-enviar`. Hasta entonces a Info Plus va el nombre sin detalle.
 
-**Pruebas:** nueva `articulo-nombre.mjs`; ampliadas `factura-carro`, `factura-buscador` y `prefactura-linea-referencia`; ajustadas a mayúsculas `facturar-pantalla` y `prefactura-compacta`. Todas las de Factura y Prefactura corridas pasan. Capturas a 360, 390, 768, 1280 y 1440. Info Plus simulado: no se creó ninguna factura.
+**Pruebas:** nueva `articulo-nombre.mjs`; ampliadas `factura-carro`, `factura-buscador` y `prefactura-linea-referencia`; ajustadas a mayúsculas `facturar-pantalla` y `prefactura-compacta`. Pasan las de Factura, Prefactura y buscador, menos `prefactura-boton-precio` y `prefactura-stock-otras`, viejas y pendientes de poner al día. Solo en Chromium; Safari se prueba en el PR. Capturas a 360, 390, 768, 1024, 1280 y 1440, con importes de millones, IMEI, descuento y prefactura guardada. Info Plus simulado: no se creó ninguna factura.

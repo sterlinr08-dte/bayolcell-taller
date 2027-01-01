@@ -137,11 +137,11 @@ html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-tot .tt b { margin-le
   html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-it { padding: 8px !important; }
   /* Precio, cantidad y «%» en una línea; si el descuento está abierto, baja completo a la siguiente. */
   /* El nombre usa el ancho de la fila; el importe baja al lado del código y el detalle */
-  html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-it { grid-template-areas: "d d x" "l l l" "m m m" "s s s" !important; }
-  html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-it .imp { grid-area: 1 / 2 / 2 / 3 !important; align-self: end !important; line-height: 24px !important; white-space: nowrap; pointer-events: none; }
-  html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-it .imp s { display: inline !important; margin-left: 6px; }
-  html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-it .dsub { padding-right: 128px; box-sizing: border-box; }
-  html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-it:has(.imp s) .dsub { padding-right: 196px; }
+  html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-it { grid-template-areas: "d d x" "c i x" "l l l" "m m m" "s s s" !important; }
+  html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-it .d { display: contents; }
+  html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-it .dnb { grid-area: d; }
+  html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-it .dsub { grid-area: c; width: auto; min-width: 0; align-self: start; }
+  html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-it .imp { grid-area: i !important; align-self: start !important; margin-top: -24px !important; padding: 0 !important; line-height: 24px !important; white-space: nowrap; position: relative; pointer-events: none; }
   html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-it.pfc-sindc .l2 { display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; }
   html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-it.pfc-sindc .l2 > * { min-width: 0; }
   html.bc-pf body #v-recepcion#v-recepcion#v-recepcion .bcpf-it.pfc-sindc .l2 > *:first-child { flex: 1 1 0 !important; }
