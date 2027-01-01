@@ -16,6 +16,7 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(
 var css = [
 /* 1 · mantener presionado */
 '#confOk.bch-hold{flex:1.8!important;white-space:nowrap;padding-left:12px!important;padding-right:12px!important;position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}',
+'@media(max-width:380px){#confOk.bch-hold .bch-txt .ti{display:none}}',
 '#confOk.bch-hold .bch-fill{position:absolute;inset:0;background:rgba(0,0,0,.22);transform:scaleX(0);transform-origin:left center;pointer-events:none}',
 '#confOk.bch-hold.bch-on .bch-fill{transform:scaleX(1);transition:transform var(--bch-ms,900ms) linear}',
 '#confOk.bch-hold .bch-txt{position:relative;display:inline-flex;align-items:center;gap:6px}',

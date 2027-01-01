@@ -425,7 +425,7 @@
   doc.addEventListener('click', function (e) {
     if (!e.target.closest || !e.target.closest('[data-desq="pf"]')) return; var q = Q; if (q && Date.now() - q.v < 500) return;
     if (!vivaQuita()) { verQuita(); return; }
-    clearTimeout(q.t); Q = null; q.s.items.splice(q.i, 0, q.it); q.s.estado = q.estado; _rpRenderCart(); _rpRenderResumen();
+    clearTimeout(q.t); Q = null; q.s.items.splice(q.i, 0, q.it); q.s.estado = q.estado; if (!(q.s.firma && q.s.firma === firma(q.s))) _rpMarcarCambio(); _rpRenderCart(); _rpRenderResumen();
     if (window.bcMov && window.bcMov.vuelve) window.bcMov.vuelve(doc.querySelectorAll('#rxArticulos .bcpf-it')[q.i]);
   });
 

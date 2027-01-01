@@ -4,11 +4,12 @@
 (function () {
   'use strict';
   var doc = document, SALE = 'cubic-bezier(.22,1,.36,1)';
+  // «Deshacer» va a la izquierda: a la derecha caía justo donde estaba el basurero, y al quitar dos seguidos el segundo toque deshacía.
   // Lo que queda en el sitio de un artículo quitado (dueño, 01-ene-2027). Va antes del apagado: «Deshacer» sirve aunque no se mueva nada.
   var sf = doc.createElement('style'); sf.id = 'bcFueCss';
   sf.textContent = '.bcm-fue{position:relative;display:flex;align-items:center;gap:8px;min-height:56px;padding:4px 16px;box-sizing:border-box;overflow:hidden;border-top:1px solid rgba(15,23,42,.08);background:#f8fafc;color:#475569;font-size:14px}.bcm-fue:first-child{border-top:0}' +
     '.bcm-fue>svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}.bcm-fue .tapa{transform-box:fill-box;transform-origin:0 100%}.bcm-fue>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-    '.bcm-fue>button{flex:none;min-height:44px;padding:0 16px;border:1px solid rgba(15,23,42,.14);border-radius:12px;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}.bcm-fue>button:active{transform:scale(.97)}.bcm-fue>button:focus-visible{outline:3px solid #1d4ed8;outline-offset:1px}' +
+    '.bcm-fue>button{order:-1;flex:none;margin-right:8px;min-height:44px;padding:0 16px;border:1px solid rgba(15,23,42,.14);border-radius:12px;background:#fff;color:#0f172a;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}.bcm-fue>button:active{transform:scale(.97)}.bcm-fue>button:focus-visible{outline:3px solid #1d4ed8;outline-offset:1px}' +
     '@media(max-width:760px){#rxArticulos .bcpf-ith+.bcm-fue{border-radius:16px 16px 0 0;border-top:0}#rxArticulos .bcm-fue:last-child{border-radius:0 0 16px 16px}}#rxArticulos .bcpf-vacio+.bcm-fue{border:0;border-radius:16px;margin-top:8px}' +
     '.bcm-fue>.bcm-sombra{position:absolute!important;left:0;right:0;top:0;margin:0!important;background:#fff!important;pointer-events:none}';
   doc.head.appendChild(sf);

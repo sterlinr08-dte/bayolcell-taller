@@ -10,3 +10,5 @@
 - **Pruebas** (datos inventados, servidor simulado, sin mandar nada): `botones-que-responden` (nueva) a 360, 390, 1000 y 1280 px; `facturar-pantalla`, `factura-tres-fallas`, `factura-buscador`, `facturar-menu`, `prefactura-instantanea`, `prefactura-dos-botones`, `prefactura-whatsapp`, `prefactura-existencia-cero`: pasan.
 - **Visto de paso:** `reacond-costado-funciones` ya se detiene en «Aprobar calidad» con la versión publicada; falta ver si es la prueba o la pantalla. Lo de copiar se comprobó aparte.
 - **Falta:** otros borrados con la ventana del navegador (eliminar financiamiento, solicitud o cliente) no piden mantener; decide el dueño.
+- **Ajustes de la segunda revisión:** «Deshacer» quedó a la izquierda (a la derecha caía donde estaba el basurero y, al quitar dos seguidos, deshacía); al deshacer en Prefactura solo vuelve a «enviada» si de verdad no cambió nada; el botón de copiar de la lista de equipos no se baja de renglón; «Mantenga para…» cabe a 360 px con cualquier verbo. También se probó en PC sencilla, con «reducir movimiento» y con la función real de envío contra un servidor simulado.
+- **Sin comprobar:** iPhone real.

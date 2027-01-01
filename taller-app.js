@@ -7981,7 +7981,7 @@ function _eqStyles() {
       .eq-cod{font-size:12px;font-weight:800;color:#e31e24;} .eq-mk{color:#64748b;font-weight:700;margin-left:4px;text-transform:uppercase;}
       .eq-name{font-size:14.5px;font-weight:800;color:#0f172a;text-transform:uppercase;line-height:1.15;}
       .eq-meta{font-size:11.5px;color:#475569;margin-top:1px;}
-      .eq-imei code{font-size:12.5px;color:#0f172a;font-weight:600;} .eq-copy{position:relative;border:0;background:none;padding:2px;font-size:14px;line-height:1;vertical-align:middle;cursor:pointer;color:#64748b;margin-left:6px;} .eq-copy::after{content:'';position:absolute;inset:-13px;} .eq-copy:hover{color:#0369a1;}
+      .eq-imei code{font-size:12.5px;color:#0f172a;font-weight:600;} .eq-imei>div:first-child{white-space:nowrap;} .eq-copy{width:44px;height:44px;border:0;background:none;padding:0;margin:-14px -14px -14px -8px !important;font-size:14px;line-height:1;vertical-align:middle;cursor:pointer;color:#64748b;} .eq-copy:hover{color:#0369a1;}
       .eq-vb{display:inline-block;font-size:10px;font-weight:800;padding:1px 8px;border-radius:999px;margin-top:4px;}
       .eq-vb.ok{background:#dcfce7;color:#166534;} .eq-vb.serial{background:#f1f5f9;color:#475569;} .eq-vb.no{background:#fee2e2;color:#b91c1c;} .eq-vb.gar{background:#fef3c7;color:#92400e;}
       .eq-notas{font-size:11.5px;color:#475569;text-transform:uppercase;} .eq-costo{font-size:15px;font-weight:800;color:#0f172a;text-align:right;}
