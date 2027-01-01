@@ -762,6 +762,7 @@ html.bc-pf #v-recepcion .pcli .pdet:empty { display: none; }
 
 /* 20-oct-2026 (n): ventana IMEI · «Elegir de la lista» (IMEI de las compras de ese artículo, para tocar y agregar) */
 html.bc-pf .bcpf-imv .box { max-height: calc(100dvh - 32px); overflow: auto; }
+html.bc-pf .bcpf-imv.larga .lst { height: 104px; overflow: auto; overscroll-behavior: contain; align-content: flex-start; }
 html.bc-pf .bcpf-imv .ims { border-top: 1px solid #e2e8f0; padding-top: 10px; }
 html.bc-pf .bcpf-imv .imsh { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #64748b; margin-bottom: 8px; }
 html.bc-pf .bcpf-imv .imsl { display: flex; flex-wrap: wrap; gap: 6px; max-height: 240px; overflow: auto; overscroll-behavior: contain; }

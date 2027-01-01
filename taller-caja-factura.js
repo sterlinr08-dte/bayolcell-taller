@@ -256,7 +256,7 @@
   // ---- Ventanas ----
   var _antes = null;
   function abrirVent(v) { _antes = document.activeElement; v.hidden = false; }
-  function cerrarVent(v) { v.hidden = true; if (v.id === 'bccfOtra') { v.innerHTML = ''; _vigila = 0; } if (_antes && document.body.contains(_antes)) _antes.focus(); _antes = null; }
+  function cerrarVent(v) { v.hidden = true; if (v.id === 'bccfOtra') { v.innerHTML = ''; _vigila = 0; } if (_antes && document.body.contains(_antes)) _antes.focus({ preventScroll: true }); _antes = null; }
   function abrirLista(tab) {
     _tab = tab; var i = document.getElementById('bccfPref'); i.value = ''; abrirVent(document.getElementById('bccfVent')); lista();
     // En el teléfono no se abre el teclado encima de la lista.
@@ -987,6 +987,7 @@
   }
   function imvPintar() {
     var v = imvAbierta(); if (!v || !document.getElementById('bccfImL')) return;
+    var caja = v.querySelector('.cu'), alto = document.getElementById('bccfImL').getBoundingClientRect().top;
     var cod = _imv.cod, y = _series[cod] || {}, mios = imeisDe(ESTADO, cod), n = cantDe(ESTADO, cod), l = imvLibres(), p = document.getElementById('bccfImP'), L = document.getElementById('bccfImL');
     // Igual que en Prefactura: los elegidos salen arriba con su × y se van de la lista.
     var lista = y.lista || [], f = document.getElementById('bccfImei').value.replace(/\D/g, ''), resta = n - mios.length; v.firstChild.classList.toggle('muchos', lista.length > 6 || mios.length > 4);
@@ -1001,6 +1002,8 @@
       : '<div class="fx-ims">' + l.slice(0, 300).map(function (m) { return '<button type="button" data-el="' + esc(m) + '" aria-label="Agregar IMEI ' + esc(m) + '"><i class="ti ti-plus"></i>' + esc(m.slice(0, -4)) + '<b>' + esc(m.slice(-4)) + '</b></button>'; }).join('') + '</div>' + (l.length > 300 ? '<p class="fx-imn">Escriba los últimos números para ver más</p>' : '');
     Array.prototype.forEach.call(L.querySelectorAll('[data-el]'), function (b) { b.onclick = function () { elegirImei(b.getAttribute('data-el'), true); }; });
     Array.prototype.forEach.call(p.querySelectorAll('[data-q]'), function (b) { b.onclick = function () { var va = imeisDe(ESTADO, cod).length === cantDe(ESTADO, cod) && bajarCant(ESTADO, cod); quitarImei(ESTADO, b.getAttribute('data-q')); delete ESTADO.imSubio[b.getAttribute('data-q')]; _imv.espera = ''; imvMal(''); if (va) { tocar(); imvPintar(); } else revisarImeis(true); }; });
+    // Los elegidos salen encima de la lista: se baja lo mismo que crecieron, para que la lista no se mueva bajo el dedo.
+    if (caja.scrollTop > 0 || mios.length) caja.scrollTop += L.getBoundingClientRect().top - alto;
   }
   function imvEscrito() {
     var i = document.getElementById('bccfImei'), v = String(i.value || '').replace(/\D/g, ''), y = _series[_imv.cod] || {}, l = imvLibres().filter(function (m) { return m.slice(-v.length) === v; });
@@ -1019,7 +1022,7 @@
     ponerImei(est, m, cod); document.getElementById('bccfImei').value = ''; imvMal(''); _imv.espera = sabido ? '' : m;
     if (!sabido) _imv.nuevos.push(m);
     if (sube) { tocar(); imvPintar(); } else { revisarImeis(sabido); if (!sabido && !est.ocupado) { _imv.espera = ''; imvPintar(); } }
-    if (window.matchMedia('(min-width:1024px)').matches) document.getElementById('bccfImei').focus();
+    if (window.matchMedia('(min-width:1024px)').matches) document.getElementById('bccfImei').focus({ preventScroll: true });
   }
   function renglonDe(est, cod) { return (est.carro || []).filter(function (x) { return x.cod === String(cod); }).pop(); }
   function bajarCant(est, cod) { var x = renglonDe(est, cod); if (!x || x.cant <= 1 || cantDe(est, cod) <= 1) return false; x.cant--; return true; }
@@ -1079,7 +1082,7 @@
       '<div class="fx-busca" data-bcbp-no><label class="bccf-campo" for="bccfArt"><i class="ti ti-scan"></i><input id="bccfArt" autocomplete="off" placeholder="Buscar o escanear artículo" aria-label="Buscar o escanear artículo"></label><div id="bccfArtRes"></div></div>';
     var ac = document.activeElement, foco = ac && ac.id === 'bccfArt' ? ac.value : null;   // el lector no pierde el campo si esto se repinta
     t.innerHTML = h;
-    if (foco !== null) { var na = document.getElementById('bccfArt'); na.value = foco; na.focus(); }
+    if (foco !== null) { var na = document.getElementById('bccfArt'); na.value = foco; na.focus({ preventScroll: true }); }
     var cb = document.getElementById('bccfCliB'); if (cb) cb.onclick = elegirCliente;
     Array.prototype.forEach.call(t.querySelectorAll('[data-niv]'), function (b) { b.onclick = function () { ponerNivel(Number(b.getAttribute('data-niv'))); }; });
     Array.prototype.forEach.call(t.querySelectorAll('[data-rap]'), function (b) { b.onclick = function () { rapido(b.getAttribute('data-rap')); }; });
