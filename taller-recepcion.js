@@ -171,12 +171,12 @@
     // 08-nov-2026 (dueño eligió mezclar las propuestas 2 «Velocidad de caja», 3 «Asistente» y 5 «Existencia por tienda»):
     // - cada precio es un botón que agrega con su nivel, con cantidad − N + en la misma línea (2);
     // - el nivel del cliente dice «Del cliente»; los otros muestran cuánto rebajan y solo el admin los usa (candado) (3);
-    // - el margen y el costo solo los ve el admin (3); «Quedan N libres aquí» y no deja pasar de la existencia (3);
+    // - el margen y el costo solo los ve el dueño (3); «Quedan N libres aquí» y no deja pasar de la existencia (3);
     // - la tienda actual arriba con número grande; en rojo si hay 0; las demás de más a menos; los ceros juntos (5).
     function cantDe(a) { var c = estado.cant && estado.cant[String(a.codigo)]; return c > 0 ? c : 1; }
     function libres(a) { var ex = existe(a); return ex === null ? null : Math.max(0, ex - enLista(a)); }
     function detalleHTML(a, i) {
-      var nv = a.niveles || {}, cli = nivel(), admin = esAdminPk(), serv = esServ(a), serial = esCel(a);
+      var nv = a.niveles || {}, cli = nivel(), admin = esAdminPk(), dueno = esDuenoPk(), serv = esServ(a), serial = esCel(a);
       var mins = a.niveles_min || {}, lib = libres(a), ya = enLista(a), cant = cantDe(a), costo = Number(a.costo) || 0;
       var sinEx = lib !== null && lib <= 0;
       var estadoHTML = ya ? '<span class="pk-ya-det"><i class="ti ti-check" aria-hidden="true"></i> En ' + (fx ? 'factura' : 'prefactura') + ' ×' + ya + '</span>' : '';
@@ -186,13 +186,13 @@
       var cajas = NIV.filter(function (n) { return (Number(nv[n[0]]) || 0) > 0 || n[0] === cli; }).map(function (n) {
         var esCli = n[0] === cli, v = (fx && esCli ? precioDe(a) : Number(nv[n[0]])) || 0, puede = v > 0 && !sinEx && (esCli || (admin && !fx));
         var m = Number(mins[n[0]]) || 0, sub = v > 0 && m > 0 && m < v ? 'Mín ' + corto(m) : '';
-        var gana = admin && costo > 0 && v > 0 ? '<em>+' + corto(v - costo) + ' · ' + Math.round((v - costo) / v * 100) + '%</em>' : '';
+        var gana = dueno && costo > 0 && v > 0 ? '<em>+' + corto(v - costo) + ' · ' + Math.round((v - costo) / v * 100) + '%</em>' : '';
         return '<button type="button" class="pk-nv pk-nv-' + n[0] + (esCli ? ' act' : '') + (v > 0 ? '' : ' no') + '"' + (puede ? ' data-add="' + n[0] + '" data-i="' + i + '"' : ' disabled') +
           ' aria-label="' + (puede ? 'Agregar ' + cant + ' a ' + n[1] + ' ' + (v > 0 ? plata(v) : '') : n[1] + (v > 0 ? (fx ? ' (cambie el precio arriba)' : ' (solo el administrador)') : ' sin precio')) + '">' +
           '<small>' + n[1] + (!esCli && v > 0 && (!admin || fx) ? ' <i class="ti ti-lock" aria-hidden="true"></i>' : '') + '</small><b>' + (v > 0 ? plata(v) : '—') + '</b>' +
           (sub ? '<span class="pk-sub">' + sub + '</span>' : '') + gana + '</button>';
       }).join('');
-      var costoHTML = admin && costo > 0 ? '<div class="pk-costo" title="Solo lo ve el administrador"><i class="ti ti-lock" aria-hidden="true"></i> Costo ' + plata(costo).replace(/\.00$/, '') + '</div>' : '';
+      var costoHTML = dueno && costo > 0 ? '<div class="pk-costo" title="Solo lo ve usted"><i class="ti ti-lock" aria-hidden="true"></i> Costo ' + plata(costo).replace(/\.00$/, '') + '</div>' : '';
       // Existencia por tienda
       var ex = (a.existencias && typeof a.existencias === 'object') ? a.existencias : {};
       var alms = (typeof INFOPLUS_ALMACENES !== 'undefined') ? INFOPLUS_ALMACENES : {}, aq = almacen();
@@ -221,6 +221,8 @@
     // Nivel elegido para un artículo (el del cliente si no se tocó otro)
     function nivelFila(a) { var k = estado.nvSel && estado.nvSel[String(a.codigo)]; return (k && a.niveles && Number(a.niveles[k]) > 0) ? k : nivel(); }
     function precioFila(a) { var k = nivelFila(a); if (k !== nivel() && a.niveles) return Number(a.niveles[k]) || 0; return precioDe(a); }
+    // 01-ene-2027 (dueño: «solamente yo lo puedo visualizar, los empleados no»): costo y ganancia, ni a otros administradores.
+    function esDuenoPk() { try { return typeof esDueno === 'function' && esDueno(); } catch (e) { return false; } }
     function esAdminPk() { try { return typeof isAdminUser === 'function' && isAdminUser(); } catch (e) { return false; } }
     // Cuántos de este artículo ya están en la prefactura (para el botón)
     function enLista(a) {
