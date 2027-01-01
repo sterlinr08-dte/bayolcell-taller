@@ -14694,7 +14694,7 @@ function construirSeccionTareas(tipo, refId, tareas, cerrada, soloAgregar) {
             }
         }
         return `<div style="display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid ${hecha ? '#bbf7d0' : '#e2e8f0'}; background:${hecha ? '#f0fdf4' : '#fff'}; border-radius:8px; margin-bottom:5px; max-width:600px;">
-            <input type="checkbox" ${hecha ? 'checked' : ''} ${(puedeCompletar && !cerrada && !soloAgregar) ? '' : 'disabled'} onchange="${hecha ? `reabrirTarea('${t.id}','${tipo}','${refId}',this)` : `completarTarea('${t.id}','${tipo}','${refId}',this)`}" style="width:20px; height:20px; cursor:pointer; accent-color:#16a34a; flex-shrink:0;" title="${hecha ? 'Desmarcar (reabrir)' : 'Marcar como lista'}">
+            <label class="bco-cas" style="display:contents;"><input type="checkbox" ${hecha ? 'checked' : ''} ${(puedeCompletar && !cerrada && !soloAgregar) ? '' : 'disabled'} onchange="${hecha ? `reabrirTarea('${t.id}','${tipo}','${refId}',this)` : `completarTarea('${t.id}','${tipo}','${refId}',this)`}" style="width:20px; height:20px; cursor:pointer; accent-color:#16a34a; flex-shrink:0;" title="${hecha ? 'Desmarcar (reabrir)' : 'Marcar como lista'}"></label>
             <div style="flex:1; min-width:0;">
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                     <span style="font-weight:600; font-size:13px; ${hecha ? 'text-decoration:line-through; color:#16a34a;' : ''}">${escapeHtml(t.descripcion)}</span>
