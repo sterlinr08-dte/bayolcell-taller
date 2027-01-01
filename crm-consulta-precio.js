@@ -133,6 +133,7 @@
       top.classList.add('arr'); top.addEventListener('pointermove', mover); top.addEventListener('pointerup', soltar); top.addEventListener('pointercancel', soltar);
     });
     filtrar(); pintar();
+    if (window.bcMov && window.bcMov.abre) window.bcMov.abre(win, velo.querySelector('.cp-inp'), velo);
     setTimeout(function () { inp.focus(); inp.select(); }, 60);
     if (typeof _ensureInfoplusArticulos === 'function') Promise.resolve(_ensureInfoplusArticulos()).then(function () { if (velo) { filtrar(); pintar(); } }, function () {});
   }

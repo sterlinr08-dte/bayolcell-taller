@@ -131,5 +131,32 @@
   function vuelve(fila) { anima(fila, [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 260); }
   function cierra(q) { var a = anima(q, [{ height: q.offsetHeight + 'px', opacity: 1 }, { height: '0px', minHeight: 0, opacity: 0 }], { duration: 200, easing: SALE, fill: 'forwards' }); if (a) setTimeout(function () { q.remove(); }, 210); else q.remove(); }
 
-  window.bcMov = { copiado: copiado, envia: envia, fue: fue, calca: calca, vuelve: vuelve, cierra: cierra, falta: falta, quita: quita, sacude: sacude, sale: sale, pulso: pulso, mueve: mueve, imprime: imprime, papel: papel };
+  // ---- La ventana de artículos sale del botón que se tocó (dueño, 01-ene-2027) ----
+  // El botón se convierte en el campo de buscar y la ventana crece desde ahí. Solo si se abrió con un toque: con F2, el lector o
+  // escribiendo, abre como siempre. El campo sirve desde el primer momento; nada espera a la animación.
+  var toque = null;
+  function anota(e) {   // también al bajar el dedo: el campo de Factura abre al recibir el foco, antes del clic
+    var b = e.target.closest && e.target.closest('.bccf-campo,button,a,[role=button],[onclick],.ss-icon');
+    var r = b && (e.type !== 'click' || e.detail > 0) ? b.getBoundingClientRect() : null;
+    toque = r && r.width ? { b: b, r: r, t: performance.now() } : null;
+  }
+  doc.addEventListener('pointerdown', anota, true); doc.addEventListener('click', anota, true); doc.addEventListener('keydown', function () { toque = null; }, true);
+  function abre(win, campo, velo) {
+    var o = toque; toque = null;
+    if (!o || !win || !campo || performance.now() - o.t > 700 || !mueve()) return false;
+    [win, velo].forEach(function (x) { if (x) x.getAnimations().forEach(function (k) { k.cancel(); }); });   // la entrada de siempre no se suma
+    var w = win.getBoundingClientRect(), c = campo.getBoundingClientRect(), r = o.r; if (!w.width || !c.width) return false;
+    // Trozo de la ventana que se ve al empezar: el campo, del tamaño del botón tocado, puesto encima de él.
+    var an = Math.min(c.width, Math.max(r.width, 44)), al = Math.min(c.height, Math.max(r.height, 44)), iz = c.left - w.left, ar = c.top - w.top;
+    var dx = r.left + (r.width - an) / 2 - c.left, dy = r.top + (r.height - al) / 2 - c.top, radio = getComputedStyle(win).borderTopLeftRadius || '0px';
+    var op = { duration: 340, easing: 'cubic-bezier(.32,.72,0,1)' };
+    anima(win, [{ transform: 'translate(' + dx + 'px,' + dy + 'px)', clipPath: 'inset(' + ar + 'px ' + (w.width - iz - an) + 'px ' + (w.height - ar - al) + 'px ' + iz + 'px round 16px)' },
+      { transform: 'none', clipPath: 'inset(0px 0px 0px 0px round ' + radio + ')' }], op);
+    Array.prototype.forEach.call(win.children, function (h) { if (h !== campo && !h.contains(campo)) anima(h, [{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1 }], 300); });
+    if (velo) { var v = getComputedStyle(velo); if (velo.contains(win)) { var f = v.backdropFilter || v.webkitBackdropFilter; anima(velo, [Object.assign({ backgroundColor: 'rgba(15,23,42,0)' }, f && f !== 'none' ? { backdropFilter: 'blur(0px)' } : {}), Object.assign({ backgroundColor: v.backgroundColor }, f && f !== 'none' ? { backdropFilter: f } : {})], 260); } else anima(velo, [{ opacity: 0 }, { opacity: 1 }], 220); }
+    if (o.b.isConnected && !win.contains(o.b)) anima(o.b, [{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }], 340);
+    return true;
+  }
+
+  window.bcMov = { abre: abre, copiado: copiado, envia: envia, fue: fue, calca: calca, vuelve: vuelve, cierra: cierra, falta: falta, quita: quita, sacude: sacude, sale: sale, pulso: pulso, mueve: mueve, imprime: imprime, papel: papel };
 })();
