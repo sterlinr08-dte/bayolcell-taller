@@ -55,8 +55,8 @@
     var paso = e.detail && e.detail.paso;
     if (paso === 'va') {
       suelta(); var b = tocado && tocado.isConnected && tocado.offsetWidth ? tocado : doc.querySelector('#v-recepcion .bcpf-bar .bg'); tocado = null; if (!b || !b.offsetWidth) return;
-      // En el teléfono «Guardar e imprimir» es solo el icono: caben los puntos, no la palabra.
-      B = { b: b, era: Array.prototype.slice.call(b.childNodes), chico: b.offsetWidth < 90 }; b.style.minWidth = b.offsetWidth + 'px';
+      // En el teléfono los botones son cortos: caben los puntos, no la palabra.
+      B = { b: b, era: Array.prototype.slice.call(b.childNodes), chico: b.offsetWidth < 150 }; b.style.minWidth = b.offsetWidth + 'px';
       pon((B.chico ? '' : 'Guardando') + '<span class="bcm-pts" aria-hidden="true"><i></i><i></i><i></i></span>', 'bcm-va'); ola(b);
     } else if (paso === 'ok' && B) {
       // Al facturar en Navarrete el botón tocado puede esconderse al guardar: no hay nada que enseñar.

@@ -271,21 +271,20 @@
     // 22-oct-2026 (dueño): «quitar Prefacturas realizadas». El historial queda en la ficha del cliente (pestaña Compras) y en la píldora «Prefacturas».
     if (titLista) { titLista.classList.add('bcpf-hist', 'bcpf-oculto'); var h = q('h3', titLista); if (h) h.lastChild.nodeValue = ' Prefacturas realizadas'; var hb = q('button[onclick*="_rpHistorial"]', titLista); if (hb) hb.classList.add('bcpf-oculto'); } // «Historial de prefacturas» repetía la píldora «Prefacturas»
 
-    // Barra fija abajo (como STUDIO): Total · Imprimir · Guardar e imprimir · Guardar
+    // Barra fija abajo: Total · Cancelar · Guardar · Guardar e imprimir (dueño, 01-ene-2027: «quita las dos impresoras»).
     var bar = el('div', 'bcpf-bar', '<div class="bt"><span class="bl">Total</span><b class="bn">RD$ 0.00</b></div>' +
       '<button type="button" class="bb bcan" hidden>Cancelar</button>' +
-      '<button type="button" class="bb bimp" aria-label="Imprimir la prefactura" title="Imprimir"><i class="ti ti-printer" aria-hidden="true"></i></button>' +
-      '<button type="button" class="bb bgi"><i class="ti ti-printer" aria-hidden="true"></i><span>Guardar e imprimir</span></button>' +
       '<button type="button" class="bb bg"><i class="ti ti-device-floppy" aria-hidden="true"></i><span>Guardar</span></button>' +
+      '<button type="button" class="bb bgi"><i class="ti ti-printer" aria-hidden="true"></i><span>Guardar e imprimir</span></button>' +
       '<button type="button" class="bb bfac" hidden><i class="ti ti-receipt" aria-hidden="true"></i><span></span></button>' +
       '<span class="bfin" hidden>Ya facturada</span>');
     v.appendChild(bar); v.classList.add('bcpf-con-barra');
     R.bar = bar; R.bn = q('.bn', bar);
     q('.bg', bar).addEventListener('click', function () { guardarYa(false); });
-    q('.bgi', bar).addEventListener('click', function () { guardarYa(true); });
+    // Facturada o sin cambios: solo imprime. Así no se vuelve a mandar a Info Plus ni por WhatsApp al cliente.
+    q('.bgi', bar).addEventListener('click', function () { if (soloImprimir(st())) { try { _rpImprimir(); } catch (e) {} } else guardarYa(true); });
     q('.bcan', bar).addEventListener('click', function () { cancelar(); });
     q('.bfac', bar).addEventListener('click', function () { var n = this.dataset.num; if (n && window.abrirCajaFactura) window.abrirCajaFactura(n); });
-    q('.bimp', bar).addEventListener('click', function () { try { _rpImprimir(); } catch (e) {} });
     v.addEventListener('focusin', function (e) { if (e.target.matches('input,textarea,select') && matchMedia('(max-width: 760px)').matches) bar.classList.add('bcpf-oculta'); });
     v.addEventListener('focusout', function () { setTimeout(function () { var a = doc.activeElement; if (!a || !v.contains(a) || !a.matches('input,textarea,select')) bar.classList.remove('bcpf-oculta'); }, 60); });
 
@@ -628,8 +627,8 @@
         // 22-oct-2026 (dueño): Info Plus no toma cambios de descuento ni de comentario en una prefactura ya enviada.
         '<div class="t-aviso"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Esta prefactura no se modificará en Info Plus. Los cambios quedan solo en este sistema.</div>'
         : 'No cobra ni descuenta inventario: se factura en Info Plus.');
-    R.bar.querySelector('.bimp').hidden = !(s && s.codprefactura);
-    R.bar.querySelector('.bg').hidden = !!facturada; R.bar.querySelector('.bgi').hidden = !!facturada;
+    var bgi = R.bar.querySelector('.bgi'), bgt = bgi.querySelector('span:not(.bcm-b)'); bgi.hidden = false; if (bgt) bgt.textContent = facturada ? 'Imprimir' : 'Guardar e imprimir';
+    R.bar.querySelector('.bg').hidden = !!facturada;
     // 23-oct-2026 (dueño: «cuando pongo descuento el botón de guardar e imprimir desaparece»): al cambiar precio,
     // cantidad o descuento se redibuja el carrito y el campo con el foco desaparece sin avisar (el navegador no manda
     // focusout), así que la barra se quedaba escondida. Después de cada pintado se vuelve a mirar quién tiene el foco.
@@ -653,7 +652,7 @@
     b.hidden = !num; b.dataset.num = num; b.classList.toggle('junto', abierta);
     b.lastChild.textContent = 'Facturar' + (num && !abierta ? ' ' + num : '');
     b.setAttribute('aria-label', 'Facturar la prefactura ' + num);
-    if (num) { R.bar.querySelector('.bgi').hidden = true; if (!abierta) R.bar.querySelector('.bg').hidden = true; }
+    if (num && !abierta) R.bar.querySelector('.bgi').hidden = R.bar.querySelector('.bg').hidden = true;
   }
   doc.addEventListener('caja:facturada', function (e) {
     var n = String((e && e.detail && e.detail.codprefactura) || ''), s = st(); if (!n) return;
@@ -669,6 +668,9 @@
   function hayAlgo(s) { return !!((s && ((s.items && s.items.length) || s.codprefactura || s.ordenId || String(s.codcliente || '1') !== '1')) || ['c_nombre', 'c_whatsapp', 'c_cedula', 'c_rnc', 'e_marca', 'e_modelo', 'e_imei', 'o_falla', 'o_observaciones'].some(val)); }
   function guardando() { try { return !!R.va || !!_rpGuardando; } catch (e) { return !!R.va; } }
   function verGuardando() { var b = R.bar && R.bar.querySelector('.bcan'); if (b) b.disabled = guardando(); }
+  // Lo que se guarda de una prefactura, para saber si cambió algo desde que se abrió.
+  function firma(s) { return JSON.stringify([s.codprefactura, s.codcliente, s.descMonto || 0, (s.items || []).map(function (i) { return [i.cod, i.desc, i.precio, i.cant, i.descPct || 0, i.imeis || []]; }), ['c_nombre', 'c_whatsapp', 'c_cedula', 'c_rnc', 'e_marca', 'e_modelo', 'e_imei', 'o_falla', 'o_observaciones', 'rxNivel', 'rxAlmacen', 'rxVendedor', 'rxTecnico'].map(val)]); }
+  function soloImprimir(s) { return !!(s && s.codprefactura && (s.estado === 'facturada' || (s.estado === 'sincronizada' && s.firma && s.firma === firma(s)))); }
   async function guardarYa(imprimir) { R.va = (R.va || 0) + 1; verGuardando(); try { await _rpGuardar(imprimir); } catch (e) {} finally { R.va--; verGuardando(); } }
   doc.addEventListener('prefactura:guardar', function () { verGuardando(); setTimeout(verGuardando, 0); });
   function cancelar() {
@@ -689,6 +691,7 @@
   function reponer(d) {
     d.campos.forEach(function (c) {
       var e = doc.getElementById(c[0]); if (!e) return;
+      if (c[0] === 'rxVendedor') { _rpPonerVendedor(c[1]); return; }
       if (e.type === 'checkbox' || e.type === 'radio') e.checked = c[2];
       else if (e.tagName !== 'SELECT' || [].some.call(e.options, function (o) { return o.value === c[1]; })) e.value = c[1];
     });
@@ -890,6 +893,11 @@
         return r;
       };
       envA._bcpf = true; window._rpAgregarArticulo = envA;
+    }
+    if (typeof window._rpAplicarCargaPref === 'function' && !window._rpAplicarCargaPref._bcpf) {
+      var origP = window._rpAplicarCargaPref;
+      var envP = function () { var r = origP.apply(this, arguments); try { var s = st(); if (s) s.firma = firma(s); } catch (e) {} return r; };
+      envP._bcpf = true; window._rpAplicarCargaPref = envP;
     }
     if (typeof window._rpCliElegir === 'function' && !window._rpCliElegir._bcpf) {
       var origC = window._rpCliElegir;
