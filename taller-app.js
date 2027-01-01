@@ -14718,10 +14718,10 @@ function construirSeccionTareas(tipo, refId, tareas, cerrada, soloAgregar) {
     
     const puedeAgregar = !cerrada; // servicio (soloAgregar) y técnico/admin pueden agregar
     return `
-        <div style="background:#fff; border:2px solid #e2e8f0; padding:10px; border-radius:10px; margin-top:14px;">
+        <div class="bco-fallas${total ? '' : ' vacia'}" style="background:#fff; border:2px solid #e2e8f0; padding:10px; border-radius:10px; margin-top:14px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
                 <b style="font-size:13px;"><i class="ti ti-list-check" style="color:#0891b2;"></i> Fallas y Tareas del Equipo</b>
-                ${puedeAgregar ? (tipo === 'equipo' ? `<button onclick="agregarFallaAdicional('${refId}')" class="btn btn-blue" style="font-size:11px; padding:5px 10px;"><i class="ti ti-plus"></i> Agregar falla adicional</button>` : `<button onclick="crearTarea('${tipo}','${refId}')" class="btn btn-blue" style="font-size:11px; padding:5px 10px;"><i class="ti ti-plus"></i> Agregar tarea</button>`) : ''}
+                ${puedeAgregar ? (tipo === 'equipo' ? `<button onclick="agregarFallaAdicional('${refId}')" class="btn btn-blue" style="font-size:11px; padding:5px 10px;"><i class="ti ti-plus"></i> Agregar falla adicional</button>` : `<button onclick="crearTarea('${tipo}','${refId}')" class="btn btn-blue" style="font-size:11px; padding:5px 10px;"><i class="ti ti-plus"></i> Agregar falla</button>`) : ''}
             </div>
             ${total > 0 ? `
                 <div style="margin-bottom:10px;">
@@ -14735,7 +14735,7 @@ function construirSeccionTareas(tipo, refId, tareas, cerrada, soloAgregar) {
                 </div>
                 ${filas}
                 ${todasHechas ? `<div style="background:#f0fdf4; border:1px solid #86efac; padding:8px; border-radius:8px; margin-top:6px; text-align:center; font-size:12px; color:#166534;"><i class="ti ti-circle-check"></i> ${faltaPieza ? 'Fallas resueltas. Falta recibir una pieza.' : 'Todas las fallas resueltas. El equipo está listo.'}</div>${pieRevision}` : ''}
-            ` : `<div style="color:var(--text-muted); font-size:12px; padding:8px 0;">${cerrada ? 'Esta orden está cerrada. No se pueden agregar tareas.' : 'No hay fallas registradas. Use el botón "Agregar tarea".'}</div>`}
+            ` : `<div style="color:var(--text-muted); font-size:12px; padding:8px 0;">${cerrada ? 'Esta orden está cerrada. No se pueden agregar tareas.' : 'No hay fallas registradas. Use el botón "Agregar falla".'}</div>`}
         </div>`;
 }
 
@@ -20650,8 +20650,10 @@ function setPeriodoReporte(dias, label) {
 
 // Aplica fechas personalizadas desde los inputs
 function aplicarFechasPersonalizadas() {
-    const desde = document.getElementById('rep_fecha_desde')?.value || null;
-    const hasta = document.getElementById('rep_fecha_hasta')?.value || null;
+    // Las mismas casillas existen en Reportes, Mi trabajo y Atención: se leen las de la pantalla abierta.
+    const campo = id => document.querySelector('.view.active #' + id) || document.getElementById(id);
+    const desde = campo('rep_fecha_desde')?.value || null;
+    const hasta = campo('rep_fecha_hasta')?.value || null;
     _repFiltroFechas = { desde, hasta, label: 'Personalizado' };
     inicializarReportes();
     if(typeof renderMiTrabajo === 'function' && document.getElementById('v-miTrabajo')?.classList.contains('active')) renderMiTrabajo();
@@ -20663,17 +20665,17 @@ function construirFiltroFechas(conPersonalizado) {
     const lbl = _repFiltroFechas.label;
     const btn = (dias, texto) => {
         const activo = lbl === texto;
-        return `<button onclick="setPeriodoReporte(${dias === 'todo' ? "'todo'" : dias},'${texto}')" style="padding:6px 12px; border-radius:8px; border:1px solid ${activo ? '#0891b2' : '#cbd5e1'}; background:${activo ? '#0891b2' : '#fff'}; color:${activo ? '#fff' : '#475569'}; font-size:12px; font-weight:600; cursor:pointer;">${texto}</button>`;
+        return `<button aria-pressed="${activo}" onclick="setPeriodoReporte(${dias === 'todo' ? "'todo'" : dias},'${texto}')" style="padding:6px 12px; border-radius:8px; border:1px solid ${activo ? '#0891b2' : '#cbd5e1'}; background:${activo ? '#0891b2' : '#fff'}; color:${activo ? '#fff' : '#475569'}; font-size:12px; font-weight:600; cursor:pointer;">${texto}</button>`;
     };
-    let html = `<div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:12px;">
+    let html = `<div class="bc-per" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:12px;">
         <span style="font-size:12px; font-weight:700; color:var(--text-muted);"><i class="ti ti-calendar"></i> Período:</span>
         ${btn(1, 'Hoy')}${btn(15, '15 días')}${btn(30, '1 mes')}${btn(90, '3 meses')}${btn('todo', 'Todo')}`;
     if(conPersonalizado) {
         html += `
-        <span style="font-size:12px; color:var(--text-muted); margin-left:6px;">Desde:</span>
-        <input type="date" id="rep_fecha_desde" value="${_repFiltroFechas.desde || ''}" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
-        <span style="font-size:12px; color:var(--text-muted);">Hasta:</span>
-        <input type="date" id="rep_fecha_hasta" value="${_repFiltroFechas.hasta || ''}" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+        <span class="bc-per-f" style="display:contents;"><span style="font-size:12px; color:var(--text-muted); margin-left:6px;">Desde:</span>
+        <input type="date" id="rep_fecha_desde" value="${_repFiltroFechas.desde || ''}" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;"></span>
+        <span class="bc-per-f" style="display:contents;"><span style="font-size:12px; color:var(--text-muted);">Hasta:</span>
+        <input type="date" id="rep_fecha_hasta" value="${_repFiltroFechas.hasta || ''}" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;"></span>
         <button onclick="aplicarFechasPersonalizadas()" class="btn btn-blue" style="padding:5px 12px; font-size:12px;">Aplicar</button>`;
     }
     html += `</div>`;
@@ -23741,7 +23743,7 @@ function construirAlertaDemoras(incluirReacond) {
             return {
                 tipo: 'orden', abrir: `verOrden('${o.id}')`,
                 nombre: `${formatoOrden(o.numero_orden)} · ${c.nombre || 'Cliente'}`,
-                detalle: `${e.marca||''} ${e.modelo||''} · ${etiquetaEstadoTexto(o.estado)}`,
+                detalle: `${e.marca||''} ${e.modelo||''} · ${etiquetaEstadoTexto(o.estado, true)}`,
                 dias,
                 color: dias >= _diasDemora*2 ? '#991b1b' : '#ef4444'
             };
@@ -23763,7 +23765,7 @@ function construirAlertaDemoras(incluirReacond) {
     const inicio = _demorasPagina * DEMORAS_POR_PAGINA;
     const pagina = elementos.slice(inicio, inicio + DEMORAS_POR_PAGINA);
     
-    let html = `<div class="card" style="margin-bottom:14px; border-left:4px solid ${total > 0 ? '#ef4444' : '#86efac'};">
+    let html = `<div class="card at-dem${total ? '' : ' at-cero'}" style="margin-bottom:14px; border-left:4px solid ${total > 0 ? '#ef4444' : '#86efac'};">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <h3 style="font-size:15px; margin:0;"><i class="ti ti-alert-triangle" style="color:${total > 0 ? '#ef4444' : '#16a34a'};"></i> Equipos Demorados (${total})</h3>
             <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
@@ -23939,10 +23941,10 @@ function construirPanelInteligente() {
 }
 
 // Etiqueta de texto corta para un estado de orden
-function etiquetaEstadoTexto(estado) {
+function etiquetaEstadoTexto(estado, natural) {
     const e = normalizarEstadoOrden(estado);
     const map = { recibido:'En diagnóstico', en_proceso:'En reparación', espera_repuesto:'Espera pieza', pendiente_cliente:'Esperando autorización', finalizado:'Finalizado', entregado:'Entregado', cancelado:'Cancelado', no_reparado:'No reparado', reparacion_externa:'Reparación externa' };
-    return (map[e] || e).toUpperCase();
+    return natural ? (map[e] || e) : (map[e] || e).toUpperCase();
 }
 
 // Historial completo de un cliente (todas sus órdenes)
@@ -24026,26 +24028,27 @@ function renderAtencionCliente() {
     const espAutoriz = ordenes.filter(o => normalizarEstadoOrden(o.estado) === 'pendiente_cliente').length;
     
     if(kpisCont) {
-        const kpi = (label, val, color, icon) => `<div class="kpi-box" style="border-top-color:${color};"><small>${label}</small><strong>${val}</strong><i class="ti ${icon}"></i></div>`;
+        // El nombre corto es para el celular (las cinco cifras van en una sola fila).
+        const kpi = (label, val, corto) => `<div class="kpi-box"><small><span class="at-largo">${label}</span><span class="at-corto" aria-hidden="true">${corto}</span></small><strong>${val}</strong></div>`;
         kpisCont.innerHTML = `
-            ${kpi('Recibidos hoy', recibidosHoy, '#ef4444', 'ti-download')}
-            ${kpi('Diagnóstico', enDiag, '#f59e0b', 'ti-search')}
-            ${kpi('Reparación', enRep, '#10b981', 'ti-settings')}
-            ${kpi('Espera pieza', esperaPieza, '#ef4444', 'ti-hourglass')}
-            ${kpi('Por entregar', listos, '#8b5cf6', 'ti-circle-check')}
+            ${kpi('Recibidos hoy', recibidosHoy, 'Hoy')}
+            ${kpi('Diagnóstico', enDiag, 'Diagnóstico')}
+            ${kpi('Reparación', enRep, 'Reparación')}
+            ${kpi('Espera pieza', esperaPieza, 'Pieza')}
+            ${kpi('Por entregar', listos, 'Entregar')}
         `;
     }
     
     let html = '';
     
     // SECCIÓN: Alertas de equipos demorados (con reacond si tiene permiso)
-    html += `<div id="atencionDemoras">${construirAlertaDemoras(true)}</div>`;
+    const demoras = `<div id="atencionDemoras">${construirAlertaDemoras(true)}</div>`;
 
     // SECCIÓN: Equipos sin reparación pendientes de devolver al cliente (solo si hay)
     const sinReparar = ordenes.filter(o => normalizarEstadoOrden(o.estado) === 'no_reparado' && !o.fecha_entregado);
     if(sinReparar.length) {
-        html += `<div class="card" style="margin-bottom:14px; border-top:3px solid #e11d48;">
-            <h3 style="font-size:15px; margin:0 0 10px; color:#9f1239;"><i class="ti ti-thumb-down"></i> Equipos sin reparación — devolver al cliente (${sinReparar.length})</h3>`;
+        html += `<div class="card" style="margin-bottom:14px;">
+            <h3 style="font-size:15px; margin:0 0 10px;"><i class="ti ti-thumb-down"></i> Sin reparar <span class="bco-n">${sinReparar.length}</span></h3>`;
         html += sinReparar.map(o => {
             const c = findCliente(o.cliente_id), e = findEquipo(o.equipo_id);
             const waD = (c.whatsapp || '').replace(/\D/g, '');
@@ -24053,16 +24056,16 @@ function renderAtencionCliente() {
             const motivo = (o.nota_estado || '').replace(/^🚫\s*NO REPARADO:\s*/i, '').trim() || 'Sin detalle';
             const equipoTxt = `${(e.marca || '')} ${(e.modelo || '')}`.trim();
             const msg = encodeURIComponent(`Hola ${c.nombre || ''}, le contactamos de BAYOL CELL sobre su ${equipoTxt}. Lamentablemente el equipo no tuvo solución; puede pasar a retirarlo cuando guste.`);
-            return `<div style="background:#fff5f5; border:1px solid #fecaca; border-left:5px solid #e11d48; border-radius:12px; padding:12px 14px; margin-bottom:10px;">
+            return `<div class="at-aviso" style="border-top:1px solid #e2e8f0; padding:16px 0;">
                 <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
                     <b style="font-size:14px;">${formatoOrden(o.numero_orden)} · ${escapeHtml(equipoTxt)}</b>
                     <span style="font-size:11px; color:var(--text-muted);">${o.creado_en ? new Date(o.creado_en).toLocaleDateString('es-DO') : ''}</span>
                 </div>
-                <div style="font-size:13px; margin-top:4px;">👤 <b>${escapeHtml(c.nombre || 'Cliente')}</b>${c.tipo_cliente === 'tienda' ? ` <span class="badge" style="background:#ede9fe; color:#6d28d9; font-size:9px; padding:1px 6px;">🏪 TIENDA</span>` : ''}${c.whatsapp ? ` · 📱 ${escapeHtml(c.whatsapp)}` : ''}</div>
-                <div style="font-size:12px; color:#9f1239; margin-top:3px;"><i class="ti ti-info-circle"></i> Motivo: ${escapeHtml(motivo)}</div>
+                <div style="font-size:13px; margin-top:4px;"><b>${escapeHtml(c.nombre || 'Cliente')}</b>${c.tipo_cliente === 'tienda' ? ` <span class="badge" style="background:#ede9fe; color:#6d28d9; font-size:9px; padding:1px 6px;">Tienda</span>` : ''}${c.whatsapp ? ` · ${escapeHtml(c.whatsapp)}` : ''}</div>
+                <div style="font-size:13px; color:#475569; margin-top:3px;"><i class="ti ti-info-circle"></i> Motivo: ${escapeHtml(motivo)}</div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
                     <button class="btn btn-blue" style="font-size:11px; padding:5px 10px;" onclick="marcarDevueltoSinReparar('${o.id}')"><i class="ti ti-package"></i> Devuelto al cliente</button>
-                    ${waLink ? `<a class="btn" style="font-size:11px; padding:5px 10px; background:#16a34a; color:#fff;" href="https://wa.me/${waLink}?text=${msg}" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i> Llamar (WhatsApp)</a>` : ''}
+                    ${waLink ? `<a class="btn btn-light" href="https://wa.me/${waLink}?text=${msg}" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i> WhatsApp</a>` : ''}
                     <button class="btn btn-light" style="font-size:11px; padding:5px 10px; color:#b45309;" onclick="verHistorialEquipo('${o.equipo_id}')"><i class="ti ti-device-mobile"></i> Historial</button>
                 </div>
             </div>`;
@@ -24073,20 +24076,20 @@ function renderAtencionCliente() {
     // SECCIÓN: Equipos en reparación externa (otro taller) — para vigilarlos
     const enExterna = ordenes.filter(o => normalizarEstadoOrden(o.estado) === 'reparacion_externa');
     if(enExterna.length) {
-        html += `<div class="card" style="margin-bottom:14px; border-top:3px solid #6366f1;">
-            <h3 style="font-size:15px; margin:0 0 10px; color:#3730a3;"><i class="ti ti-external-link"></i> Equipos en reparación externa (${enExterna.length})</h3>`;
+        html += `<div class="card" style="margin-bottom:14px;">
+            <h3 style="font-size:15px; margin:0 0 10px;"><i class="ti ti-external-link"></i> Reparación externa <span class="bco-n">${enExterna.length}</span></h3>`;
         html += enExterna.map(o => {
             const c = findCliente(o.cliente_id), e = findEquipo(o.equipo_id);
             const equipoTxt = `${(e.marca || '')} ${(e.modelo || '')}`.trim();
             const dias = o.fecha_derivacion ? Math.floor((Date.now() - new Date(o.fecha_derivacion)) / 86400000) : null;
             const puede = isAdminUser() || o.tecnico_asignado_id === sessionUser?.id || (typeof tienePermiso === 'function' && tienePermiso('recepcion_ver'));
-            return `<div style="background:#eef2ff; border:1px solid #c7d2fe; border-left:5px solid #6366f1; border-radius:12px; padding:12px 14px; margin-bottom:10px;">
+            return `<div class="at-aviso" style="border-top:1px solid #e2e8f0; padding:16px 0;">
                 <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
                     <b style="font-size:14px;">${formatoOrden(o.numero_orden)} · ${escapeHtml(equipoTxt)}</b>
                     <span style="font-size:11px; color:var(--text-muted);">${dias !== null ? (dias === 0 ? 'Hoy' : 'Hace ' + dias + ' día(s)') : ''}</span>
                 </div>
-                <div style="font-size:13px; margin-top:4px;">👤 <b>${escapeHtml(c.nombre || 'Cliente')}</b>${c.tipo_cliente === 'tienda' ? ` <span class="badge" style="background:#ede9fe; color:#6d28d9; font-size:9px; padding:1px 6px;">🏪 TIENDA</span>` : ''}</div>
-                <div style="font-size:12px; color:#3730a3; margin-top:3px;"><i class="ti ti-map-pin"></i> Enviado a: <b>${escapeHtml(o.taller_externo || '—')}</b></div>
+                <div style="font-size:13px; margin-top:4px;"><b>${escapeHtml(c.nombre || 'Cliente')}</b>${c.tipo_cliente === 'tienda' ? ` <span class="badge" style="background:#ede9fe; color:#6d28d9; font-size:9px; padding:1px 6px;">Tienda</span>` : ''}</div>
+                <div style="font-size:13px; color:#475569; margin-top:3px;"><i class="ti ti-map-pin"></i> Enviado a: <b>${escapeHtml(o.taller_externo || '—')}</b></div>
                 ${puede ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
                     <button class="btn btn-success" style="font-size:11px; padding:5px 10px;" onclick="cambiarEstadoOrdenUI('${o.id}','finalizado')"><i class="ti ti-circle-check"></i> Volvió reparado · Finalizar</button>
                     <button class="btn btn-light" style="font-size:11px; padding:5px 10px;" onclick="cambiarEstadoOrdenUI('${o.id}','en_proceso')"><i class="ti ti-rotate"></i> Volvió · Continuar aquí</button>
@@ -24097,7 +24100,7 @@ function renderAtencionCliente() {
     }
 
     // SECCIÓN: Buscar historial de cliente
-    html += `<div class="card" style="margin-bottom:14px;">
+    const historial = `<div class="card at-hist" style="margin-bottom:14px;">
         <h3 style="font-size:15px; margin:0 0 10px;"><i class="ti ti-user-search" style="color:#0891b2;"></i> Historial del cliente</h3>
         <input id="atencionBuscarCliente" oninput="renderAtencionClientesBusqueda()" placeholder="Nombre o teléfono" aria-label="Buscar cliente" style="width:100%; padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;">
         <div id="atencionClientesResultado" style="margin-top:8px;"></div>
@@ -24146,8 +24149,8 @@ function renderAtencionCliente() {
     html += `<div class="card" style="margin-bottom:14px;">
         <h3 style="font-size:15px; margin:0 0 10px;"><i class="ti ti-history" style="color:#16a34a;"></i> Reparaciones terminadas</h3>
         ${construirFiltroFechas(true)}
-        <div style="margin-bottom:10px;">
-            <label style="font-size:12px; font-weight:600; color:var(--text-muted);">Técnico:</label>
+        <div class="at-tec" style="margin-bottom:10px;">
+            <label for="atencionTecnicoHist" style="font-size:12px; font-weight:600; color:var(--text-muted);">Técnico</label>
             <select id="atencionTecnicoHist" onchange="_atencionTecnicoHist=this.value; renderAtencionHistorial()" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; margin-left:6px;">
                 <option value="">Todos los técnicos</option>
                 ${tecnicosActivos.map(t => `<option value="${t.id}" ${_atencionTecnicoHist === t.id ? 'selected' : ''}>${escapeHtml(t.nombre)}</option>`).join('')}
@@ -24156,7 +24159,8 @@ function renderAtencionCliente() {
         <div id="atencionHistorial"></div>
     </div>`;
     
-    cont.innerHTML = `<div style="max-width:820px; overflow-wrap:anywhere; word-break:break-word;">${html}</div>`;
+    // PC: órdenes a la izquierda; historial y demorados a la derecha. El orden en el celular lo pone taller-ui-atencion.css.
+    cont.innerHTML = `<div class="at-gr" style="overflow-wrap:anywhere; word-break:break-word;"><div class="at-lado">${historial}${demoras}</div><div class="at-col">${html}</div></div>`;
     renderAtencionListaOrdenes();
     renderAtencionHistorial();
 }
@@ -24219,6 +24223,9 @@ function renderAtencionListaOrdenes() {
 function renderAtencionHistorial() {
     const cont = document.getElementById('atencionHistorial');
     if(!cont) return;
+    // El período marcado y las fechas se repintan con lo que se acaba de elegir.
+    const per = document.querySelector('#v-atencion .bc-per');
+    if(per) per.outerHTML = construirFiltroFechas(true);
     // Solo órdenes de cliente (sin reacondicionados). Filtra por técnico si hay uno elegido.
     cont.innerHTML = construirHistorialGeneral(_atencionTecnicoHist || null);
 }
