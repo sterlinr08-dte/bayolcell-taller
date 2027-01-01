@@ -21,7 +21,7 @@ const ventas = { '2026-11': V(v(600000, 420000), v(200000, 150000), v(200000, 16
   ok(s.margenAnt && igual(s.mb, 0.3) && igual(s.mc, 0.29), 'día 1: Santiago usa el margen de diciembre (30 %)');
   ok(s.pe > 0 && c.g.pe > 0 && s.diaNecesario > 0, 'día 1: hay punto de equilibrio y venta por día');
   ok(igual(c.g.mb, 0.27), 'día 1: la General pesa los márgenes por la venta de diciembre (27 %)');
-  ok(/Margen del mes anterior/.test(p.html(1)) && /Margen del mes anterior/.test(p.html('general')), 'día 1: lo dice en pantalla');
+  ok(/margen del mes anterior/.test(p.html(1)) && /margen del mes anterior/.test(p.html('general')), 'día 1: lo dice en pantalla');
   // ---- pocas ventas con pérdida: lo que mira adelante usa el margen anterior; lo ya ganado, el real
   const pocas = Object.assign({}, ventas, { '2027-01': V(v(10000, 12000), v(0, 0), v(0, 0)) });
   p = crear({ hoy: '2027-01-02T10:00:00-04:00', datos: { filas, ventas: pocas, facturas: { '2027-01': { 1: 3 } } } }); c = await p.mes('2027-01'); s = c.tiendas[0];
@@ -42,7 +42,7 @@ const ventas = { '2026-11': V(v(600000, 420000), v(200000, 150000), v(200000, 16
   p = crear({ hoy: '2027-01-01T10:00:00-04:00', datos: { filas, ventas } }); c = await p.mes('2026-12');
   ok(c.g.est === 0 && igual(c.g.ft, 72000), 'mes cerrado: no suma estimados');
   ok(igual(c.g.porAnotar, 43000) && igual(c.tiendas.reduce((a, x) => a + x.porAnotar, 0), 43000), 'mes cerrado: faltan 43,000 por anotar, igual sumando tiendas');
-  const h = p.html('general'); ok(/Faltan unos[^<]*43,000/.test(h) && !/Gastos cubiertos: lo demás es ganancia/.test(h), 'mes cerrado: avisa y no canta ganancia');
+  const h = p.html('general'); ok(/Faltan unos[^<]*43,000/.test(h) && !/Gastos cubiertos: lo demás es ganancia/.test(h), 'mes cerrado: avisa y no canta ganancia'); ok(/Resultado provisional/.test(h), 'mes cerrado incompleto: el resultado sale «provisional»');
   // ---- gastos para los estados
   const st = p.E._estado(), antes = JSON.stringify(st.filas), todos = await p.E.gastosDelMes('2026-12', null);
   ok(igual(todos.total, c.g.ft) && igual(270000 + 10000 - 0 - todos.total - todos.variables, c.g.resultado), 'estados: mismo total y mismo resultado que el equilibrio · ' + todos.total);

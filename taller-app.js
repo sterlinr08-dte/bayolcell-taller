@@ -3872,13 +3872,14 @@ async function _leerTodo(armar) {
         if(!data || data.length < paso) return filas;
     }
 }
-// Info Plus: CNCO… y CNCR… son devoluciones (restan). «CN» seguido de número es la factura a crédito de Navarrete (suma).
-function _esDevolucion(factura) { return /^CN[A-Z]/i.test(factura || ''); }
+// Devoluciones: la misma regla que las funciones de la base (estado_mensual_cat): toda serie que empieza con CN resta.
+function _esDevolucion(factura) { return /^CN/i.test(factura || ''); }
 function _contaError(fn) { return `<div style="text-align:center; padding:24px;"><p style="margin:0 0 12px;">No se pudo cargar.</p><button class="btn btn-light" style="min-height:44px;" onclick="${fn}()"><i class="ti ti-refresh"></i> Reintentar</button></div>`; }
-function _contaAvisoGastos(g) {
+function _contaAvisoGastos(g, mensual) {
     const l = [];
-    if(g.porAnotar > 0.5) l.push(`Faltan unos <b>${money(g.porAnotar)}</b> por anotar, según el mes anterior.`);
-    if(g.cuotaTotal) l.push('Los préstamos llevan la cuota completa: incluye capital.');
+    if(mensual && g.variables > 0.5) l.push(`El punto de equilibrio resta además ${money(g.variables)} de garantías y tarjeta (estimado).`);
+    if(g.porAnotar > 0.5) l.push(`Faltan unos <b>${money(g.porAnotar)}</b> por anotar.`);
+    if(g.cuotaTotal) l.push('Préstamos: cuota completa, con capital.');
     return l.length ? `<div style="background:#fffbeb; color:#92400e; font-size:13px; padding:8px 12px; border-radius:8px; margin:8px auto; max-width:520px;">${l.join('<br>')}</div>` : '';
 }
 async function _datosEstadoMensual() {
@@ -3898,8 +3899,7 @@ async function _datosEstadoMensual() {
     const costoVentas = ventasCat.reduce((s, r) => s + (Number(r.costo) || 0), 0);
     const gastosPorCat = {};
     g.lineas.forEach(l => { const c = l.concepto + (suc && l.comun ? ' (su parte)' : ''); gastosPorCat[c] = (gastosPorCat[c] || 0) + l.monto; });
-    if(g.variables > 0) gastosPorCat['Garantías y tarjeta (estimado)'] = g.variables;
-    const totalGastos = _r2(g.total + g.variables);
+    const totalGastos = g.total;   // solo lo anotado: la misma regla que el estado de la contadora
     const bruta = ingresos - costoVentas;
     return { mes, suc, ini, fin, ventasCat, ingresos, costoVentas, bruta, gastos: lista, gastosPorCat, totalGastos, neta: bruta - totalGastos, aviso: g };
 }
@@ -4056,7 +4056,7 @@ async function renderEstadoMensual() {
         const tiendaLbl = _contaLbl(d.suc);
         const catsG = Object.keys(d.gastosPorCat).sort((a, b) => d.gastosPorCat[b] - d.gastosPorCat[a]);
         const filasGastos = catsG.length ? catsG.map(c => `<tr><td style="padding-left:20px;">${escapeHtml(c)}</td><td style="text-align:right;">${money(d.gastosPorCat[c])}</td></tr>`).join('') : `<tr><td colspan="2" style="padding-left:20px; color:#475569;">Sin gastos anotados este mes.</td></tr>`;
-        const avisoSuc = _contaAvisoGastos(d.aviso);
+        const avisoSuc = _contaAvisoGastos(d.aviso, true);
         const estado = `
         <h3 style="text-align:center; margin:0;">BAYOL CELL, S.R.L.</h3>
         <p style="text-align:center; margin:2px 0 10px; color:var(--text-muted);">Estado de Resultados · ${escapeHtml(d.mes)} · ${escapeHtml(tiendaLbl)} · RD$</p>
@@ -4181,7 +4181,7 @@ async function _erCpaDatos() {
         if(_esDevolucion(f)) { devAuto += v; costoPerp -= c; return; }
         costoPerp += c;
         if(f.startsWith('CO')) contado += v;
-        else if(f.startsWith('CR') || /^CN\d/.test(f)) credito += v;
+        else if(f.startsWith('CR')) credito += v;
         else otras += v;
     });
     const brutas = contado + credito + otras;
@@ -4309,6 +4309,7 @@ function _erCpaDocHTML() {
     return `<h2 style="text-align:center; margin:0; font-size:17px;">BAYOL CELL, S.R.L.</h2>
     <p style="text-align:center; margin:2px 0 2px; font-size:13px; font-weight:700;">ESTADO DE RESULTADOS — ${escapeHtml(_contaLbl(d.suc).toUpperCase())}</p>
     <p style="text-align:center; margin:0 0 14px; font-size:12px; color:#475569;">Período ${escapeHtml(d.mes)} · Valores expresados en RD$</p>
+    ${_contaAvisoGastos(d.aviso)}
     <table style="width:100%; border-collapse:collapse; font-size:13px;">
       <tr><td colspan="2" style="font-weight:800; padding:5px 8px;">INGRESOS</td></tr>
       ${r('Ventas al contado', money(d.contado), 0, '', 1)}

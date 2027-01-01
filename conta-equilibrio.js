@@ -219,9 +219,15 @@
     // Un pago sin renglón del mes anterior no se arrastra: no hay cómo saber si este mes ya está anotado.
     return listaEf(cod, true).filter(function (r) {
       return r.ef > 0 && !r.sinRenglon && !a.c[r.c] && !clavesEst(r).some(function (x) { return a.k[x]; });
-    }).map(function (r) { return { concepto: r.concepto, monto: r.ef }; });
+    }).map(function (r) { return { concepto: r.concepto, monto: r.ef, ks: clavesEst(r) }; });
   }
   function sumaSinAnotar(cod) { return sinAnotar(cod).reduce(function (s, x) { return s + x.monto; }, 0); }
+  // Lo que seguro falta: renglones de este mes en blanco que el mes anterior tuvieron monto. Un gasto del mes anterior que ya no
+  // tiene renglón pudo ser de una sola vez, así que no se reclama.
+  function porAnotarDe(cod) {
+    var b = {}; listaEf(cod).forEach(function (r) { if (r.ef == null && r.g) { b['c' + r.c] = 1; clavesEst(r).forEach(function (x) { b['k' + x] = 1; }); } });
+    return sinAnotar(cod).filter(function (r) { return b['c' + normC(r.concepto)] || r.ks.some(function (x) { return b['k' + x]; }); }).reduce(function (s, r) { return s + r.monto; }, 0);
+  }
   function estimadoFijos(cod) { return usaEstimado() ? sumaSinAnotar(cod) : 0; }
   // Renglón en blanco cuyo gasto ya está anotado este mes con otro nombre: ni falta ni se estima.
   function yaAnotado(cod, g) { var a = anotados(cod); return clavesEst({ k: claveDe(g, cod), concepto: g.concepto }).some(function (x) { return a.k[x]; }); }
@@ -346,7 +352,7 @@
       x.resultadoProy = x.proy * x.mc - x.ft;
       x.seguridad = x.pe != null && x.vn > 0 ? (x.vn - x.pe) / x.vn : null;
       // Mes cerrado: los renglones en blanco no se estiman (11-dic-2026), pero se dice cuánto fue el mes anterior.
-      x.porAnotar = em === 'pasado' ? sumaSinAnotar(x.t.cod) + sumaSinAnotar(0) * parte : 0;
+      x.porAnotar = em === 'pasado' ? porAnotarDe(x.t.cod) + porAnotarDe(0) * parte : 0;
       // Cuota completa del préstamo: la tienda carga su parte del capital, igual que los gastos comunes.
       x.capital = capital * parte;
       cajaNecesaria(x, x.quedan);
@@ -376,7 +382,7 @@
       proy: sumProy, resultado: em === 'futuro' ? null : contrib - fijosTot * fracG, resultadoProy: contribProy - fijosTot,
       seguridad: peG != null && sumVN > 0 ? (sumVN - peG) / sumVN : null, capital: capital,
       faltan: faltanMontos(0) + tiendas.reduce(function (s, x) { return s + x.faltan; }, 0), diasMes: diasMesG, diasPas: diasPasG,
-      porAnotar: em === 'pasado' ? sumaSinAnotar(0) + tiendas.reduce(function (s, x) { return s + sumaSinAnotar(x.t.cod); }, 0) : 0,
+      porAnotar: em === 'pasado' ? porAnotarDe(0) + tiendas.reduce(function (s, x) { return s + porAnotarDe(x.t.cod); }, 0) : 0,
       est: estimadoFijos(0) + tiendas.reduce(function (s, x) { return s + estimadoFijos(x.t.cod); }, 0)
     };
     var quedanG = diasQuedan(diasMesG, diasAyerG); g.quedan = quedanG;
@@ -459,7 +465,7 @@
       var c = calcular(), lineas = [], porAnotar = 0, variables = 0;
       var sumar = function (k, parte, comun) {
         listaEf(k).forEach(function (r) { if (r.ef > 0) poner(r.concepto || 'Sin concepto', r.ef * parte, comun); });
-        porAnotar += sumaSinAnotar(k) * parte;
+        porAnotar += porAnotarDe(k) * parte;
       };
       var poner = function (t, m, comun) {
         var q = lineas.filter(function (l) { return normC(l.concepto) === normC(t) && l.comun === comun; })[0];
@@ -990,8 +996,8 @@
     if (x.mc <= 0 && x.vn > 0) avisos.push('El margen no cubre los gastos variables');
     if (x.faltan > 0) avisos.push(x.faltan + (x.faltan === 1 ? ' gasto sin monto' : ' gastos sin monto'));
     if (x.est > 0.5) avisos.push('Incluye ' + plata(x.est) + ' de gastos estimados con el mes anterior');
-    if (x.margenAnt) avisos.push('Margen del mes anterior hasta tener 20 facturas');
-    if (x.porAnotar > 0.5 && x.resultado != null) avisos.push('Faltan unos ' + plata(x.porAnotar) + ' por anotar: el resultado quedaría en ' + plata(x.resultado - x.porAnotar));
+    if (x.margenAnt) avisos.push('Con el margen del mes anterior');
+    if (x.porAnotar > 0.5 && x.resultado != null) avisos.push('Faltan unos ' + plata(x.porAnotar) + ' por anotar: quedaría en ' + plata(x.resultado - x.porAnotar));
     if ((!window.BayolCaptura || !window.BayolCaptura.tienePendientes()) && !(x.porAnotar > 0.5) && x.pe != null && x.vn >= x.pe && x.vn > 0) avisos.push('Gastos cubiertos: lo demás es ganancia');
     else if (c.em === 'actual' && x.pe != null && x.proy < x.pe && x.diaNecesario != null) avisos.push('Al ritmo actual no llega: ' + plata(x.diaNecesario) + ' por día');
     if (itbis) avisos.push('Ventas sin ITBIS (' + Math.round(c.g18 * 100) + ' %)');
@@ -1005,7 +1011,7 @@
     var compacto = vistaCompacta();
     return '<div class="pe-res' + (compacto ? ' pe-compacto' : '') + '">' +
       '<div class="pe-res-h"><b>' + esc(nombre) + '</b><span>' + (x.alcanzado != null ? pct(x.alcanzado) + ' del punto de equilibrio' : 'Sin punto de equilibrio') +
-        (prov && x.alcanzado != null ? ' <em class="pe-prov">provisional</em>' : '') + '</span></div>' +
+        ((prov || x.porAnotar > 0.5) && x.alcanzado != null ? ' <em class="pe-prov">provisional</em>' : '') + '</span></div>' +
       barra(x.alcanzado) + htmlFalta(cods) +
       htmlPildoras(esGeneral ? c.tiendas : [x], x, c) + htmlHoy(esGeneral ? c.tiendas : [x], c) +
       htmlErrores(c) +
@@ -1016,7 +1022,7 @@
         var kDebe = kpi('Debe vender', x.pe != null ? plata(x.pe) : '—', '#0f172a', x.peDia != null ? plata(x.peDia) + ' por día' : '');
         var kVend = kpi('Vendido', plata(x.vn), null, 'Margen ' + pct(x.mb));
         var kFalta = kpi('Falta', x.falta != null ? plata(x.falta) : '—', x.falta ? '#b45309' : '#15803d', (x.diaNecesario != null ? plata(x.diaNecesario) + ' por día' : '') + (fv ? (x.diaNecesario != null ? '<br>' : '') + '≈ <b>' + fv.n.toLocaleString('es-DO') + ' ventas</b>' : ''));
-        var kRes = kpi(pend || prov ? 'Resultado provisional' : (c.em === 'pasado' ? 'Resultado del mes' : 'Resultado a la fecha'), x.resultado == null ? '—' : plata(x.resultado), x.resultado == null ? null : colorRes(x.resultado),
+        var kRes = kpi(pend || prov || x.porAnotar > 0.5 ? 'Resultado provisional' : (c.em === 'pasado' ? 'Resultado del mes' : 'Resultado a la fecha'), x.resultado == null ? '—' : plata(x.resultado), x.resultado == null ? null : colorRes(x.resultado),
           x.resultado == null ? '' : (pend || prov ? 'Con los gastos anotados' : (x.resultado >= 0 ? 'Ganancia' : 'Pérdida')));
         var resto =
           // En ganancia: lo que debe dejar la venta después del costo y los gastos variables, y lo que lleva.
@@ -1624,7 +1630,7 @@
     } else res.push('Todavía no se puede calcular el punto de equilibrio: faltan gastos o ventas del mes.');
     if (g.capital > 0 && g.peCaja != null) res.push('Para pagar también la cuota completa de los préstamos (capital ' + plata(g.capital) + ', que no es gasto pero sale de la caja) hay que vender ' + plata(g.peCaja) + (g.faltaCaja > 0 ? '; faltan ' + plata(g.faltaCaja) + (g.diaCaja ? ' (' + plata(g.diaCaja) + ' por día)' : '') + '.' : '; ya se alcanzó.'));
     if (g.meta > 0) res.push('La meta de venta del mes suma ' + plata(g.meta) + ' y va al ' + pct(g.metaAvance) + (g.metasFaltan ? ' (falta fijar la meta en ' + g.metasFaltan + ' tienda(s)).' : '.'));
-    if (g.resultado != null) res.push((provisional ? 'Resultado provisional' : (g.resultado >= 0 ? 'Ganancia' : 'Pérdida')) + ' a la fecha: ' + plata(provisional ? g.resultado : Math.abs(g.resultado)) + (c.em === 'actual' ? ', comparando con los gastos de los días transcurridos. Al ritmo actual cerraría el mes en ' + plata(g.proy) + ' de venta y un resultado de ' + plata(g.resultadoProy) + '.' : '.'));
+    if (g.resultado != null) res.push((provisional || g.porAnotar > 0.5 ? 'Resultado provisional' : (g.resultado >= 0 ? 'Ganancia' : 'Pérdida')) + ' a la fecha: ' + plata(provisional || g.porAnotar > 0.5 ? g.resultado : Math.abs(g.resultado)) + (c.em === 'actual' ? ', comparando con los gastos de los días transcurridos. Al ritmo actual cerraría el mes en ' + plata(g.proy) + ' de venta y un resultado de ' + plata(g.resultadoProy) + '.' : '.'));
     // Conclusiones.
     var con = erroresCarga(c).map(function (t) { return 'Ojo: ' + t; });
     var conMeta = c.tiendas.filter(function (x) { return x.meta > 0; });
@@ -1643,7 +1649,7 @@
       window.BayolVentas.TIENDAS.forEach(function (t) { var d = V(t.cod); if (d.venta_total > 0 && d.rep_n < 3) con.push(t.nombre + ' tiene muy pocas reparaciones registradas (' + entero(d.rep_n) + '). Confirme que las facturas de reparación lleven «Servicio técnico».'); });
     }
     if (g.metasFaltan === TIENDAS.length) con.push('Fije la meta de venta en cada tienda para poder medir el avance.');
-    if (g.porAnotar > 0.5) con.push('Faltan unos ' + plata(g.porAnotar) + ' en gastos por anotar (según el mes anterior): el resultado quedaría en ' + plata(g.resultado - g.porAnotar) + '.');
+    if (g.porAnotar > 0.5) con.push('Faltan unos ' + plata(g.porAnotar) + ' por anotar: el resultado quedaría en ' + plata(g.resultado - g.porAnotar) + '.');
     if (g.faltan > 0) con.push('Hay ' + g.faltan + ' gasto(s) sin monto: el punto de equilibrio puede salir más bajo de lo real.');
     var comunes = listaEf(0).filter(function (x) { return x.ef > 0; }).map(function (x) { return { c: x.concepto, m: x.ef }; });
     var prest = (prestamos() || []).map(function (p) { return { b: (p.banco || 'Préstamo') + (esTotal(p) ? ' (cuota total, sin separar)' : ''), i: interesDe(p), k: capitalDe(p) }; });
