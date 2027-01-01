@@ -394,6 +394,7 @@
   doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarImei(); });
   var IMPRESORA = '<svg class="bcm-imp" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 17h2a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2M17 9V5a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v4"/>' +
     '<svg x="0" y="12" width="24" height="12" viewBox="0 12 24 12"><path class="hoja" d="M7 15a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/></svg></svg>';
+  window.bcImpresora = IMPRESORA;   // la misma en Factura
   function filaStock(it) {
     var s = null; try { s = _rpStockItem(it); } catch (e) {}
     if (s === null || Number(it.cant) <= s) return '';

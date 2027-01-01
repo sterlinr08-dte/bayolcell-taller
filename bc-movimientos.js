@@ -84,5 +84,5 @@
       setTimeout(function () { if (fila.isConnected) { fila.remove(); alFin(); } }, a ? 290 : 0);
     }, 750);
   }
-  window.bcMov = { falta: falta, quita: quita, sacude: sacude, sale: sale, pulso: pulso, mueve: mueve, imprime: imprime };
+  window.bcMov = { falta: falta, quita: quita, sacude: sacude, sale: sale, pulso: pulso, mueve: mueve, imprime: imprime, papel: papel };
 })();
