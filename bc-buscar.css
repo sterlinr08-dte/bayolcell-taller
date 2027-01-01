@@ -1,0 +1,36 @@
+/* bc-buscar.css — 01-ene-2027. El botón «Buscar artículo», igual en todo el taller (dueño: opción A, «Limpio»).
+   Prefactura (.bcrx-scan), Factura (.fx-busca), Despacho rápido y Ajuste de inventario (.bc-bus), y el campo de las ventanas de
+   búsqueda (Prefactura, Factura y «Precios» del chat). Solo aspecto: los clics, el lector y F2 siguen en sus archivos.
+   «:not(#x…)» solo sube la especificidad. Los radios van en variables para que bc-curvo.js no los cambie:
+   el ícono (8) es el borde (16) menos la separación (8). */
+html { --bus-r: 16px; --bus-ri: 8px; }
+html body :is(.bc-bus, .bcrx-scan, .fx-busca .bccf-campo):not(#x#x#x#x#x#x) {
+  position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px !important;
+  margin: 0; padding: 0 16px 0 8px !important; border: 1px solid #dfe5ee !important; border-radius: var(--bus-r) !important;
+  background: #fff !important; color: #0f172a !important; box-shadow: 0 1px 2px rgba(15,23,42,.05), 0 4px 12px rgba(15,23,42,.05) !important;
+  font-family: inherit; text-align: left; cursor: pointer; transition: border-color .15s ease, transform .15s ease;
+}
+html body :is(.bc-bus, .bcrx-scan, .fx-busca .bccf-campo):not(#x#x#x#x#x#x) > i,
+html body :is(.cp-inp, .bcrx-ppk-inp):not(#x#x#x#x#x#x) > i {
+  flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--bus-ri) !important;
+  background: #f1f5f9; color: #334155 !important; font-size: 22px !important; box-shadow: none !important; filter: none; text-shadow: none;
+}
+html body :is(.bc-bus, .bcrx-scan, .fx-busca .bccf-campo):not(#x#x#x#x#x#x) > .bus-t {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 16px; line-height: 20px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #0f172a;
+}
+html body :not(#x#x#x#x#x#x) > .bus-t > small { display: block; margin: 0; font-size: 13px; line-height: 16px; font-weight: 500; color: #64748b; }
+@media (hover: hover) { html body :is(.bc-bus, .bcrx-scan, .fx-busca .bccf-campo):not(#x#x#x#x#x#x):hover { border-color: #94a3b8 !important; } }
+html body :is(.bc-bus, .bcrx-scan):not(#x#x#x#x#x#x):active { transform: scale(.98); }
+html body :is(.bc-bus, .bcrx-scan):not(#x#x#x#x#x#x):focus-visible,
+html body .fx-busca .bccf-campo:not(#x#x#x#x#x#x):focus-within { border-color: rgba(59,130,246,.6) !important; outline: 0; box-shadow: 0 0 0 4px rgba(59,130,246,.16) !important; }
+
+/* Factura: aquí escribe el lector, así que es un campo de verdad; el letrero se quita al escribir */
+html body .fx-busca .bccf-campo:not(#x#x#x#x#x#x) > input { padding: 0 !important; }
+html body .fx-busca .bccf-campo:not(#x#x#x#x#x#x) > .bus-t { position: absolute; left: 60px; right: 16px; pointer-events: none; }
+html body .fx-busca .bccf-campo:not(#x#x#x#x#x#x) > input:not(:placeholder-shown) + .bus-t { display: none; }
+
+/* Campo dentro de las ventanas de búsqueda: el mismo cuadrito */
+html body :is(.cp-inp, .bcrx-ppk-inp):not(#x#x#x#x#x#x) > i { left: 8px; top: 50%; transform: translateY(-50%); }
+html body :is(.cp-inp, .bcrx-ppk-inp):not(#x#x#x#x#x#x) > input { min-height: 56px !important; padding-left: 60px !important; border-radius: var(--bus-r) !important; }
+@media (prefers-reduced-motion: reduce) { html body :is(.bc-bus, .bcrx-scan):not(#x#x#x#x#x#x):active { transform: none; } }
