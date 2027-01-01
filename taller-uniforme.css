@@ -126,3 +126,4 @@ html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .bco-ficha.bco-ficha .ev-
 html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .bco-ficha.bco-ficha .bco-fallas .btn.btn { border-color: transparent !important; background: none !important; color: var(--un-g) !important; }
 html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .bco-ficha.bco-ficha .bco-fallas div[style*="linear-gradient(90deg"] { background: var(--un-g) !important; }
 html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .bco-ficha.bco-ficha .bco-fallas span[style*="#0891b2"] { color: var(--un-g) !important; }
+@media (max-width: 640px) { html.bc-uni body #app .uni:not(#x#x#x) .acciones-verticales .btn { padding: 0 8px !important; } }
