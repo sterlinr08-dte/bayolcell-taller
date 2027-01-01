@@ -23601,7 +23601,7 @@ function renderPedidosPiezasReacond() {
     const costos = todas.filter(_reacondEsPiezaCostoInfoPlus).length;
     const botonVista = (clave, icono, texto, cantidad) => {
         const activo = vista === clave;
-        return `<button role="tab" aria-selected="${activo}" onclick="cambiarVistaPiezasReacond('${clave}')" style="border:1px solid ${activo ? '#0891b2' : '#cbd5e1'}; background:${activo ? '#0891b2' : '#fff'}; color:${activo ? '#fff' : '#475569'}; border-radius:8px; padding:7px 11px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;"><i class="ti ti-${icono}"></i> ${texto} <span style="opacity:.85;">(${cantidad})</span></button>`;
+        return `<button role="tab" class="btn btn-light" aria-selected="${activo}" onclick="cambiarVistaPiezasReacond('${clave}')"><i class="ti ti-${icono}"></i> ${texto} <span>(${cantidad})</span></button>`;
     };
     cont.innerHTML = `
         <div role="tablist" aria-label="Vista de piezas" style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:12px;">

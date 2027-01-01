@@ -1818,7 +1818,7 @@ body{
 <!-- Órdenes y Atención (26-oct-2026): lista compacta, ficha con píldoras. Apagar: localStorage.bc_uiord_off='1' -->
 <script>var BC_UIORD=true;try{if(BC_UIORD&&localStorage.getItem('bc_uiord_off')!=='1')document.documentElement.classList.add('bc-uiord');}catch(e){if(BC_UIORD)document.documentElement.classList.add('bc-uiord');}</script>
 <link rel="stylesheet" href="taller-ui-ordenes.css?v=20261230-uo2">
-<link rel="stylesheet" href="taller-ui-atencion.css?v=20270101-at2">
+<link rel="stylesheet" href="taller-ui-atencion.css?v=20270101-at3">
 <link rel="stylesheet" href="taller-ui-reportes.css?v=20270101-rp1">
 <script>var BC_UID=true;try{if(BC_UID&&localStorage.getItem('bc_uid_off')!=='1')document.documentElement.classList.add('bc-uid');}catch(e){if(BC_UID)document.documentElement.classList.add('bc-uid');}</script>
 <link rel="stylesheet" href="taller-ui-despachos.css?v=20261026-a4">
@@ -1874,7 +1874,7 @@ body{
 <script>var BC_UI=true;try{if(BC_UI&&localStorage.getItem('bc_ui_off')!=='1')document.documentElement.classList.add('bc-ui');}catch(e){if(BC_UI)document.documentElement.classList.add('bc-ui');}</script>
 <link rel="stylesheet" href="taller-ui-global.css?v=20270101-u3">
 <script>var BC_UNI=true;try{if(BC_UNI&&localStorage.getItem('bc_uni_off')!=='1')document.documentElement.classList.add('bc-uni');}catch(e){if(BC_UNI)document.documentElement.classList.add('bc-uni');}</script>
-<link rel="stylesheet" href="taller-uniforme.css?v=20270101-un1">
+<link rel="stylesheet" href="taller-uniforme.css?v=20270101-un3">
 <!-- Espaciado de formularios (regla del dueño 29-oct-2026; piloto 30-oct en 5 formularios): capa reversible. Apagar: BC_FESP=false o localStorage bc_fesp_off=1 -->
 <script>var BC_FESP=true;try{if(BC_FESP&&localStorage.getItem('bc_fesp_off')!=='1')document.documentElement.classList.add('bc-fesp');}catch(e){if(BC_FESP)document.documentElement.classList.add('bc-fesp');}</script>
 <link rel="stylesheet" href="bc-form-espaciado.css?v=20261101-e3">
@@ -2688,7 +2688,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- REGISTRO DE TICKET (página del sistema) -->
-            <div id="v-registroTickets" class="view">
+            <div id="v-registroTickets" class="view uni">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
                     <h2 style="margin:0;"><i class="ti ti-list-details" style="color:#0891b2;"></i> Registro de Ticket</h2>
                     <button class="btn btn-light" onclick="nav('miTrabajo')" style="font-size:12px;"><i class="ti ti-arrow-left"></i> Volver a Mi Trabajo</button>
@@ -2698,11 +2698,11 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- MIS REACONDICIONADOS (página del técnico) -->
-            <div id="v-misReacond" class="view">
+            <div id="v-misReacond" class="view uni">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
                     <h2 style="margin:0;"><i class="ti ti-refresh" style="color:#f59e0b;"></i> Mis Reacondicionados</h2>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <button class="btn btn-blue" onclick="irPiezasSolicitadasReacond()" style="font-size:12px;"><i class="ti ti-clipboard-list"></i> Piezas Solicitadas (Reacond)</button>
+                        <button class="btn btn-light" onclick="irPiezasSolicitadasReacond()" style="font-size:12px;"><i class="ti ti-clipboard-list"></i> Piezas Solicitadas (Reacond)</button>
                         <button class="btn btn-light" onclick="nav('miTrabajo')" style="font-size:12px;"><i class="ti ti-arrow-left"></i> Volver a Mi Trabajo</button>
                     </div>
                 </div>
@@ -3086,7 +3086,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- ORDENES -->
-            <div id="v-ordenes" class="view">
+            <div id="v-ordenes" class="view uni">
                 <h2 style="margin:0 0 12px; display:flex; align-items:center; gap:8px;"><i class="ti ti-clipboard-list" style="color:var(--blue-btn);"></i> Órdenes de Servicio</h2>
                 <div class="bcf-kpis" id="ordKpis" aria-label="Resumen de órdenes"></div>
                 <div class="card">
@@ -3695,7 +3695,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- REACONDICIONADOS - NUEVO FLUJO -->
-            <div id="v-refurb" class="view">
+            <div id="v-refurb" class="view uni">
                 <style>
                 /* ═══ REACONDICIONADOS — rediseño visual premium (20 sept 2026) ═══ */
                 #v-refurb { --rc-accent: #06b6d4; --rc-accent-dark: #0891b2; --rc-radius: 16px; --rc-shadow: 0 4px 24px rgba(6,182,212,.08), 0 1px 3px rgba(0,0,0,.04); --rc-shadow-hover: 0 8px 32px rgba(6,182,212,.13), 0 2px 6px rgba(0,0,0,.06); --rc-border: rgba(226,232,240,.7); }
@@ -3827,9 +3827,9 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
                             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px;">
                                 <h3 style="margin:0;"><i class="ti ti-recycle" style="color:#06b6d4;"></i> Reacondicionados</h3>
                                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                                    <button class="btn btn-success" onclick="abrirModalConsumoTaller()" style="padding:6px 12px; font-size:12px;"><i class="ti ti-tool"></i> Registrar pieza usada</button>
+                                    <button class="btn btn-light" onclick="abrirModalConsumoTaller()" style="padding:6px 12px; font-size:12px;"><i class="ti ti-tool"></i> Registrar pieza usada</button>
                                     <button id="btnTraerTaller" type="button" class="btn btn-dark" onclick="traerDelTaller()" style="padding:6px 12px; font-size:13px; min-height:44px; background:#0f766e;" title="Crea un lote nuevo con los equipos que llegaron al almacén Taller en Info Plus y no están en ningún lote"><i class="ti ti-building-warehouse"></i> Traer del Taller</button>
-                                    <button class="btn btn-blue" id="btnRegistrarExistente" onclick="abrirModalRegistrarExistente()" style="padding:6px 12px; font-size:12px;"><i class="ti ti-archive"></i> Registrar equipo existente</button>
+                                    <button class="btn btn-light" id="btnRegistrarExistente" onclick="abrirModalRegistrarExistente()" style="padding:6px 12px; font-size:12px;"><i class="ti ti-archive"></i> Registrar equipo existente</button>
                                     <button class="btn btn-light" onclick="refrescarVista(cargarLotesReacond, this)" style="padding:6px 12px; font-size:12px;"><i class="ti ti-refresh"></i> Actualizar</button>
                                 </div>
                             </div>
@@ -3978,7 +3978,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
                             </div>
                         </div>
                         
-                        <div style="background:#dbeafe; border:1px solid #93c5fd; padding:10px; border-radius:8px; margin-bottom:15px; font-size:12px; color:#b91c1c;">
+                        <div style="margin-bottom:16px; font-size:13px; line-height:20px; color:#475569;">
                             <b><i class="ti ti-info-circle"></i> Estas fallas se usarán en la evaluación.</b> Cada una tiene un nombre completo y uno corto para imprimir en el label.
                         </div>
                         
@@ -4004,7 +4004,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
                                 <i class="ti ti-plus"></i> Registrar Devolución
                             </button>
                         </div>
-                        <div style="background:#fef2f2; border:1px solid #fecaca; padding:12px; border-radius:8px; margin-bottom:15px; font-size:12px; color:#991b1b;">
+                        <div style="margin-bottom:16px; font-size:13px; line-height:20px; color:#475569;">
                             <b><i class="ti ti-info-circle"></i> Aquí se registran los equipos que el cliente devolvió.</b> El sistema detecta automáticamente el historial completo y devuelve el equipo al flujo de reparación.
                         </div>
                         <div id="devolucionesLista">
@@ -4022,7 +4022,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
                             <h3 style="margin:0;"><i class="ti ti-packages" style="color:#0891b2;"></i> Pedidos de Piezas (Reacondicionados)</h3>
                             <button class="btn btn-light" onclick="refrescarVista(renderPedidosPiezasReacond, this)" style="padding:6px 12px; font-size:12px;"><i class="ti ti-refresh"></i> Actualizar</button>
                         </div>
-                        <div style="background:#ecfeff; border:1px solid #a5f3fc; padding:12px; border-radius:8px; margin-bottom:15px; font-size:12px; color:#0e7490;">
+                        <div style="margin-bottom:16px; font-size:13px; line-height:20px; color:#475569;">
                             <b><i class="ti ti-info-circle"></i> Separa el trabajo operativo de los costos.</b> Las solicitudes técnicas muestran lo que debe gestionarse; los costos Info Plus quedan como consulta contable y no cuentan como pedidos pendientes.
                         </div>
                         <div id="pedidosPiezasReacondCont">
@@ -5820,7 +5820,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 
 <!-- taller-app.min.js la genera scripts/minificar.sh (robot de GitHub al cambiar taller-app.js). El código fuente sigue en taller-app.js. -->
 <script defer src="crm-ortografia.js?v=20261102-or1"></script>
-<script defer src="taller-app.min.js?v=20270101-un1"></script>
+<script defer src="taller-app.min.js?v=20270101-un2"></script>
 <script defer src="crm-estilos.js?v=20261110-c1"></script>
 <script defer src="taller-app-movil.js?v=20261027-m3"></script>
 <script defer src="conta-base.js?v=20261108-cb2"></script>
