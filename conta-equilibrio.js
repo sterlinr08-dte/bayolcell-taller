@@ -200,30 +200,41 @@
   }
   // Renglón i de la tienda si lo alimentan pagos de la tabla; si no, null.
   function bancoDe(cod, i) { var r = listaEf(cod)[i]; return r && r.banco != null ? r : null; }
+  // 01-ene-2027: gastos que cada mes se anotan con otro nombre («Contadora» y «Pago al contador»). Son el mismo gasto: sin esto,
+  // el estimado sumaba el del mes anterior encima del ya anotado. Solo sirve para estimar; no cambia la clave guardada.
+  var PAREJAS = [{ k: 'contador', re: /contador/i }, { k: 'publicidad', re: /publicidad/i }, { k: 'infotep', re: /infotep/i }];
+  function clavesEst(r) {
+    var ks = r.k ? [r.k] : [];
+    PAREJAS.forEach(function (p) { if (ks.indexOf(p.k) < 0 && p.re.test(r.concepto || '')) ks.push(p.k); });
+    return ks;
+  }
   function anotados(cod) {
     var k = {}, c = {};
-    listaEf(cod).forEach(function (r) { if (r.ef == null) return; if (r.k) k[r.k] = 1; if (r.g || r.c) c[r.c] = 1; });
+    listaEf(cod).forEach(function (r) { if (r.ef == null) return; clavesEst(r).forEach(function (x) { k[x] = 1; }); if (r.g || r.c) c[r.c] = 1; });
     return { k: k, c: c };
   }
-  function estimadoFijos(cod) {
-    if (!usaEstimado()) return 0;
-    var la = listaEf(cod, true); if (!la.length) return 0;
+  // Gastos del mes anterior que este mes no tienen ningún monto: [{ concepto, monto }]. No depende de si el mes está cerrado.
+  function sinAnotar(cod) {
     var a = anotados(cod);
-    return la.reduce(function (s, r) {
-      // Un pago sin renglón del mes anterior no se arrastra: no hay cómo saber si este mes ya está anotado.
-      if (r.ef == null || r.sinRenglon) return s;
-      return (r.k && a.k[r.k]) || a.c[r.c] ? s : s + r.ef;
-    }, 0);
+    // Un pago sin renglón del mes anterior no se arrastra: no hay cómo saber si este mes ya está anotado.
+    return listaEf(cod, true).filter(function (r) {
+      return r.ef > 0 && !r.sinRenglon && !a.c[r.c] && !clavesEst(r).some(function (x) { return a.k[x]; });
+    }).map(function (r) { return { concepto: r.concepto, monto: r.ef }; });
   }
+  function sumaSinAnotar(cod) { return sinAnotar(cod).reduce(function (s, x) { return s + x.monto; }, 0); }
+  function estimadoFijos(cod) { return usaEstimado() ? sumaSinAnotar(cod) : 0; }
+  // Renglón en blanco cuyo gasto ya está anotado este mes con otro nombre: ni falta ni se estima.
+  function yaAnotado(cod, g) { var a = anotados(cod); return clavesEst({ k: claveDe(g, cod), concepto: g.concepto }).some(function (x) { return a.k[x]; }); }
   // Referencia para el renglón en blanco: lo que el mes anterior tuvo con su misma clave (o mismo concepto).
   function montoAnterior(cod, g) {
     if (!usaEstimado()) return null;
     var k = claveDe(g, cod), c = normC(g.concepto), t = 0, hay = false;
+    if (yaAnotado(cod, g)) return null;   // ya está anotado este mes con otro nombre
     listaEf(cod, true).forEach(function (a) { if (a.ef == null || a.sinRenglon) return; if ((k && a.k === k) || (!k && a.c === c)) { t += a.ef; hay = true; } });
     return hay ? t : null;
   }
   function totalFijos(cod) { return listaEf(cod).reduce(function (s, r) { return s + (r.ef == null ? 0 : r.ef); }, 0) + estimadoFijos(cod); }
-  function faltanMontos(cod) { return listaEf(cod).filter(function (r) { return r.g && r.banco == null && String(r.g.monto).trim() === ''; }).length; }
+  function faltanMontos(cod) { return listaEf(cod).filter(function (r) { return r.g && r.banco == null && enBlanco(r.g) && !yaAnotado(cod, r.g); }).length; }
   // Factor del ITBIS sobre la parte de las ventas que lo lleva (g18 = fracción de 0 a 1).
   function factorItbis(g18) { return 1 + 0.18 * g18; }
   function itbisPct() { var v = fila(0).variables || {}; return Math.min(100, num(v.itbis_pct)) / 100; }
@@ -301,8 +312,15 @@
     var tiendas = TIENDAS.map(function (t) {
       var v = st.ventas[t.cod] || { venta: 0, costo: 0 };
       var vn = v.venta / factorItbis(g18), c = v.costo;
-      var mb = vn > 0 ? (vn - c) / vn : 0, mc = mb - pctVariables(t.cod);
-      return { t: t, venta: v.venta, vn: vn, costo: c, mb: mb, mc: mc, gf: totalFijos(t.cod), faltan: faltanMontos(t.cod),
+      var mbReal = vn > 0 ? (vn - c) / vn : 0, mcReal = mbReal - pctVariables(t.cod);
+      // 01-ene-2027: con pocas ventas el margen todavía no dice nada (el día 1 no hay, y el equilibrio salía en blanco). Hasta
+      // tener 20 facturas, lo que mira hacia adelante usa el margen del mes anterior; lo ya ganado sigue con el margen real.
+      var va = st.ventasAnt[t.cod] || { venta: 0, costo: 0 }, vna = va.venta / factorItbis(g18), F = st.facturas;
+      var pocas = em !== 'pasado' && !v.error && vna > 0 && (vn <= 0 || !!(F && F.mes[t.cod] > 0 && F.mes[t.cod] < 20));
+      // El mes anterior también necesita 20 facturas para servir de referencia (tienda recién abierta).
+      if (F && F.ant[t.cod] > 0 && F.ant[t.cod] < 20) pocas = false;
+      var mb = pocas ? (vna - va.costo) / vna : mbReal, mc = mb - pctVariables(t.cod);
+      return { t: t, venta: v.venta, vn: vn, costo: c, mb: mb, mc: mc, mcReal: mcReal, margenAnt: pocas, gf: totalFijos(t.cod), faltan: faltanMontos(t.cod),
         diasMes: num(fila(t.cod).dias_habiles) || diasDefecto(st.mes, t), diasPas: contarDias(st.mes, t.domingo, true),
         diasAyer: diasHastaAyer(st.mes, t.domingo), ventaAnt: (st.ventasAnt[t.cod] || { venta: 0 }).venta / factorItbis(g18) };
     });
@@ -322,22 +340,27 @@
       proyectar(x);
       x.alcanzado = x.pe != null && x.pe > 0 ? x.vn / x.pe : null;
       // Aporte de la tienda: lo que deja sin cargarle los gastos comunes (para decidir sobre una tienda).
-      x.aporte = em === 'futuro' ? null : x.vn * x.mc - x.gf * fraccion(x);
+      x.aporte = em === 'futuro' ? null : x.vn * x.mcReal - x.gf * fraccion(x);
       // Resultado: en el mes en curso se comparan los gastos de los días ya transcurridos, no los del mes entero.
-      x.resultado = em === 'futuro' ? null : x.vn * x.mc - x.ft * fraccion(x);
+      x.resultado = em === 'futuro' ? null : x.vn * x.mcReal - x.ft * fraccion(x);
       x.resultadoProy = x.proy * x.mc - x.ft;
       x.seguridad = x.pe != null && x.vn > 0 ? (x.vn - x.pe) / x.vn : null;
+      // Mes cerrado: los renglones en blanco no se estiman (11-dic-2026), pero se dice cuánto fue el mes anterior.
+      x.porAnotar = em === 'pasado' ? sumaSinAnotar(x.t.cod) + sumaSinAnotar(0) * parte : 0;
       // Cuota completa del préstamo: la tienda carga su parte del capital, igual que los gastos comunes.
       x.capital = capital * parte;
       cajaNecesaria(x, x.quedan);
       metaDe(x, num((fila(x.t.cod).variables || {}).meta), x.quedan);
     });
-    var contrib = tiendas.reduce(function (s, x) { return s + x.vn * x.mc; }, 0);
+    var contrib = tiendas.reduce(function (s, x) { return s + x.vn * x.mcReal; }, 0);
     var sumGF = tiendas.reduce(function (s, x) { return s + x.gf; }, 0);
     var sumCosto = tiendas.reduce(function (s, x) { return s + x.costo; }, 0);
     var sumProy = tiendas.reduce(function (s, x) { return s + x.proy; }, 0);
     var contribProy = tiendas.reduce(function (s, x) { return s + x.proy * x.mc; }, 0);
-    var mcComb = sumVN > 0 ? contrib / sumVN : 0;
+    // Con alguna tienda en «margen del mes anterior», la General pesa cada margen por lo que esa tienda vendió el mes anterior.
+    var conAnt = tiendas.some(function (x) { return x.margenAnt; }) && sumAnt > 0;
+    var pesado = function (k) { return tiendas.reduce(function (s, x) { return s + x.ventaAnt * x[k]; }, 0) / sumAnt; };
+    var mcComb = conAnt ? pesado('mc') : (sumVN > 0 ? contrib / sumVN : 0);
     var fijosTot = sumGF + GC;
     // General: los días son los de la tienda que más días abre (Navarrete abre domingos).
     var diasMesG = Math.max.apply(null, tiendas.map(function (x) { return x.diasMes; }));
@@ -346,13 +369,14 @@
     var fracG = em === 'actual' && diasMesG > 0 ? Math.min(1, diasPasG / diasMesG) : 1;
     var peG = (mcComb > 0 && fijosTot > 0) ? fijosTot / mcComb : null;
     var g = {
-      vn: sumVN, mb: sumVN > 0 ? (sumVN - sumCosto) / sumVN : 0, mc: mcComb, gf: sumGF, gc: GC, ft: fijosTot, partePct: 1,
+      vn: sumVN, mb: conAnt ? pesado('mb') : (sumVN > 0 ? (sumVN - sumCosto) / sumVN : 0), mc: mcComb, mcReal: sumVN > 0 ? contrib / sumVN : 0, margenAnt: conAnt, gf: sumGF, gc: GC, ft: fijosTot, partePct: 1,
       // Dueño, 08-nov-2026 (opción B): la General cuenta los días con domingos de Navarrete, igual que «le falta por día».
       pe: peG, peDia: peG != null && diasMesG > 0 ? peG / diasMesG : null, peDiaTxt: 'por día (incluye domingos)',
       falta: peG != null ? Math.max(0, peG - sumVN) : null, alcanzado: peG != null && peG > 0 ? sumVN / peG : null,
       proy: sumProy, resultado: em === 'futuro' ? null : contrib - fijosTot * fracG, resultadoProy: contribProy - fijosTot,
       seguridad: peG != null && sumVN > 0 ? (sumVN - peG) / sumVN : null, capital: capital,
       faltan: faltanMontos(0) + tiendas.reduce(function (s, x) { return s + x.faltan; }, 0), diasMes: diasMesG, diasPas: diasPasG,
+      porAnotar: em === 'pasado' ? sumaSinAnotar(0) + tiendas.reduce(function (s, x) { return s + sumaSinAnotar(x.t.cod); }, 0) : 0,
       est: estimadoFijos(0) + tiendas.reduce(function (s, x) { return s + estimadoFijos(x.t.cod); }, 0)
     };
     var quedanG = diasQuedan(diasMesG, diasAyerG); g.quedan = quedanG;
@@ -408,6 +432,49 @@
     if (dm.fase === 'nada') { if (cont.querySelector('.pe-carga-msg, .pe-vacio')) cont.innerHTML = ''; return; }
     if (!cont.querySelector('.pe-esq')) cont.innerHTML = htmlEsqueleto();
     var a = cont.querySelector('.pe-esq-aviso'); if (a) a.hidden = dm.fase !== 'lento';
+  }
+
+  // ---------- gastos del mes para los estados (01-ene-2027) ----------
+  // El Estado Mensual y el de la contadora leían solo conta_movimientos: lo anotado aquí no aparecía y la utilidad salía
+  // inflada. Ahora piden los gastos a este módulo, con la misma regla del equilibrio. No toca lo que se está editando.
+  // cod = tienda, o null para todas. Solo lo anotado o confirmado: lo que falta va aparte en porAnotar, sin sumarlo.
+  async function gastosDelMes(mes, cod) {
+    var cli = sb(), p = periodo(mes), ma = mesAnterior(mes), pa = periodo(ma);
+    async function venta(per, c) {
+      var rv = await cli.rpc('estado_mensual_cat', { p_ini: per.ini, p_fin: per.fin, p_localidad: c });
+      if (rv.error) throw rv.error;
+      var v = 0, k = 0; (rv.data || []).forEach(function (x) { v += Number(x.venta) || 0; k += Number(x.costo) || 0; });
+      return { venta: v, costo: k };
+    }
+    var R = await Promise.all([
+      cli.from('conta_equilibrio').select('*').in('mes', [p.ini, pa.ini]), leerMovs(cli, mes), leerMovs(cli, ma),
+      Promise.all(TIENDAS.map(function (t) { return venta(p, t.cod); })), Promise.all(TIENDAS.map(function (t) { return venta(pa, t.cod); }))
+    ]);
+    if (R[0].error) throw R[0].error;
+    var otro = { mes: mes, tab: 'general', filas: {}, filasAnt: {}, movs: R[1], movsAnt: R[2], ventas: {}, ventasAnt: {}, cn: {} };
+    (R[0].data || []).forEach(function (f) { ponerClaves(f.codlocalidad, f.gastos); otro[String(f.mes).slice(0, 7) === mes ? 'filas' : 'filasAnt'][f.codlocalidad] = f; });
+    TIENDAS.forEach(function (t, i) { otro.ventas[t.cod] = R[3][i]; otro.ventasAnt[t.cod] = R[4][i]; });
+    var antes = st; st = otro;   // todo lo de abajo es sincrónico: la pantalla del equilibrio nunca ve este estado
+    try {
+      var c = calcular(), lineas = [], porAnotar = 0, variables = 0;
+      var sumar = function (k, parte, comun) {
+        listaEf(k).forEach(function (r) { if (r.ef > 0) poner(r.concepto || 'Sin concepto', r.ef * parte, comun); });
+        porAnotar += sumaSinAnotar(k) * parte;
+      };
+      var poner = function (t, m, comun) {
+        var q = lineas.filter(function (l) { return normC(l.concepto) === normC(t) && l.comun === comun; })[0];
+        if (q) q.monto += m; else lineas.push({ concepto: t, monto: m, comun: comun });
+      };
+      c.tiendas.forEach(function (x) {
+        if (cod && x.t.cod !== cod) return;
+        sumar(x.t.cod, 1, false); variables += x.vn * pctVariables(x.t.cod);
+        if (cod) sumar(0, x.partePct, true);
+      });
+      if (!cod) sumar(0, 1, true);
+      lineas.forEach(function (l) { l.monto = r2m(l.monto); });
+      lineas.sort(function (a, b) { return b.monto - a.monto; });
+      return { lineas: lineas, total: r2m(lineas.reduce(function (s, l) { return s + l.monto; }, 0)), variables: r2m(variables), porAnotar: r2m(porAnotar), cuotaTotal: hayCuotaTotal() };
+    } finally { st = antes; }
   }
 
   // ---------- datos ----------
@@ -923,7 +990,9 @@
     if (x.mc <= 0 && x.vn > 0) avisos.push('El margen no cubre los gastos variables');
     if (x.faltan > 0) avisos.push(x.faltan + (x.faltan === 1 ? ' gasto sin monto' : ' gastos sin monto'));
     if (x.est > 0.5) avisos.push('Incluye ' + plata(x.est) + ' de gastos estimados con el mes anterior');
-    if ((!window.BayolCaptura || !window.BayolCaptura.tienePendientes()) && x.pe != null && x.vn >= x.pe && x.vn > 0) avisos.push('Gastos cubiertos: lo demás es ganancia');
+    if (x.margenAnt) avisos.push('Margen del mes anterior hasta tener 20 facturas');
+    if (x.porAnotar > 0.5 && x.resultado != null) avisos.push('Faltan unos ' + plata(x.porAnotar) + ' por anotar: el resultado quedaría en ' + plata(x.resultado - x.porAnotar));
+    if ((!window.BayolCaptura || !window.BayolCaptura.tienePendientes()) && !(x.porAnotar > 0.5) && x.pe != null && x.vn >= x.pe && x.vn > 0) avisos.push('Gastos cubiertos: lo demás es ganancia');
     else if (c.em === 'actual' && x.pe != null && x.proy < x.pe && x.diaNecesario != null) avisos.push('Al ritmo actual no llega: ' + plata(x.diaNecesario) + ' por día');
     if (itbis) avisos.push('Ventas sin ITBIS (' + Math.round(c.g18 * 100) + ' %)');
     if (hayCuotaTotal()) avisos.push('Préstamos con cuota total: equilibrio más alto');
@@ -951,7 +1020,7 @@
           x.resultado == null ? '' : (pend || prov ? 'Con los gastos anotados' : (x.resultado >= 0 ? 'Ganancia' : 'Pérdida')));
         var resto =
           // En ganancia: lo que debe dejar la venta después del costo y los gastos variables, y lo que lleva.
-          kpi('Ganancia necesaria', plata(x.ft), null, 'Lleva ' + '<b style="color:' + colorRes(x.vn * x.mc - x.ft) + '">' + plata(Math.max(0, x.vn * x.mc)) + '</b>') +
+          kpi('Ganancia necesaria', plata(x.ft), null, 'Lleva ' + '<b style="color:' + colorRes(x.vn * x.mcReal - x.ft) + '">' + plata(Math.max(0, x.vn * x.mcReal)) + '</b>') +
           kpi('Gastos fijos', plata(x.ft), null, 'Propios ' + plata(x.gf) + ' · comunes ' + plata(x.gc)) +
           (!esGeneral ? kpi('Aporte de la tienda', x.aporte == null ? '—' : plata(x.aporte), x.aporte == null ? null : colorRes(x.aporte), 'Sin gastos comunes') : '') +
           kpi('Margen de seguridad', x.seguridad == null ? '—' : pct(x.seguridad), x.seguridad == null ? null : colorRes(x.seguridad), x.seguridad == null ? '' : (x.seguridad >= 0 ? 'Puede bajar sin perder' : 'Bajo el equilibrio')) +
@@ -1574,6 +1643,7 @@
       window.BayolVentas.TIENDAS.forEach(function (t) { var d = V(t.cod); if (d.venta_total > 0 && d.rep_n < 3) con.push(t.nombre + ' tiene muy pocas reparaciones registradas (' + entero(d.rep_n) + '). Confirme que las facturas de reparación lleven «Servicio técnico».'); });
     }
     if (g.metasFaltan === TIENDAS.length) con.push('Fije la meta de venta en cada tienda para poder medir el avance.');
+    if (g.porAnotar > 0.5) con.push('Faltan unos ' + plata(g.porAnotar) + ' en gastos por anotar (según el mes anterior): el resultado quedaría en ' + plata(g.resultado - g.porAnotar) + '.');
     if (g.faltan > 0) con.push('Hay ' + g.faltan + ' gasto(s) sin monto: el punto de equilibrio puede salir más bajo de lo real.');
     var comunes = listaEf(0).filter(function (x) { return x.ef > 0; }).map(function (x) { return { c: x.concepto, m: x.ef }; });
     var prest = (prestamos() || []).map(function (p) { return { b: (p.banco || 'Préstamo') + (esTotal(p) ? ' (cuota total, sin separar)' : ''), i: interesDe(p), k: capitalDe(p) }; });
@@ -2058,6 +2128,7 @@
     excel: function () { excelMes(); },
     ayuda: ayuda,
     calcular: calcular,
+    gastosDelMes: gastosDelMes,
     _estado: function () { return st; },
     _pintar: pintar,
     _refrescar: refrescarCalculo,

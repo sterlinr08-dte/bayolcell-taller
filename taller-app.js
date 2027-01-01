@@ -3858,61 +3858,62 @@ async function eliminarGastoSimple(id) {
     try { const { error } = await supabaseClient.from('conta_movimientos').delete().eq('id', id); if(error) throw error; toast('Gasto borrado.'); renderEstadoMensual(); }
     catch(e) { logError('Borrar gasto', e); toastError(getFriendlyError(e)); }
 }
+// ---------- Base común de los estados (01-ene-2027) ----------
+// Tienda por nombre: una sola lista (BayolConta.TIENDAS), para que no vuelva a faltar una tienda nueva.
+function _contaLoc(suc) { const t = BayolConta.TIENDAS.find(x => x.nombre === suc); return t ? t.cod : null; }
+function _contaLbl(suc) { return suc || `Combinado (${BayolConta.nombresTiendas()})`; }
+// Lee una tabla completa, de mil en mil: el servidor corta las respuestas largas y el total salía incompleto sin avisar.
+async function _leerTodo(armar) {
+    const paso = 1000; let filas = [];
+    for(let desde = 0; ; desde += paso) {
+        const { data, error } = await armar().order('id', { ascending: true }).range(desde, desde + paso - 1);
+        if(error) throw error;
+        filas = filas.concat(data || []);
+        if(!data || data.length < paso) return filas;
+    }
+}
+// Info Plus: CNCO… y CNCR… son devoluciones (restan). «CN» seguido de número es la factura a crédito de Navarrete (suma).
+function _esDevolucion(factura) { return /^CN[A-Z]/i.test(factura || ''); }
+function _contaError(fn) { return `<div style="text-align:center; padding:24px;"><p style="margin:0 0 12px;">No se pudo cargar.</p><button class="btn btn-light" style="min-height:44px;" onclick="${fn}()"><i class="ti ti-refresh"></i> Reintentar</button></div>`; }
+function _contaAvisoGastos(g) {
+    const l = [];
+    if(g.porAnotar > 0.5) l.push(`Faltan unos <b>${money(g.porAnotar)}</b> por anotar, según el mes anterior.`);
+    if(g.cuotaTotal) l.push('Los préstamos llevan la cuota completa: incluye capital.');
+    return l.length ? `<div style="background:#fffbeb; color:#92400e; font-size:13px; padding:8px 12px; border-radius:8px; margin:8px auto; max-width:520px;">${l.join('<br>')}</div>` : '';
+}
 async function _datosEstadoMensual() {
     const mes = document.getElementById('em_mes').value || _fechaRD().slice(0,7);
     const suc = document.getElementById('em_sucursal').value || '';
     const { ini, fin } = _periodoMes(mes);
-    // Ventas + costo (Info Plus) — ya se separan por tienda (Santiago=1, Moca=4)
-    const localidad = suc === 'Santiago' ? 1 : (suc === 'Moca' ? 4 : null);
-    let ventasCat = [];
-    try { const { data } = await supabaseClient.rpc('estado_mensual_cat', { p_ini: ini, p_fin: fin, p_localidad: localidad }); ventasCat = data || []; }
-    catch(e) { logError('Estado mensual ventas', e); }
+    const localidad = _contaLoc(suc);
+    // Gastos: los mismos del Punto de equilibrio. Abajo se listan los registrados uno por uno, para corregirlos.
+    const [rv, g, lista] = await Promise.all([
+        supabaseClient.rpc('estado_mensual_cat', { p_ini: ini, p_fin: fin, p_localidad: localidad }),
+        BayolEquilibrio.gastosDelMes(mes, localidad),
+        _leerTodo(() => { let q = supabaseClient.from('conta_movimientos').select('id,fecha,categoria,sucursal,monto,metodo_pago,descripcion,estado').eq('tipo', 'gasto').or(`mes_corresponde.eq.${ini},and(mes_corresponde.is.null,fecha.gte.${ini},fecha.lt.${fin})`); return suc ? q.eq('sucursal', suc) : q; })
+    ]);
+    if(rv.error) throw rv.error;
+    const ventasCat = rv.data || [];
     const ingresos = ventasCat.reduce((s, r) => s + (Number(r.venta) || 0), 0);
     const costoVentas = ventasCat.reduce((s, r) => s + (Number(r.costo) || 0), 0);
-    // Gastos (conta_movimientos) del mes
-    let q = supabaseClient.from('conta_movimientos').select('id,fecha,categoria,sucursal,monto,metodo_pago,descripcion').eq('tipo', 'gasto').gte('fecha', ini).lt('fecha', fin).order('fecha');
-    if(suc) q = q.eq('sucursal', suc);
-    let gastos = [];
-    try { const { data } = await q; gastos = data || []; } catch(e) { logError('Estado mensual gastos', e); }
     const gastosPorCat = {};
-    gastos.forEach(g => { const c = g.categoria || '(sin categoría)'; gastosPorCat[c] = (gastosPorCat[c] || 0) + (Number(g.monto) || 0); });
-    const totalGastos = gastos.reduce((s, g) => s + (Number(g.monto) || 0), 0);
+    g.lineas.forEach(l => { const c = l.concepto + (suc && l.comun ? ' (su parte)' : ''); gastosPorCat[c] = (gastosPorCat[c] || 0) + l.monto; });
+    if(g.variables > 0) gastosPorCat['Garantías y tarjeta (estimado)'] = g.variables;
+    const totalGastos = _r2(g.total + g.variables);
     const bruta = ingresos - costoVentas;
-    const neta = bruta - totalGastos;
-    return { mes, suc, ini, fin, ventasCat, ingresos, costoVentas, bruta, gastos, gastosPorCat, totalGastos, neta };
+    return { mes, suc, ini, fin, ventasCat, ingresos, costoVentas, bruta, gastos: lista, gastosPorCat, totalGastos, neta: bruta - totalGastos, aviso: g };
 }
-// Panel de PUNTO DE EQUILIBRIO — solo lo ve el dueño (esDueno). Usa las ventas/costo/gastos del mes.
-function _emPuntoEquilibrioHTML(d) {
+// Solo el dueño: enlace al Punto de equilibrio (antes había aquí otro cálculo, distinto al del módulo) y la merma del mes.
+function _emPanelDuenoHTML() {
     if(!esDueno()) return '';
-    const ventas = Number(d.ingresos) || 0, bruta = Number(d.bruta) || 0, gastos = Number(d.totalGastos) || 0;
-    const margen = ventas > 0 ? bruta / ventas : 0;
-    if(margen <= 0) return `<div style="max-width:520px; margin:16px auto; background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:12px; font-size:12.5px; color:#b91c1c;">🔒 Punto de equilibrio: no se puede calcular este mes (sin ventas o margen en cero).</div>`;
-    const pe = gastos / margen;
-    const dif = ventas - pe;
-    return `<div style="max-width:520px; margin:16px auto; background:linear-gradient(135deg,#0e7490,#0891b2); color:#fff; border-radius:12px; padding:14px 16px; box-shadow:0 6px 18px rgba(14,116,144,0.3);">
-      <div style="font-size:11px; opacity:.85; text-transform:uppercase; letter-spacing:.5px;">🔒 Solo el dueño · Punto de equilibrio</div>
-      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:8px;">
-        <div style="flex:1; min-width:110px;"><div style="font-size:11px; opacity:.85;">Margen</div><div style="font-size:21px; font-weight:800;">${(margen * 100).toFixed(1)}%</div></div>
-        <div style="flex:1; min-width:150px;"><div style="font-size:11px; opacity:.85;">Vender para NO perder</div><div style="font-size:21px; font-weight:800;">${money(pe)}</div></div>
+    return `<div style="max-width:520px; margin:16px auto; border:1px solid var(--brd,#e5e7eb); border-radius:16px; padding:16px;">
+      <button class="btn btn-light" style="width:100%; min-height:44px;" onclick="contaTab('equilibrio')"><i class="ti ti-target-arrow"></i> Ver punto de equilibrio</button>
+      <div style="font-weight:700; margin:16px 0 8px;">Faltante de inventario</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-light" style="flex:1 1 200px; min-height:44px;" onclick="_emGuardarSnapshot()"><i class="ti ti-camera"></i> Guardar inventario de hoy</button>
+        <button class="btn btn-light" style="flex:1 1 200px; min-height:44px;" onclick="_emMedirFaltante()"><i class="ti ti-search"></i> Medir faltante</button>
       </div>
-      <div style="font-size:12.5px; margin-top:8px; background:rgba(255,255,255,.14); border-radius:8px; padding:8px 11px;">
-        ${dif >= 0 ? `✅ Este mes se vendieron <b>${money(dif)}</b> por ENCIMA del equilibrio.` : `📉 Este mes faltaron <b>${money(-dif)}</b> en ventas para no perder.`}
-      </div>
-      <div style="margin-top:11px; border-top:1px solid rgba(255,255,255,.25); padding-top:10px;">
-        <div style="font-size:12px; opacity:.9; margin-bottom:5px;">🎯 Ganancia deseada al mes (usted + socio)</div>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <input id="pe_meta" type="number" min="0" step="1000" placeholder="Ej. 200000" oninput="_emCalcMeta()" style="padding:8px 10px; border-radius:8px; border:0; font-size:14px; width:150px; color:#0f172a;">
-          <span style="font-size:13px;">→ debe vender <b id="pe_result" style="font-size:17px;">—</b></span>
-        </div>
-      </div>
-      <div style="margin-top:11px; border-top:1px solid rgba(255,255,255,.25); padding-top:10px;">
-        <div style="font-size:12px; opacity:.9; margin-bottom:6px;">📦 Faltante de inventario (merma) — dónde se pierde la ganancia</div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button onclick="_emGuardarSnapshot()" style="background:#fff; color:#0e7490; border:0; border-radius:8px; padding:7px 11px; font-weight:700; font-size:12.5px; cursor:pointer;"><i class="ti ti-camera"></i> Guardar inventario de hoy</button>
-          <button onclick="_emMedirFaltante()" style="background:#f59e0b; color:#fff; border:0; border-radius:8px; padding:7px 11px; font-weight:700; font-size:12.5px; cursor:pointer;"><i class="ti ti-search"></i> Medir faltante del mes</button>
-        </div>
-        <div id="faltante_out" style="margin-top:8px; font-size:12.5px;"></div>
-      </div>
+      <div id="faltante_out" style="margin-top:8px; font-size:13px;"></div>
     </div>`;
 }
 async function _emGuardarSnapshot() {
@@ -3924,7 +3925,7 @@ async function _emGuardarSnapshot() {
         const valor = Number(data?.valor) || 0, unidades = Number(data?.unidades) || 0;
         const { error: e2 } = await supabaseClient.from('inventario_snapshots').insert([{ fecha: _fechaRD(), valor, unidades, nota: 'foto manual', creado_por: sessionUser?.nombre || sessionUser?.usuario || null }]);
         if(e2) throw e2;
-        toast(`📸 Inventario guardado: ${money(valor)} (${Math.round(unidades)} uds).`);
+        toast(`Inventario guardado: ${money(valor)} (${Math.round(unidades)} uds).`);
     } catch(e) { logError('snapshot inventario', e); toastError(getFriendlyError(e)); }
 }
 async function _emMedirFaltante() {
@@ -3938,30 +3939,30 @@ async function _emMedirFaltante() {
         const invIni = arr.filter(s => s.fecha <= ini).slice(-1)[0];
         const invFin = arr.filter(s => s.fecha > ini && s.fecha < fin).slice(-1)[0];
         if(!invIni || !invFin) {
-            out.innerHTML = `<div style="background:rgba(255,255,255,.14); border-radius:8px; padding:9px 11px;">⚠️ Se necesitan <b>2 fotos</b> del inventario para este mes: una al <b>inicio</b> y otra al <b>fin</b>. Guarde una hoy con "📸 Guardar inventario de hoy" y otra a fin de mes — de ahí en adelante se calcula solo cada mes.</div>`;
+            out.innerHTML = `<div style="background:rgba(8,145,178,.08); border-radius:8px; padding:8px 12px;">Faltan las 2 fotos del inventario: una al inicio del mes y otra al final.</div>`;
             return;
         }
         const noPad = d => d.split('-').map(x => String(parseInt(x, 10))).join('-');
         const finReal = new Date(new Date(fin + 'T00:00:00').getTime() - 86400000).toISOString().slice(0, 10);
         let compras = 0;
-        try {
-            const { data: cj } = await supabaseClient.functions.invoke('infoplus-compras', { body: { desde: noPad(ini), hasta: noPad(finReal) } });
-            compras = (cj?.facturas || []).reduce((s, f) => s + (Number(f.total) || 0), 0);
-        } catch(_) {}
+        // Sin las compras el faltante saldría falso: si no se leen, no se calcula.
+        const { data: cj, error: ec } = await supabaseClient.functions.invoke('infoplus-compras', { body: { desde: noPad(ini), hasta: noPad(finReal) } });
+        if(ec || !Array.isArray(cj?.facturas)) throw ec || new Error('compras sin leer');
+        compras = cj.facturas.reduce((s, f) => s + (Number(f.total) || 0), 0);
         const costoIP = Number(_emData.costoVentas) || 0;
         const salidaReal = compras - (Number(invFin.valor) - Number(invIni.valor)); // compras − Δinventario
         const faltante = salidaReal - costoIP;
         const row = (a, b) => `<div style="display:flex; justify-content:space-between;"><span>${a}</span><b>${b}</b></div>`;
-        out.innerHTML = `<div style="background:rgba(255,255,255,.16); border-radius:8px; padding:10px 12px;">
+        out.innerHTML = `<div style="background:rgba(8,145,178,.08); border-radius:8px; padding:8px 12px;">
           ${row('Inventario inicial (' + invIni.fecha + ')', money(invIni.valor))}
           ${row('(+) Compras del mes', money(compras))}
           ${row('(−) Inventario final (' + invFin.fecha + ')', money(invFin.valor))}
-          <div style="border-top:1px solid rgba(255,255,255,.3); margin-top:4px; padding-top:4px;">${row('= Mercancía que SALIÓ', money(salidaReal))}</div>
+          <div style="border-top:1px solid var(--brd,#e5e7eb); margin-top:4px; padding-top:4px;">${row('= Mercancía que SALIÓ', money(salidaReal))}</div>
           ${row('(−) Costo de ventas (Info Plus)', money(costoIP))}
-          <div style="font-size:15px; margin-top:4px;">${row('🔴 FALTANTE del mes', money(faltante))}</div>
+          <div style="font-size:15px; margin-top:4px;">${row('Faltante del mes', money(faltante))}</div>
           <div style="font-size:11px; opacity:.85; margin-top:5px;">Ese faltante = piezas de reparación (legítimo) + merma sin explicar. Compárelo con los ajustes "REACOND" del mes para ver cuánto es merma pura.</div>
         </div>`;
-    } catch(e) { logError('medir faltante', e); out.innerHTML = '<span style="color:#fecaca;">No se pudo medir. Intente de nuevo.</span>'; }
+    } catch(e) { logError('medir faltante', e); out.innerHTML = '<span style="color:#b91c1c;">No se pudo medir. Intente de nuevo.</span>'; }
 }
 // ===== Reporte: celulares vendidos por modelo con margen (usa el mes/tienda del Estado Mensual) =====
 let _celModeloData = null;
@@ -3970,20 +3971,17 @@ async function abrirReporteCelularesModelo() {
     const mes = document.getElementById('em_mes')?.value || _fechaRD().slice(0, 7);
     const suc = document.getElementById('em_sucursal')?.value || '';
     const { ini, fin } = _periodoMes(mes);
-    const loc = suc === 'Santiago' ? 1 : (suc === 'Moca' ? 4 : null);
+    const loc = _contaLoc(suc);
     let modal = document.getElementById('modalCelModelo');
     if(!modal) { modal = document.createElement('div'); modal.id = 'modalCelModelo'; modal.className = 'modal-backdrop'; document.body.appendChild(modal); }
     modal.style.zIndex = '700'; modal.classList.add('active');
     modal.innerHTML = `<div class="modal-box" style="max-width:780px; width:96%;"><div class="modal-body" style="text-align:center; padding:34px; color:#475569;">Cargando ventas por modelo…</div></div>`;
     try {
-        let q = supabaseClient.from('infoplus_ventas').select('producto_id,cantidad,monto_venta,monto_costo').eq('categoria', 'MOBILES').gte('fecha', ini).lt('fecha', fin);
-        if(loc) q = q.eq('codlocalidad', loc);
-        const { data } = await q;
-        const rows = data || [];
+        const rows = await _leerTodo(() => { const q = supabaseClient.from('infoplus_ventas').select('id,factura_id,producto_id,cantidad,monto_venta,monto_costo').eq('categoria', 'MOBILES').gte('fecha', ini).lt('fecha', fin); return loc ? q.eq('codlocalidad', loc) : q; });
         if(typeof _ensureInfoplusArticulos === 'function') { try { await _ensureInfoplusArticulos(); } catch(_) {} }
         const g = {};
-        rows.forEach(r => { const k = r.producto_id || '?'; if(!g[k]) g[k] = { cant: 0, venta: 0, costo: 0 }; g[k].cant += Number(r.cantidad) || 0; g[k].venta += Number(r.monto_venta) || 0; g[k].costo += Number(r.monto_costo) || 0; });
-        const lista = Object.keys(g).map(k => { const a = (typeof _findInfoplusArt === 'function' ? _findInfoplusArt(k) : null) || {}; const d = g[k]; const gan = d.venta - d.costo; return { cod: k, desc: (a.descripcion || ('cód. ' + k)).toString().trim(), cant: d.cant, venta: d.venta, costo: d.costo, gan, margen: d.venta > 0 ? gan / d.venta * 100 : 0 }; }).sort((a, b) => b.gan - a.gan);
+        rows.forEach(r => { const s = _esDevolucion(r.factura_id) ? -1 : 1, k = r.producto_id || (s < 0 ? 'DEV' : '?'); if(!g[k]) g[k] = { cant: 0, venta: 0, costo: 0 }; g[k].cant += s * (Number(r.cantidad) || 0); g[k].venta += s * (Number(r.monto_venta) || 0); g[k].costo += s * (Number(r.monto_costo) || 0); });
+        const lista = Object.keys(g).map(k => { const a = (typeof _findInfoplusArt === 'function' ? _findInfoplusArt(k) : null) || {}; const d = g[k]; const gan = d.venta - d.costo; return { cod: k, desc: k === 'DEV' ? 'DEVOLUCIONES (Info Plus no dice el modelo)' : (a.descripcion || ('cód. ' + k)).toString().trim(), cant: d.cant, venta: d.venta, costo: d.costo, gan, margen: d.venta > 0 ? gan / d.venta * 100 : 0 }; }).sort((a, b) => b.gan - a.gan);
         _celModeloData = { mes, suc, lista };
         _celModeloRender();
     } catch(e) { logError('reporte celulares modelo', e); const m = document.getElementById('modalCelModelo'); if(m) m.innerHTML = `<div class="modal-box"><div class="modal-body" style="padding:20px;">Error al generar. <button class="btn btn-light" onclick="document.getElementById('modalCelModelo').remove()">Cerrar</button></div></div>`; }
@@ -4034,7 +4032,7 @@ function _celModeloImprimir() {
     const w = window.open('', '_blank'); if(!w) return toast('Permita las ventanas emergentes.', 'error');
     w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Celulares por modelo ${escapeHtml(mes)}</title><style>*{font-family:Arial,sans-serif;}body{margin:22px;color:#0f172a;}h2{margin:0;font-size:17px;}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px;}th,td{border:1px solid #cbd5e1;padding:5px 7px;}th{background:#0f172a;color:#fff;}td.n{text-align:right;}td.c{text-align:center;}tfoot td{font-weight:800;background:#eef2ff;}</style></head><body>
       <h2>${escapeHtml(cfg.nombre || 'BAYOL CELL')} — Celulares vendidos por modelo</h2>
-      <div style="color:#475569;font-size:12px;">${escapeHtml(mes)} · ${suc ? escapeHtml(suc) : 'Combinado (Santiago + Moca)'} · RD$</div>
+      <div style="color:#475569;font-size:12px;">${escapeHtml(mes)} · ${escapeHtml(_contaLbl(suc))} · RD$</div>
       <table><thead><tr><th style="text-align:left;">Modelo</th><th>Cant.</th><th>Costo</th><th>Venta</th><th>Ganancia</th><th>Margen</th></tr></thead>
       <tbody>${filas}</tbody>
       <tfoot><tr><td class=c>${Math.round(tCant)}</td><td></td><td class=n>${money(tCosto)}</td><td class=n>${money(tVenta)}</td><td class=n>${money(tGan)}</td><td class=c>${tVenta > 0 ? (tGan / tVenta * 100).toFixed(1) : '0'}%</td></tr></tfoot>
@@ -4050,23 +4048,15 @@ function _celModeloExcel() {
     const blob = new Blob(['﻿<html><head><meta charset="utf-8"></head><body>' + html + '</body></html>'], { type: 'application/vnd.ms-excel' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `celulares_modelo_${mes}${suc ? '_' + suc : ''}.xls`; a.click();
 }
-function _emCalcMeta() {
-    const out = document.getElementById('pe_result'); if(!out || !_emData) return;
-    const ventas = Number(_emData.ingresos) || 0, bruta = Number(_emData.bruta) || 0, gastos = Number(_emData.totalGastos) || 0;
-    const margen = ventas > 0 ? bruta / ventas : 0;
-    if(margen <= 0) { out.textContent = '—'; return; }
-    const meta = parseFloat(document.getElementById('pe_meta')?.value) || 0;
-    out.textContent = money((gastos + meta) / margen);
-}
 async function renderEstadoMensual() {
     const cont = document.getElementById('em_contenido'); if(!cont) return;
     cont.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding:20px;">Calculando…</p>';
     try {
         const d = await _datosEstadoMensual(); _emData = d;
-        const tiendaLbl = d.suc ? d.suc : 'Combinado (Santiago + Moca)';
+        const tiendaLbl = _contaLbl(d.suc);
         const catsG = Object.keys(d.gastosPorCat).sort((a, b) => d.gastosPorCat[b] - d.gastosPorCat[a]);
-        const filasGastos = catsG.length ? catsG.map(c => `<tr><td style="padding-left:20px;">${escapeHtml(c)}</td><td style="text-align:right;">${money(d.gastosPorCat[c])}</td></tr>`).join('') : `<tr><td colspan="2" style="padding-left:20px; color:#475569;">Sin gastos registrados este mes.</td></tr>`;
-        const avisoSuc = d.suc ? `<div style="background:#ecfdf5; color:#065f46; font-size:11.5px; padding:7px 10px; border-radius:6px; margin:6px 0 10px;">✅ Mostrando ventas, costo y gastos <b>solo de ${escapeHtml(d.suc)}</b>.</div>` : '';
+        const filasGastos = catsG.length ? catsG.map(c => `<tr><td style="padding-left:20px;">${escapeHtml(c)}</td><td style="text-align:right;">${money(d.gastosPorCat[c])}</td></tr>`).join('') : `<tr><td colspan="2" style="padding-left:20px; color:#475569;">Sin gastos anotados este mes.</td></tr>`;
+        const avisoSuc = _contaAvisoGastos(d.aviso);
         const estado = `
         <h3 style="text-align:center; margin:0;">BAYOL CELL, S.R.L.</h3>
         <p style="text-align:center; margin:2px 0 10px; color:var(--text-muted);">Estado de Resultados · ${escapeHtml(d.mes)} · ${escapeHtml(tiendaLbl)} · RD$</p>
@@ -4088,7 +4078,7 @@ async function renderEstadoMensual() {
             <thead><tr><th>Fecha</th><th>Categoría</th><th>Tienda</th><th>Pagado con</th><th>Descripción</th><th style="text-align:right;">Monto</th><th></th></tr></thead>
             <tbody>${d.gastos.map(g => `<tr>
               <td>${g.fecha ? new Date(g.fecha + 'T00:00:00').toLocaleDateString('es-DO') : ''}</td>
-              <td>${escapeHtml(g.categoria || '')}</td>
+              <td>${escapeHtml(g.categoria || '')}${g.estado === 'confirmado' ? '' : ' · <b>por confirmar</b>'}</td>
               <td>${escapeHtml(g.sucursal || '')}</td>
               <td>${escapeHtml(g.metodo_pago || '')}</td>
               <td>${escapeHtml(g.descripcion || '')}</td>
@@ -4097,14 +4087,14 @@ async function renderEstadoMensual() {
             </tr>`).join('')}</tbody>
           </table>
         </div>` : '';
-        cont.innerHTML = estado + _emPuntoEquilibrioHTML(d) + lista;
-    } catch(e) { logError('Render estado mensual', e); cont.innerHTML = '<p style="color:#dc2626;">Error al generar.</p>'; }
+        cont.innerHTML = estado + _emPanelDuenoHTML() + lista;
+    } catch(e) { _emData = null; logError('Render estado mensual', e); cont.innerHTML = _contaError('renderEstadoMensual'); }
 }
 function imprimirEstadoMensual() {
     if(!_emData) return toast('Genere primero el estado.', 'error');
     const d = _emData; const cfg = cache.configTaller || {};
     const tienda = cfg.nombre || 'BAYOL CELL, S.R.L.';
-    const tiendaLbl = d.suc ? d.suc : 'Combinado (Santiago + Moca)';
+    const tiendaLbl = _contaLbl(d.suc);
     const catsG = Object.keys(d.gastosPorCat).sort((a, b) => d.gastosPorCat[b] - d.gastosPorCat[a]);
     const filasG = catsG.length ? catsG.map(c => `<tr><td style="padding-left:18px;">${escapeHtml(c)}</td><td class="num">${money(d.gastosPorCat[c])}</td></tr>`).join('') : `<tr><td colspan="2" style="padding-left:18px; color:#475569;">Sin gastos.</td></tr>`;
     const w = window.open('', '_blank'); if(!w) return toast('Permita las ventanas emergentes.', 'error');
@@ -4117,7 +4107,7 @@ function imprimirEstadoMensual() {
       .foot{margin-top:22px; text-align:center; color:#475569; font-size:11px;}
       @media print{ .bruta,.neta{ -webkit-print-color-adjust:exact; print-color-adjust:exact; } }</style></head><body>
       <h1>${escapeHtml(tienda)}</h1><div class="sub">Estado de Resultados · ${escapeHtml(d.mes)} · ${escapeHtml(tiendaLbl)} · RD$</div>
-      ${d.suc ? `<div style="background:#ecfdf5; color:#065f46; font-size:11px; padding:6px 9px; border-radius:6px; margin-bottom:8px;">Ventas, costo y gastos solo de ${escapeHtml(d.suc)}.</div>` : ''}
+      ${_contaAvisoGastos(d.aviso)}
       <table>
         <tr class="sec"><td>INGRESOS (ventas del mes)</td><td class="num">${money(d.ingresos)}</td></tr>
         <tr><td>(−) Costo de ventas</td><td class="num">${money(d.costoVentas)}</td></tr>
@@ -4179,26 +4169,25 @@ async function _erCpaDatos() {
     const mes = document.getElementById('ef_mes')?.value || _fechaRD().slice(0, 7);
     const suc = document.getElementById('ef_sucursal')?.value || '';
     const { ini, fin } = _periodoMes(mes);
-    const localidad = suc === 'Santiago' ? 1 : (suc === 'Moca' ? 4 : null);
+    const localidad = _contaLoc(suc);
     // 1) Ventas de Info Plus: contado (CO) / crédito (CR) y costo perpetuo de referencia
-    let vRows = [];
-    try {
-        let q = supabaseClient.from('infoplus_ventas').select('factura_id,monto_venta,monto_costo,codlocalidad').gte('fecha', ini).lt('fecha', fin);
-        if(localidad) q = q.eq('codlocalidad', localidad);
-        const { data } = await q; vRows = data || [];
-    } catch(e) { logError('ER CPA ventas', e); }
-    let contado = 0, credito = 0, otras = 0, costoPerp = 0;
+    const [vRows, g] = await Promise.all([
+        _leerTodo(() => { const q = supabaseClient.from('infoplus_ventas').select('id,factura_id,monto_venta,monto_costo').gte('fecha', ini).lt('fecha', fin); return localidad ? q.eq('codlocalidad', localidad) : q; }),
+        BayolEquilibrio.gastosDelMes(mes, localidad)
+    ]);
+    let contado = 0, credito = 0, otras = 0, devAuto = 0, costoPerp = 0;
     vRows.forEach(r => {
-        const v = Number(r.monto_venta) || 0;
-        costoPerp += Number(r.monto_costo) || 0;
-        if((r.factura_id || '').startsWith('CO')) contado += v;
-        else if((r.factura_id || '').startsWith('CR')) credito += v;
+        const v = Number(r.monto_venta) || 0, c = Number(r.monto_costo) || 0, f = r.factura_id || '';
+        if(_esDevolucion(f)) { devAuto += v; costoPerp -= c; return; }
+        costoPerp += c;
+        if(f.startsWith('CO')) contado += v;
+        else if(f.startsWith('CR') || /^CN\d/.test(f)) credito += v;
         else otras += v;
     });
     const brutas = contado + credito + otras;
     // 2) Parámetros guardados del mes (devoluciones, inventarios, compras)
     let p = null;
-    try { const { data } = await supabaseClient.from('conta_er_params').select('*').eq('mes', mes).eq('sucursal', suc).maybeSingle(); p = data || null; } catch(_e) {}
+    { const { data, error } = await supabaseClient.from('conta_er_params').select('*').eq('mes', mes).eq('sucursal', suc).maybeSingle(); if(error) throw error; p = data || null; }
     // 3) Precargas automáticas si no hay guardado (solo Combinado; por tienda se escriben a mano)
     let invIni = p?.inv_inicial, invFin = p?.inv_final, compras = p?.compras;
     if(!suc) {
@@ -4225,18 +4214,12 @@ async function _erCpaDatos() {
             }
         } catch(_e) {}
     }
-    // 4) Gastos por categoría (conta_movimientos)
-    let gastos = [];
-    try {
-        let q = supabaseClient.from('conta_movimientos').select('categoria,sucursal,monto').eq('tipo', 'gasto').gte('fecha', ini).lt('fecha', fin);
-        if(suc) q = q.eq('sucursal', suc);
-        const { data } = await q; gastos = data || [];
-    } catch(e) { logError('ER CPA gastos', e); }
+    // 4) Gastos: los mismos del Punto de equilibrio
     const gastosCat = {};
-    gastos.forEach(g => { const c = g.categoria || '(sin categoría)'; gastosCat[c] = (gastosCat[c] || 0) + (Number(g.monto) || 0); });
-    const totalGastos = Object.values(gastosCat).reduce((s, v) => s + v, 0);
+    g.lineas.forEach(l => { const c = l.concepto + (suc && l.comun ? ' (su parte)' : ''); gastosCat[c] = (gastosCat[c] || 0) + l.monto; });
+    const totalGastos = g.total;
     return { mes, suc, ini, fin, contado, credito, otras, brutas, costoPerp,
-        devoluciones: Number(p?.devoluciones) || 0, invIni: invIni != null ? Number(invIni) : null,
+        aviso: g, devoluciones: p ? Number(p.devoluciones) || 0 : _r2(devAuto), invIni: invIni != null ? Number(invIni) : null,
         invFin: invFin != null ? Number(invFin) : null, compras: compras != null ? Number(compras) : null,
         gastosCat, totalGastos };
 }
@@ -4251,7 +4234,9 @@ function _erCpaCalc(d) {
 async function renderEstadoResultadosCPA(preloaded) {
     const cont = document.getElementById('ef_contenido'); if(!cont) return;
     if(!preloaded) cont.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding:16px;">Calculando (ventas, inventarios y compras)…</p>';
-    const d = preloaded || await _erCpaDatos(); _erCpa = d;
+    let d = preloaded;
+    if(!d) { try { d = await _erCpaDatos(); } catch(e) { _erCpa = null; logError('ER CPA', e); cont.innerHTML = _contaError('renderEstadoResultadosCPA'); return; } }
+    _erCpa = d;
     const c = _erCpaCalc(d);
     const inp = (id, val) => `<input id="${id}" type="number" step="0.01" value="${val != null ? val : ''}" placeholder="—" onchange="_erCpaRefrescar()" style="width:130px; padding:4px 7px; border:1px solid #cbd5e1; border-radius:6px; text-align:right; font-size:13px;">`;
     const fila = (t, v, opts) => `<tr style="${opts?.b ? 'font-weight:800;' : ''} ${opts?.bg ? 'background:' + opts.bg + ';' : ''}"><td style="${opts?.ind ? 'padding-left:22px;' : ''} padding-top:4px; padding-bottom:4px;">${t}</td><td style="text-align:right; white-space:nowrap;">${v}</td></tr>`;
@@ -4266,7 +4251,8 @@ async function renderEstadoResultadosCPA(preloaded) {
       </div>
     </div>
     <h3 style="text-align:center; margin:0;">BAYOL CELL, S.R.L.</h3>
-    <p style="text-align:center; margin:2px 0 14px; color:var(--text-muted);">Estado de Resultados · ${escapeHtml(d.mes)} · ${escapeHtml(d.suc || 'Santiago + Moca')} · RD$</p>
+    <p style="text-align:center; margin:2px 0 14px; color:var(--text-muted);">Estado de Resultados · ${escapeHtml(d.mes)} · ${escapeHtml(_contaLbl(d.suc))} · RD$</p>
+    ${_contaAvisoGastos(d.aviso)}
     <table style="width:100%; font-size:13.5px; max-width:720px; margin:0 auto;">
       <tr><td colspan="2" style="font-weight:800; color:#0891b2;">INGRESOS</td></tr>
       ${fila('Ventas al contado', money(d.contado), { ind: 1 })}
@@ -4283,7 +4269,7 @@ async function renderEstadoResultadosCPA(preloaded) {
       ${c.tieneInv ? fila(`<span style="font-size:11.5px; color:${Math.abs(c.difPerp) > 20000 ? '#b45309' : '#475569'};">Referencia: costo según Info Plus ${money(d.costoPerp)} · diferencia ${money(c.difPerp)} ${Math.abs(c.difPerp) > 20000 ? '⚠️ (posible faltante/piezas sin descontar)' : ''}</span>`, '', { ind: 1 }) : ''}
       ${fila('MARGEN BRUTO', money(c.margen), { b: 1, bg: 'rgba(8,145,178,0.08)' })}
       <tr><td colspan="2" style="font-weight:800; color:#0891b2; padding-top:10px;">GASTOS GENERALES Y ADMINISTRATIVOS</td></tr>
-      ${gastosHtml || fila('<span style="color:#475569;">Sin gastos registrados este mes</span>', '', { ind: 1 })}
+      ${gastosHtml || fila('<span style="color:#475569;">Sin gastos anotados este mes</span>', '', { ind: 1 })}
       ${fila('Total gastos', money(d.totalGastos), { b: 1 })}
       ${fila(c.neta >= 0 ? 'GANANCIA NETA DEL PERÍODO' : 'PÉRDIDA NETA DEL PERÍODO', money(c.neta), { b: 1, bg: c.neta >= 0 ? 'rgba(22,163,74,0.14)' : 'rgba(220,38,38,0.14)' })}
     </table>
@@ -4321,7 +4307,7 @@ function _erCpaDocHTML() {
     const r = (t, v, b, bg, ind) => `<tr style="${b ? 'font-weight:800;' : ''}${bg ? 'background:' + bg + ';' : ''}"><td style="padding:5px 8px;${ind ? 'padding-left:24px;' : ''}">${t}</td><td style="padding:5px 8px; text-align:right;">${v}</td></tr>`;
     const gastos = Object.entries(d.gastosCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => r(escapeHtml(k), money(v), 0, '', 1)).join('');
     return `<h2 style="text-align:center; margin:0; font-size:17px;">BAYOL CELL, S.R.L.</h2>
-    <p style="text-align:center; margin:2px 0 2px; font-size:13px; font-weight:700;">ESTADO DE RESULTADOS — ${escapeHtml((d.suc || 'SANTIAGO + MOCA').toUpperCase())}</p>
+    <p style="text-align:center; margin:2px 0 2px; font-size:13px; font-weight:700;">ESTADO DE RESULTADOS — ${escapeHtml(_contaLbl(d.suc).toUpperCase())}</p>
     <p style="text-align:center; margin:0 0 14px; font-size:12px; color:#475569;">Período ${escapeHtml(d.mes)} · Valores expresados en RD$</p>
     <table style="width:100%; border-collapse:collapse; font-size:13px;">
       <tr><td colspan="2" style="font-weight:800; padding:5px 8px;">INGRESOS</td></tr>
@@ -4416,7 +4402,7 @@ async function renderCxC(){
         const trs = rows.map(r => { tTotal += Number(r.total || 0); return `<tr><td><code>${escapeHtml(r.cliente || '')}</code></td><td style="text-align:right;">${r.facturas}</td><td style="text-align:right;">${money(Number(r.total || 0))}</td><td style="text-align:center;">${r.ultima || ''}</td></tr>`; }).join('');
         cont.innerHTML = `<h3 style="text-align:center; margin:0;">BAYOL CELL, S.R.L.</h3>
         <p style="text-align:center; margin:2px 0 8px; color:var(--text-muted);">Cuentas por Cobrar — Ventas a Crédito (Info Plus) · RD$</p>
-        <div style="background:#fef3c7; color:#92400e; font-size:12px; padding:8px 10px; border-radius:8px; margin-bottom:10px;">⚠️ Muestra el <b>total vendido a crédito</b> por cliente (ene-2025 a hoy). No descuenta abonos/pagos (Info Plus no sincroniza los cobros todavía), así que es el máximo, no el saldo exacto pendiente.</div>
+        <div style="background:#fef3c7; color:#92400e; font-size:12px; padding:8px 10px; border-radius:8px; margin-bottom:10px;">Total vendido a crédito por cliente, sin restar los abonos. El saldo pendiente se ve en Info Plus.</div>
         <table style="width:100%; font-size:13px;"><thead><tr><th>Cliente (cuenta Info Plus)</th><th style="text-align:right;">Facturas</th><th style="text-align:right;">Total a crédito</th><th style="text-align:center;">Última compra</th></tr></thead>
         <tbody>${trs}</tbody>
         <tfoot><tr style="font-weight:800; background:rgba(8,145,178,0.08);"><td>TOTAL (${rows.length} clientes)</td><td style="text-align:right;">—</td><td style="text-align:right;">${money(tTotal)}</td><td></td></tr></tfoot></table>`;
@@ -4430,7 +4416,7 @@ async function _datosEstados(){
     if(suc) libro = libro.filter(x => x.a.sucursal === suc);
     return { info, libro };
 }
-function _tituloPeriodo(){ const mes=document.getElementById('ef_mes')?.value; const suc=document.getElementById('ef_sucursal')?.value||'Combinado (Santiago + Moca)'; return (mes?('Mes '+mes):'Todo')+' · '+suc; }
+function _tituloPeriodo(){ const mes=document.getElementById('ef_mes')?.value; const suc=document.getElementById('ef_sucursal')?.value||_contaLbl(''); return (mes?('Mes '+mes):'Todo')+' · '+suc; }
 async function renderEstadoResultados(){
     const cont = document.getElementById('ef_contenido'); if(!cont) return;
     cont.innerHTML = 'Calculando...';
@@ -4538,12 +4524,12 @@ async function renderFlujoEfectivo(){
     }catch(e){ logError('Flujo de efectivo', e); cont.innerHTML='<p style="color:#dc2626;">Error al generar.</p>'; }
 }
 async function _contaCargarLibro() {
-    const [ra, rl] = await Promise.all([
-        supabaseClient.from('conta_asientos').select('id,numero,fecha,sucursal,descripcion'),
-        supabaseClient.from('conta_asiento_lineas').select('asiento_id,cuenta_codigo,cuenta_nombre,debe,haber')
+    const [asientos, lineas] = await Promise.all([
+        _leerTodo(() => supabaseClient.from('conta_asientos').select('id,numero,fecha,sucursal,descripcion,referencia')),
+        _leerTodo(() => supabaseClient.from('conta_asiento_lineas').select('id,asiento_id,cuenta_codigo,cuenta_nombre,debe,haber'))
     ]);
-    const amap = {}; (ra.data || []).forEach(a => amap[a.id] = a);
-    return (rl.data || []).map(l => ({ ...l, a: amap[l.asiento_id] })).filter(x => x.a);
+    const amap = {}; asientos.forEach(a => amap[a.id] = a);
+    return lineas.map(l => ({ ...l, a: amap[l.asiento_id] })).filter(x => x.a);
 }
 function cargarSelectCuentasLM() {
     const sel = document.getElementById('lm_cuenta'); if(!sel) return;

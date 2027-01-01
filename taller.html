@@ -2222,7 +2222,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
                     <div class="card">
                         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
                             <input type="month" id="em_mes" onchange="renderEstadoMensual()">
-                            <select id="em_sucursal" onchange="renderEstadoMensual()"><option value="">Combinado (Santiago + Moca)</option><option value="Santiago">Santiago</option><option value="Moca">Moca</option></select>
+                            <select id="em_sucursal" onchange="renderEstadoMensual()"><option value="">Combinado (las 3)</option><option value="Santiago">Santiago</option><option value="Moca">Moca</option><option value="Navarrete">Navarrete</option></select>
                             <button class="btn btn-light" style="font-size:12px;" onclick="renderEstadoMensual()"><i class="ti ti-refresh"></i> Actualizar</button>
                             <button class="btn btn-light" style="font-size:12px;" onclick="imprimirEstadoMensual()"><i class="ti ti-printer"></i> Imprimir</button>
                             <button class="btn btn-light" style="font-size:12px; color:#15803d; border-color:#86efac;" onclick="exportarEstadoMensualExcel()"><i class="ti ti-file-spreadsheet"></i> Excel</button>
@@ -2342,7 +2342,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
                             <option value="verif">Verificación de Costo</option>
                         </select>
                         <input type="month" id="ef_mes" onchange="renderEstados()">
-                        <select id="ef_sucursal" onchange="renderEstados()"><option value="">Combinado (todas)</option><option value="Santiago">Santiago</option><option value="Moca">Moca</option></select>
+                        <select id="ef_sucursal" onchange="renderEstados()"><option value="">Combinado (las 3)</option><option value="Santiago">Santiago</option><option value="Moca">Moca</option><option value="Navarrete">Navarrete</option></select>
                         <select id="ef_metodo" onchange="cambiarMetodoCosteo()" title="Método de valoración de inventarios declarado en la nota"><option value="promedio">Método: Promedio Ponderado</option><option value="peps">Método: PEPS</option></select>
                         <select id="ef_calculo" onchange="renderEstados()" title="Cómo se calcula el costo de ventas en el Estado de Resultados"><option value="perpetuo">Costo: Perpetuo (Info Plus)</option><option value="periodico">Costo: Periódico</option></select>
                         <button class="btn btn-light" style="font-size:12px;" onclick="renderEstados()"><i class="ti ti-refresh"></i> Generar</button>
@@ -4854,7 +4854,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </p>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <div class="form-row"><label>Fecha *</label><input type="date" id="rgto_fecha"></div>
-                <div class="form-row"><label>Sucursal</label><select id="rgto_sucursal"><option value="General">General (ambas)</option><option value="Santiago">Santiago</option><option value="Moca">Moca</option></select></div>
+                <div class="form-row"><label>Sucursal</label><select id="rgto_sucursal"><option value="General">General (todas)</option><option value="Santiago">Santiago</option><option value="Moca">Moca</option><option value="Navarrete">Navarrete</option></select></div>
             </div>
             <div class="form-row" style="margin-top:8px;"><label>Tipo de gasto *</label><select id="rgto_cuenta"></select></div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
@@ -4963,7 +4963,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <div><label>Fecha *</label><input type="date" id="mef_fecha"></div>
-                <div><label>Sucursal</label><select id="mef_sucursal"><option value="General">General (ambas)</option><option value="Santiago">Santiago</option><option value="Moca">Moca</option></select></div>
+                <div><label>Sucursal</label><select id="mef_sucursal"><option value="General">General (todas)</option><option value="Santiago">Santiago</option><option value="Moca">Moca</option><option value="Navarrete">Navarrete</option></select></div>
             </div>
             <div class="form-row" style="margin-top:8px;" id="mef_wConcepto"><label id="mef_lblConcepto">Concepto *</label><select id="mef_concepto"></select></div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
@@ -5822,14 +5822,14 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 
 <!-- taller-app.min.js la genera scripts/minificar.sh (robot de GitHub al cambiar taller-app.js). El código fuente sigue en taller-app.js. -->
 <script defer src="crm-ortografia.js?v=20261102-or1"></script>
-<script defer src="taller-app.min.js?v=20270101-bus1"></script>
+<script defer src="taller-app.min.js?v=20270101-conta1"></script>
 <script defer src="crm-estilos.js?v=20261110-c1"></script>
 <script defer src="taller-app-movil.js?v=20261027-m3"></script>
 <script defer src="conta-base.js?v=20261108-cb2"></script>
 <script defer src="conta-ventas.js?v=20261108-rv4"></script>
 <link rel="stylesheet" href="conta-captura.css?v=20261109-pc2">
 <script defer src="conta-captura.js?v=20261214-pc4"></script>
-<script defer src="conta-equilibrio.js?v=20261214-pe37"></script>
+<script defer src="conta-equilibrio.js?v=20270101-pe38"></script>
 <script defer src="conta-asientos-auto.js?v=20261109-aa1"></script>
 <script defer src="taller-recepcion.js?v=20270101-g33"></script>
 <script defer src="taller-prefactura.js?v=20270101-bus1"></script>
