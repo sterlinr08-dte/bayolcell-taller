@@ -1874,7 +1874,7 @@ body{
 <script>var BC_UI=true;try{if(BC_UI&&localStorage.getItem('bc_ui_off')!=='1')document.documentElement.classList.add('bc-ui');}catch(e){if(BC_UI)document.documentElement.classList.add('bc-ui');}</script>
 <link rel="stylesheet" href="taller-ui-global.css?v=20270101-u3">
 <script>var BC_UNI=true;try{if(BC_UNI&&localStorage.getItem('bc_uni_off')!=='1')document.documentElement.classList.add('bc-uni');}catch(e){if(BC_UNI)document.documentElement.classList.add('bc-uni');}</script>
-<link rel="stylesheet" href="taller-uniforme.css?v=20270101-un9">
+<link rel="stylesheet" href="taller-uniforme.css?v=20270101-un10">
 <!-- Espaciado de formularios (regla del dueño 29-oct-2026; piloto 30-oct en 5 formularios): capa reversible. Apagar: BC_FESP=false o localStorage bc_fesp_off=1 -->
 <script>var BC_FESP=true;try{if(BC_FESP&&localStorage.getItem('bc_fesp_off')!=='1')document.documentElement.classList.add('bc-fesp');}catch(e){if(BC_FESP)document.documentElement.classList.add('bc-fesp');}</script>
 <link rel="stylesheet" href="bc-form-espaciado.css?v=20261101-e3">
@@ -2147,7 +2147,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- CUENTAS POR PAGAR (deudas a proveedores por compras a crédito) -->
-            <div id="v-cuentasPorPagar" class="view">
+            <div id="v-cuentasPorPagar" class="view uni">
                 <h2 style="margin:0 0 12px; display:flex; align-items:center; gap:8px;"><i class="ti ti-report-money" style="color:#b91c1c;"></i> Cuentas por Pagar <button onclick="ayudaModulo('cuentasPorPagar')" title="Ayuda del módulo" style="background:none; border:none; cursor:pointer; color:#94a3b8; font-size:16px; padding:0;"><i class="ti ti-info-circle"></i></button></h2>
                 <div id="cxpContenido"></div>
             </div>
@@ -2198,7 +2198,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- CONTABILIDAD (solo admin + contadora) -->
-            <div id="v-contabilidad" class="view">
+            <div id="v-contabilidad" class="view uni">
                 <h2 style="margin:0 0 12px;"><i class="ti ti-calculator" style="color:#0891b2;"></i> Contabilidad</h2>
                 <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
                     <button id="contaTabMensual" class="btn btn-blue" style="font-size:12px;" onclick="contaTab('mensual')"><i class="ti ti-report-money"></i> Estado Mensual</button>
@@ -2350,7 +2350,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
             </div>
 
             <!-- FINANCIAMIENTOS (servicio al cliente) -->
-            <div id="v-financiamientos" class="view">
+            <div id="v-financiamientos" class="view uni">
                 <style>
                 /* ═══ FINANCIAMIENTOS — rediseño visual premium (20 sept 2026) ═══ */
                 #v-financiamientos { --fv-accent: #0047AB; --fv-accent-light: #e8f0fe; --fv-radius: 16px; --fv-shadow: 0 4px 24px rgba(0,71,171,.08), 0 1px 3px rgba(0,0,0,.04); --fv-shadow-hover: 0 8px 32px rgba(0,71,171,.13), 0 2px 6px rgba(0,0,0,.06); --fv-glass: rgba(255,255,255,.82); --fv-border: rgba(226,232,240,.7); }
@@ -4353,7 +4353,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
                     </div>
                 </div>
             </div>
-            <div id="v-nomina" class="view">
+            <div id="v-nomina" class="view uni">
                 <div class="card">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
                         <h3 style="margin:0;"><i class="ti ti-users-group" style="color:#0e7490;"></i> Recursos Humanos <span style="font-weight:600; color:#475569; font-size:13px;">(RRHH)</span> <i class="ti ti-info-circle" onclick="ayudaModulo('rrhh')" style="color:#475569; cursor:pointer; font-size:16px;" title="Ayuda del módulo"></i></h3>
@@ -5820,7 +5820,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 
 <!-- taller-app.min.js la genera scripts/minificar.sh (robot de GitHub al cambiar taller-app.js). El código fuente sigue en taller-app.js. -->
 <script defer src="crm-ortografia.js?v=20261102-or1"></script>
-<script defer src="taller-app.min.js?v=20270101-un9"></script>
+<script defer src="taller-app.min.js?v=20270101-un10"></script>
 <script defer src="crm-estilos.js?v=20261110-c1"></script>
 <script defer src="taller-app-movil.js?v=20261027-m3"></script>
 <script defer src="conta-base.js?v=20261108-cb2"></script>
@@ -5836,7 +5836,7 @@ if(document.body)arrancar();else document.addEventListener('DOMContentLoaded',ar
 <script defer src="bc-etiquetas-pro.js?v=20261030-e1"></script>
 <script defer src="bc-etiqueta-precio.js?v=20261205-ep2"></script>
 <script defer src="bc-etiqueta-almacen.js?v=20261205-ea1"></script>
-<script defer src="bc-cxc.js?v=20261205-cxc2"></script>
+<script defer src="bc-cxc.js?v=20270101-un10"></script>
 <script defer src="bc-ventas-vendedor.js?v=20261229-vv10"></script>
 <script defer src="bc-compra-liquidar.js?v=20261230-cl3"></script>
 <script defer src="bc-raspa.js?v=20261029-r1"></script>
