@@ -21,7 +21,7 @@ html.bc-uni body #app .uni:not(#x#x#x) :is(.card, .kpi-box)::before, html.bc-uni
 
 /* Cifras: una sola tira */
 html.bc-uni body #app .uni:not(#x#x#x) .kpi-row { display: grid !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none !important; gap: 0 !important; margin: 0 0 16px !important; padding: 8px 4px !important; border: 1px solid var(--un-l); border-radius: 20px; background: #fff; }
-html.bc-uni body #app .uni:not(#x#x#x) .kpi-row[style*="display:none"] { display: none !important; }
+html.bc-uni body #app .uni:not(#x#x#x) .kpi-row:is([style*="display:none"], [style*="display: none"], [hidden]) { display: none !important; }
 html.bc-uni body #app .uni:not(#x#x#x) .card .kpi-row { border: 0; padding: 0 !important; }
 html.bc-uni body #app .uni:not(#x#x#x) .kpi-row > .kpi-box.kpi-box { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0 !important; min-height: 64px !important; margin: 0 !important; padding: 0 4px !important; border: 0 !important; border-radius: 12px !important; background: none !important; box-shadow: none !important; transform: none !important; text-align: center; }
 html.bc-uni body #app .uni:not(#x#x#x) .kpi-row > .kpi-box.clickable:hover { background: #f1f5f9 !important; }
@@ -112,3 +112,17 @@ html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .btn:disabled { opacity: 
 html.bc-uni body #app .uni.view:not(#x#x#x) { background: none !important; }
 html.bc-uni body #app .uni:not(#x#x#x) .rcu-mis-card { border: 1px solid var(--un-l) !important; box-shadow: none !important; }
 html.bc-uni body #app .uni:not(#x#x#x) .rcu-mis-card .btn.btn-dark { border-color: var(--un-n) !important; background: var(--un-n) !important; color: #fff !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .btn.btn.btn-light:is([style*="#b91c1c"], [style*="#dc2626"], [style*="#991b1b"]) { color: #b91c1c !important; }
+
+/* La orden abierta en ventana, igual que en Atención y Mi trabajo */
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .bco-ficha.bco-ficha :is(.bco-est-tit, .ev-steps, .ev-foot, .ev-ic, .ev-dot, .ev-tx small) { display: none !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .bco-ficha.bco-ficha .ev-card { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .bco-ficha.bco-ficha .ev-chip { min-height: 44px; padding: 0 16px !important; border-radius: 22px !important; background: #f1f5f9 !important; box-shadow: none !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .bco-ficha.bco-ficha .ev-chip b { color: var(--un-t) !important; text-shadow: none !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .bco-ficha.bco-ficha .ev-chip::after { display: none !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .bco-ficha.bco-ficha .ev-chip::before { content: "" !important; display: block !important; position: static !important; flex: none; width: 8px !important; height: 8px !important; border-radius: 50%; background: var(--ev-g2) !important; animation: none !important; transform: none !important; opacity: 1 !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .bco-ficha.bco-ficha .ev-tap-hint { display: block !important; flex: none; width: 8px !important; height: 8px !important; margin: -4px 4px 0 auto !important; padding: 0 !important; border: solid #475569 !important; border-width: 0 2px 2px 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; transform: rotate(45deg); animation: none !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .bco-ficha.bco-ficha .ev-tap-hint i { display: none !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .bco-ficha.bco-ficha .bco-fallas .btn.btn { border-color: transparent !important; background: none !important; color: var(--un-g) !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .bco-ficha.bco-ficha .bco-fallas div[style*="linear-gradient(90deg"] { background: var(--un-g) !important; }
+html.bc-uni body .modal-box:not(#x#x#x):not(#waWrap *) .bco-ficha.bco-ficha .bco-fallas span[style*="#0891b2"] { color: var(--un-g) !important; }
