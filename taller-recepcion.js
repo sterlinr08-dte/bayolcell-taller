@@ -148,7 +148,7 @@
     }
     function barraHTML() {
       return '<button type="button" class="bcrx-scan" aria-label="Buscar artículo"><i class="ti ti-scan" aria-hidden="true"></i>' +
-        '<span>Buscar o escanear por nombre, código o IMEI</span><kbd>F2</kbd></button>';
+        '<span class="bus-t">Buscar artículo<small>Nombre, código o IMEI</small></span><kbd>F2</kbd></button>';
     }
     // 23-oct-2026 (dueño, video: «que se limpie la barra cuando la cierro y la abro de nuevo»): al cerrar se olvida lo buscado.
     function cerrarPanel() { estado.q = ''; estado.chip = ''; estado.hl = 0; estado.lista = []; estado.det = -1; estado.imei = ''; estado.imeiBusq = null; estado.imeiMsg = ''; estado.enterPend = false; estado.entendido = ''; estado.flecha = false; if (fx) { slot.innerHTML = ''; fx.alCerrar(); return; } slot.innerHTML = barraHTML(); q('.bcrx-scan', slot).addEventListener('click', abrirPanel); }
