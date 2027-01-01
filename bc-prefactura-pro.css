@@ -35,11 +35,10 @@ html.bc-pfpro #v-recepcion .bcpro-res .bcpf-bar .bfac.junto { background: #0a0a0
 html.bc-pfpro #v-recepcion .bcpro-res .bcpf-bar .bb[hidden] { display: none; }
 html.bc-pfpro #v-recepcion .bcpro-res .bcpf-bar .bb:active { transform: scale(.97); }
 html.bc-pfpro #v-recepcion .bcpro-res .bcpf-bar .bb:hover { filter: brightness(1.06); }
-html.bc-pfpro #v-recepcion .bcpro-res .bcpf-bar .bgi { flex: 1 1 100%; order: 1; background: #0a0a0a; border-color: #0a0a0a; color: #fffefa; }
-html.bc-pfpro #v-recepcion .bcpro-res .bcpf-bar .bg { flex: 1 1 auto; order: 2; background: linear-gradient(135deg, #cf4a22, #b8401f); border-color: #a33718; color: #fff; box-shadow: 0 4px 12px rgba(184,64,31,.32); }
+html.bc-pfpro #v-recepcion .bcpro-res .bcpf-bar .bgi { flex: 1 1 100%; order: 2; background: #0a0a0a; border-color: #0a0a0a; color: #fffefa; }
+html.bc-pfpro #v-recepcion .bcpro-res .bcpf-bar .bg { flex: 1 1 100%; order: 1; background: linear-gradient(135deg, #cf4a22, #b8401f); border-color: #a33718; color: #fff; box-shadow: 0 4px 12px rgba(184,64,31,.32); }
 html.bc-pfpro #v-recepcion .bcpro-res .bcpf-bar.con-desh .bt { display: block !important; flex: 1 1 100%; order: 3; text-align: center; }
 html.bc-pfpro #v-recepcion .bcpro-res .bcpf-bar .bcan { flex: 1 1 100%; order: 4; color: #475569; font-weight: 600; }
-html.bc-pfpro #v-recepcion .bcpro-res .bcpf-bar .bimp { flex: 0 0 54px; order: 3; padding: 0; }
 html.bc-pfpro #v-recepcion .bcpro-res .bcpf-bar .bfin { flex: 1 1 100%; order: 0; text-align: center; font-size: 14px; font-weight: 700; color: #b91c1c; }
 @media (prefers-reduced-motion: reduce) { html.bc-pfpro #v-recepcion .bcpro-res .bcpf-bar .bb { transition: none; } html.bc-pfpro #v-recepcion .bcpro-res .bcpf-bar .bb:active { transform: none; } }
 

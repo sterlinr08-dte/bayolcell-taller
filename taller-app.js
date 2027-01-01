@@ -22191,6 +22191,7 @@ function _rpAlEntrar() {
     const chip = (el('rxClienteChip') || {}).innerHTML, tocado = el('rxAlmacen')?.dataset.tocado;
     _rpInit();
     _rpState = st;
+    if(st.codprefactura) _rpPonerVendedor((antes.find(x => x[0] === 'rxVendedor') || [])[1]);
     antes.forEach(([id, v]) => { const x = el(id); if(x && v && (st.codprefactura || !x.disabled) && [...x.options].some(o => o.value === v)) x.value = v; });
     if(tocado && el('rxAlmacen')) el('rxAlmacen').dataset.tocado = tocado;
     if(chip && el('rxClienteChip')) el('rxClienteChip').innerHTML = chip;
@@ -22249,6 +22250,13 @@ function _rpInit() {
     if(chip) chip.innerHTML = `<b>CLIENTE DE CONTADO</b> <span style="color:#94a3b8;">· cód. 1 (genérico)</span>`;
     if(_rpPendingLoad) { const pl = _rpPendingLoad; _rpPendingLoad = null; if(pl.pref) return _rpAplicarCargaPref(pl.pref); if(pl.orden) return _rpAplicarCargaOrden(pl.orden, pl.cliente, pl.equipo); }
     _rpRenderCart(); _rpRenderResumen();
+}
+// 01-ene-2027: la lista del administrador no trae a todas las empleadas. Al abrir la prefactura de otra persona quedaba
+// «Sin vendedor» y al guardarla salía a nombre de Esterlin (6). Se agrega su nombre y se conserva.
+function _rpPonerVendedor(cod) {
+    const ven = document.getElementById('rxVendedor'), c = String(cod || ''); if(!ven || !c) return;
+    if(![...ven.options].some(o => o.value === c)) ven.add(new Option((cache.tecnicos || []).find(t => String(t.infoplus_codempleado || '').trim() === c)?.nombre || 'Vendedor ' + c, c));
+    ven.value = c;
 }
 async function _rpBuscarCliente() {
     const q0 = (document.getElementById('rxClienteBuscar')?.value || '').trim();
@@ -23067,9 +23075,9 @@ function _rpAplicarCargaPref(p) {
     if(p.equipo) { const em = document.getElementById('e_modelo'); if(em && !em.value) em.value = p.equipo; }
     const chip = document.getElementById('rxClienteChip'); if(chip) chip.innerHTML = (p.infoplus_codcliente && p.infoplus_codcliente !== '1') ? `<b>${escapeHtml(p.infoplus_nombre || '')}</b> <span style="color:#94a3b8;">· cód. ${escapeHtml(p.infoplus_codcliente)} (Info Plus)</span>` : `<b>CLIENTE DE CONTADO</b> <span style="color:#94a3b8;">· cód. 1</span>`;
     const alm = document.getElementById('rxAlmacen'); if(alm && p.codlocalidad) alm.value = String(p.codlocalidad);
-    const ven = document.getElementById('rxVendedor'); if(ven && p.codempleado) ven.value = String(p.codempleado);
+    _rpPonerVendedor(p.codempleado);
     _rpRenderCart(); _rpRenderResumen();
-    toast('Prefactura Nº ' + (p.codprefactura || '') + ' cargada. Edítela y presione "Actualizar prefactura".');
+    toast('Prefactura ' + (p.codprefactura || '') + ' abierta');
 }
 function _rpAplicarCargaOrden(o, c, e) {
     _rpVaciarCampos();
