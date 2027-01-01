@@ -15,7 +15,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
       try { localStorage.clear(); } catch (e) {}
       window.__BD.tablas.config_taller = [{ id: 1, nombre: 'BayolCell' }];
       cache.configTaller = window.__BD.tablas.config_taller[0];
-      cache.tecnicos = [{ id: 't1', nombre: 'alejandro espaillat', telefono: '8293968711', tipo_empleado: 'servicio' }, { id: 't2', nombre: 'YOSMEIRY', telefono: '8299210483', tipo_empleado: 'servicio' }, { id: 't3', nombre: 'Técnico Uno', telefono: '8095550303', tipo_empleado: 'tecnico' }, { id: 't4', nombre: 'Vendedora Inactiva', telefono: '8095550404', tipo_empleado: 'servicio', activo: false }];
+      cache.tecnicos = [{ id: 't1', nombre: 'vendedor prueba', telefono: '8095550101', tipo_empleado: 'servicio' }, { id: 't2', nombre: 'VENDEDORA PRUEBA', telefono: '8095550102', tipo_empleado: 'servicio' }, { id: 't3', nombre: 'Técnico Uno', telefono: '8095550303', tipo_empleado: 'tecnico' }, { id: 't4', nombre: 'Vendedora Inactiva', telefono: '8095550404', tipo_empleado: 'servicio', activo: false }];
       const abiertos = []; window.open = (u) => { abiertos.push(u); return null; };
       let respuestas = ['8295550000']; window.pedirTexto = async () => respuestas.shift();
       _despReporteAbrir({ numero: '77', origen: 'taller', destino: 'oficina', fecha: '2026-12-15T16:40:00Z', usuario: 'Admin', equipos: [
@@ -38,13 +38,13 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
     });
     const t = `${W}px:`;
     c(`${t} ya no hay botón de Muse`, !r.muse);
-    c(`${t} solo vendedores activos con teléfono`, JSON.stringify(r.nombres) === '["alejandro espaillat","YOSMEIRY"]', r.nombres);
+    c(`${t} solo vendedores activos con teléfono`, JSON.stringify(r.nombres) === '["vendedor prueba","VENDEDORA PRUEBA"]', r.nombres);
     c(`${t} mensaje de vendedores abierto y sin costos`, r.abierto && /IMEI 356789012345678/.test(r.textoVend) && !/Costo/.test(r.textoVend));
     c(`${t} botones Enviar ≥ 44 px`, r.botones.length >= 2 && r.botones.every(h => h >= 44), r.botones);
     c(`${t} dueño empieza «sin número»`, r.adminSin === 'sin número', r.adminSin);
     c(`${t} número del dueño guardado en config_taller`, r.adminTel === '18295550000' && r.adminBD === '18295550000', [r.adminTel, r.adminBD]);
     c(`${t} otra computadora (sin memoria local) lo ve`, r.otraCompu === '18295550000', r.otraCompu);
-    c(`${t} Enviar abre WhatsApp del vendedor`, r.url.startsWith('https://wa.me/18293968711?text='), r.url.slice(0, 40));
+    c(`${t} Enviar abre WhatsApp del vendedor`, r.url.startsWith('https://wa.me/18095550101?text='), r.url.slice(0, 40));
     c(`${t} sin desplazamiento horizontal`, r.ancho);
     c(`${t} sin errores de JS`, errs.length === 0, errs);
     if (OUT) { await p.evaluate(() => { document.querySelectorAll('#modalDespRep .dr-admin details').forEach(d => d.open = false); }); await p.locator('#modalDespRep .modal-box').screenshot({ path: OUT + '/despacho-vend-' + W + '.png' }); }
