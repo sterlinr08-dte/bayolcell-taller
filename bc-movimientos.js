@@ -161,5 +161,25 @@
     return true;
   }
 
-  window.bcMov = { abre: abre, copiado: copiado, envia: envia, fue: fue, calca: calca, vuelve: vuelve, cierra: cierra, falta: falta, quita: quita, sacude: sacude, sale: sale, pulso: pulso, mueve: mueve, imprime: imprime, papel: papel };
+  // ---- El toque que sigue a agregar un artículo (dueño, 02-ene-2027: «le doy clic afuera y se desaparece») ----
+  // La ventana se cierra sola al agregar. Quien toca «afuera» para cerrarla le daba a Cancelar, que queda justo debajo, y se vaciaba la
+  // venta. Si Cancelar es lo primero que se toca en 6 segundos, se pide otra vez. El segundo toque de un doble toque no cuenta.
+  var ultimo = null, cerrada = 0;
+  window.addEventListener('click', function (e) {
+    if (!(e.detail > 0)) return; var t = e.timeStamp;   // la hora del toque, no la de cuando la PC pudo atenderlo
+    var doble = ultimo && t - ultimo.t < 600 && Math.abs(e.clientX - ultimo.x) < 24 && Math.abs(e.clientY - ultimo.y) < 24;
+    var pie = t - cerrada < 600 && e.target.closest && e.target.closest('.bcpf-bar, .fx-btns');   // Guardar y Cobrar también quedan debajo
+    if (cerrada && (doble || pie)) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+    ultimo = { x: e.clientX, y: e.clientY, t: t };
+    if (!(e.target.closest && e.target.closest('.bcan, .fx-can'))) cerrada = 0;
+  }, true);
+  function conVentana() { return !!doc.querySelector('.bcrx-ppk, #modalBuscadorArt'); }
+  function cerro() { cerrada = performance.now(); }
+  function recien(b) {   // el mismo botón pregunta: un aviso aparte lo tapaba en el teléfono
+    var si = !!cerrada && performance.now() - cerrada < 6000; cerrada = 0;
+    if (si && b) { b.textContent = '¿Cancelar?'; setTimeout(function () { if (b.textContent === '¿Cancelar?') b.textContent = 'Cancelar'; }, 4000); }
+    return si;
+  }
+
+  window.bcMov = { abre: abre, conVentana: conVentana, cerro: cerro, recien: recien, copiado: copiado, envia: envia, fue: fue, calca: calca, vuelve: vuelve, cierra: cierra, falta: falta, quita: quita, sacude: sacude, sale: sale, pulso: pulso, mueve: mueve, imprime: imprime, papel: papel };
 })();

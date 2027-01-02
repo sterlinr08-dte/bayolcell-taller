@@ -151,7 +151,7 @@
         '<span class="bus-t">Buscar artículo<small>Nombre, código o IMEI</small></span><kbd>F2</kbd></button>';
     }
     // 23-oct-2026 (dueño, video: «que se limpie la barra cuando la cierro y la abro de nuevo»): al cerrar se olvida lo buscado.
-    function cerrarPanel() { estado.q = ''; estado.chip = ''; estado.hl = 0; estado.lista = []; estado.det = -1; estado.imei = ''; estado.imeiBusq = null; estado.imeiMsg = ''; estado.enterPend = false; estado.entendido = ''; estado.flecha = false; if (fx) { slot.innerHTML = ''; fx.alCerrar(); return; } slot.innerHTML = barraHTML(); q('.bcrx-scan', slot).addEventListener('click', abrirPanel); }
+    function cerrarPanel() { if (q('.bcrx-ppk', slot) && window.bcMov && window.bcMov.cerro) window.bcMov.cerro(); estado.q = ''; estado.chip = ''; estado.hl = 0; estado.lista = []; estado.det = -1; estado.imei = ''; estado.imeiBusq = null; estado.imeiMsg = ''; estado.enterPend = false; estado.entendido = ''; estado.flecha = false; if (fx) { slot.innerHTML = ''; fx.alCerrar(); return; } slot.innerHTML = barraHTML(); q('.bcrx-scan', slot).addEventListener('click', abrirPanel); }
     function nivel() { if (fx) return String(fx.nivel()); try { return String((_rpState && _rpState.nivel) || 1); } catch (e) { return '1'; } }
     function almacen() { if (fx) return fx.almacen; var s = doc.getElementById('rxAlmacen'); return (s && s.value) || '1'; }
     function precioDe(a) { if (fx) return fx.precio(a); var nv = nivel(); if (a.niveles && a.niveles[nv] != null) return Number(a.niveles[nv]); if (a.niveles && a.niveles['1'] != null) return Number(a.niveles['1']); return Number(a.precio || 0); }

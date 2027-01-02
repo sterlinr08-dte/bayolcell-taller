@@ -313,7 +313,7 @@
       return '<span class="imc">' + esc(m) + '<button type="button" aria-label="Quitar IMEI ' + esc(m) + '" onclick="_rpQuitarImei(' + i + ',' + k + ')"><i class="ti ti-x" aria-hidden="true"></i></button></span>';
     }).join('') : '<span class="imf">Sin IMEI: no se puede facturar este equipo.</span>';
   }
-  function cerrarImei() { var o = doc.getElementById('bcpfImv'); if (o) o.remove(); }
+  function cerrarImei() { var o = doc.getElementById('bcpfImv'); if (o) { o.remove(); if (window.bcMov && window.bcMov.cerro) window.bcMov.cerro(); } }
   function abrirImei(i) {
     cerrarImei();
     var s = st(), it = s && s.items[i]; if (!it || !it.serial) return;
@@ -707,6 +707,7 @@
     if (R.desh && Date.now() - R.vDesh < 500) return;   // el segundo clic de un doble clic
     if (R.desh) { var v = R.desh; quitarDesh(); if (!hayAlgo(s)) reponer(v); return; }
     if (!hayAlgo(s)) return;
+    if (window.bcMov && window.bcMov.recien && window.bcMov.recien(R.bar.querySelector('.bcan'))) return;   // venía de cerrar la ventana de artículos
     var d = foto(s), alm = val('rxAlmacen'), ven = val('rxVendedor'); enBlanco(); if (!(s && s.codprefactura)) mismaTienda(alm, ven); R.porFacturar = ''; R.desh = d; R.vDesh = Date.now();
     clearTimeout(R.tDesh); R.tDesh = setTimeout(function () { if (R.desh === d) { R.desh = null; pintarDoc(); } }, window.__bcpfDeshacer || 10000); pintarDoc();
   }
@@ -914,7 +915,7 @@
     if (typeof window._rpAgregarArticulo === 'function' && !window._rpAgregarArticulo._bcpf) {
       var origA = window._rpAgregarArticulo;
       var envA = async function (a) {
-        var r = await origA.apply(this, arguments);
+        var m = window.bcMov, v = !!(m && m.conVentana && m.conVentana()), r = await origA.apply(this, arguments); if (r && v) m.cerro();
         try {
           var s = st(), i = s && a ? s.items.findIndex(function (x) { return String(x.cod) === String(a.codigo) && !x.servicio; }) : -1;
           if (i >= 0 && s.items[i].serial) setTimeout(function () { abrirImei(i); }, 80);

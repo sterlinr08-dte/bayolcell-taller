@@ -283,6 +283,7 @@
     if (_desh && Date.now() - _vDesh < 500) return;   // el segundo clic de un doble clic
     if (_desh) { var v = _desh; _desh = null; clearTimeout(_tDesh); if (!hayAlgo() && !trancada(ESTADO)) reponer(v); return; }
     var est = ESTADO; if (trancada(est) || !hayAlgo()) return;
+    if (window.bcMov && window.bcMov.recien && window.bcMov.recien(document.getElementById('bccfCancelar'))) return;   // venía de cerrar la ventana de artículos
     clearTimeout(_tPagos); volverALista(); _desh = est; _vDesh = Date.now(); pintarPie(ESTADO.ultimo); clearTimeout(_tDesh);
     _tDesh = setTimeout(function () { if (_desh !== est) return; _desh = null; if (!trancada(ESTADO)) pintarPie(ESTADO.ultimo); }, window.__bccfDeshacer || 10000);
   }
@@ -597,6 +598,7 @@
   }
   function agregar(a, imei) {
     if (!ESTADO.carro || ESTADO.fin || ESTADO.ocupada) return;
+    var mv = window.bcMov; if (mv && mv.conVentana && mv.conVentana()) mv.cerro();   // la ventana se va a cerrar sola
     var cod = String(a.codigo), ya = ESTADO.carro.filter(function (x) { return x.cod === cod && x.precio > 0 && cod !== '1121'; })[0];
     // El IMEI de un equipo que ya está en la hoja sin IMEI se le pone a ese, no agrega otro.
     if (imei && ESTADO.imeis && imeisDe(ESTADO, cod).length < cantDe(ESTADO, cod)) { ponerImei(ESTADO, imei, cod); tocar(); return; }
