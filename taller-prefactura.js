@@ -924,9 +924,9 @@
       envA._bcpf = true; window._rpAgregarArticulo = envA;
     }
     if (typeof window._rpAplicarCargaPref === 'function' && !window._rpAplicarCargaPref._bcpf) {
-      var origP = window._rpAplicarCargaPref;
-      var envP = function () { var r = origP.apply(this, arguments); try { var s = st(); if (s) s.firma = firma(s); } catch (e) {} return r; };
-      envP._bcpf = true; window._rpAplicarCargaPref = envP;
+      var origCarga = window._rpAplicarCargaPref;   // no llamarla origP: pisaba a la de _rpPrecio y cambiar un precio vaciaba la venta
+      var envCarga = function () { var r = origCarga.apply(this, arguments); try { var s = st(); if (s) s.firma = firma(s); } catch (e) {} return r; };
+      envCarga._bcpf = true; window._rpAplicarCargaPref = envCarga;
     }
     if (typeof window._rpCliElegir === 'function' && !window._rpCliElegir._bcpf) {
       var origC = window._rpCliElegir;
