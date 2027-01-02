@@ -503,8 +503,9 @@
   }
   function idxCod(cod) { var s = st(); if (!s) return -1; for (var i = 0; i < s.items.length; i++) if (String(s.items[i].cod) === cod && !s.items[i].servicio) return i; return -1; }
   function tocarRapido(cod) {
+    if (guardando()) { toast('Guardando…'); return; }
     var k = idxCod(cod);
-    if (k >= 0) { try { _rpQuitar(k); } catch (e) {} try { toast(RAPIDOS[cod].nom + ' quitado'); } catch (e) {} return; }
+    if (k >= 0) { window.bcpfQuitar(k); return; }   // con su «Deshacer», como la basurita
     agregarRapido(cod);
   }
   function sugerido(cod) {
@@ -664,7 +665,7 @@
     if (R.bar.classList.contains('bcpf-oculta')) { var af = doc.activeElement; if (!af || !doc.getElementById('v-recepcion').contains(af) || !af.matches('input,textarea,select')) R.bar.classList.remove('bcpf-oculta'); }
     R.bar.querySelector('.bfin').hidden = !facturada;
     var bcan = R.bar.querySelector('.bcan'), hayA = hayAlgo(s); if (R.desh && (hayA || facturada)) quitarDesh();
-    bcan.hidden = !!facturada || !(hayA || R.desh); bcan.textContent = R.desh ? 'Deshacer' : 'Cancelar';
+    bcan.hidden = !!facturada || !(hayA || R.desh); bcan.textContent = R.desh ? 'Deshacer' : (window.bcMov && window.bcMov.preguntando && window.bcMov.preguntando() ? '¿Cancelar?' : 'Cancelar');
     R.bar.classList.toggle('con-desh', !!R.desh); R.bar.querySelector('.bl').textContent = R.desh ? (R.desh.s && R.desh.s.codprefactura ? 'Prefactura ' + R.desh.s.codprefactura + ' sigue en Info Plus' : 'Prefactura cancelada') : 'Total';
     pintarFacturar(s, items, facturada, conEq || !!val('c_nombre') || !!val('c_whatsapp') || !!val('o_observaciones') || !!falla);
   }
@@ -915,7 +916,8 @@
     if (typeof window._rpAgregarArticulo === 'function' && !window._rpAgregarArticulo._bcpf) {
       var origA = window._rpAgregarArticulo;
       var envA = async function (a) {
-        var m = window.bcMov, v = !!(m && m.conVentana && m.conVentana()), r = await origA.apply(this, arguments); if (r && v) m.cerro();
+        if (guardando()) { toast('Guardando…'); return false; }   // lo que entraba mientras se guardaba se perdía al limpiar
+        var r = await origA.apply(this, arguments);
         try {
           var s = st(), i = s && a ? s.items.findIndex(function (x) { return String(x.cod) === String(a.codigo) && !x.servicio; }) : -1;
           if (i >= 0 && s.items[i].serial) setTimeout(function () { abrirImei(i); }, 80);
@@ -925,9 +927,9 @@
       envA._bcpf = true; window._rpAgregarArticulo = envA;
     }
     if (typeof window._rpAplicarCargaPref === 'function' && !window._rpAplicarCargaPref._bcpf) {
-      var origP = window._rpAplicarCargaPref;
-      var envP = function () { var r = origP.apply(this, arguments); try { var s = st(); if (s) s.firma = firma(s); } catch (e) {} return r; };
-      envP._bcpf = true; window._rpAplicarCargaPref = envP;
+      var origCarga = window._rpAplicarCargaPref;   // no llamarla origP: pisaba a la de _rpPrecio y cambiar un precio vaciaba la venta
+      var envCarga = function () { var r = origCarga.apply(this, arguments); try { var s = st(); if (s) s.firma = firma(s); } catch (e) {} return r; };
+      envCarga._bcpf = true; window._rpAplicarCargaPref = envCarga;
     }
     if (typeof window._rpCliElegir === 'function' && !window._rpCliElegir._bcpf) {
       var origC = window._rpCliElegir;

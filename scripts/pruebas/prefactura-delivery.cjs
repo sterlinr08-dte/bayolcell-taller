@@ -23,7 +23,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const B = 
     out.sinSugerenciaFinal = !document.querySelector('.bcpf-deliv-sug');
     bDel.click(); await w(200);
     let d = _rpState.items.find(x => String(x.cod) === '1161'); out.precioFinal = d && d.precio; out.etiqueta = !!document.querySelector('.bcpf-it .srv.dlv');
-    bDel.click(); await w(200); out.noDuplica = !_rpState.items.some(x => String(x.cod) === '1161') && avisos.some(a => /Delivery quitado/.test(a)); bDel.click(); await w(200); out.noDuplica = out.noDuplica && _rpState.items.filter(x => String(x.cod) === '1161').length === 1;
+    bDel.click(); await w(200); out.noDuplica = !_rpState.items.some(x => String(x.cod) === '1161') && !!document.querySelector('#rxArticulos .bcm-fue'); bDel.click(); await w(200); out.noDuplica = out.noDuplica && _rpState.items.filter(x => String(x.cod) === '1161').length === 1;
     // precio manual (empleado puede)
     const k = _rpState.items.findIndex(x => String(x.cod) === '1161');
     const inp = document.querySelectorAll('#rxArticulos .bcpf-it')[k].querySelector('.pin'); out.campoEditable = !inp.readOnly;

@@ -256,7 +256,7 @@
   // ---- Ventanas ----
   var _antes = null;
   function abrirVent(v) { _antes = document.activeElement; v.hidden = false; }
-  function cerrarVent(v) { v.hidden = true; if (v.id === 'bccfOtra') { v.innerHTML = ''; _vigila = 0; } if (_antes && document.body.contains(_antes)) _antes.focus({ preventScroll: true }); _antes = null; }
+  function cerrarVent(v) { v.hidden = true; if (window.bcMov && window.bcMov.cerro) window.bcMov.cerro(); if (v.id === 'bccfOtra') { v.innerHTML = ''; _vigila = 0; } if (_antes && document.body.contains(_antes)) _antes.focus({ preventScroll: true }); _antes = null; }
   function abrirLista(tab) {
     _tab = tab; var i = document.getElementById('bccfPref'); i.value = ''; abrirVent(document.getElementById('bccfVent')); lista();
     // En el teléfono no se abre el teclado encima de la lista.
@@ -277,7 +277,7 @@
     verQuita();
     if (_desh && (hayAlgo() || trancada(ESTADO))) { _desh = null; clearTimeout(_tDesh); }
     var b = document.getElementById('bccfCancelar'); if (!b) return;
-    b.hidden = trancada(ESTADO) || !(hayAlgo() || _desh); var t = _desh ? 'Deshacer' : 'Cancelar'; if (b.textContent !== t) b.textContent = t;
+    b.hidden = trancada(ESTADO) || !(hayAlgo() || _desh); var t = _desh ? 'Deshacer' : (window.bcMov && window.bcMov.preguntando && window.bcMov.preguntando() ? '¿Cancelar?' : 'Cancelar'); if (b.textContent !== t) b.textContent = t;
   }
   function cancelar() {
     if (_desh && Date.now() - _vDesh < 500) return;   // el segundo clic de un doble clic
@@ -598,7 +598,6 @@
   }
   function agregar(a, imei) {
     if (!ESTADO.carro || ESTADO.fin || ESTADO.ocupada) return;
-    var mv = window.bcMov; if (mv && mv.conVentana && mv.conVentana()) mv.cerro();   // la ventana se va a cerrar sola
     var cod = String(a.codigo), ya = ESTADO.carro.filter(function (x) { return x.cod === cod && x.precio > 0 && cod !== '1121'; })[0];
     // El IMEI de un equipo que ya está en la hoja sin IMEI se le pone a ese, no agrega otro.
     if (imei && ESTADO.imeis && imeisDe(ESTADO, cod).length < cantDe(ESTADO, cod)) { ponerImei(ESTADO, imei, cod); tocar(); return; }

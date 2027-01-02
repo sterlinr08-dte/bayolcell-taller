@@ -161,25 +161,34 @@
     return true;
   }
 
-  // ---- El toque que sigue a agregar un artículo (dueño, 02-ene-2027: «le doy clic afuera y se desaparece») ----
-  // La ventana se cierra sola al agregar. Quien toca «afuera» para cerrarla le daba a Cancelar, que queda justo debajo, y se vaciaba la
-  // venta. Si Cancelar es lo primero que se toca en 6 segundos, se pide otra vez. El segundo toque de un doble toque no cuenta.
-  var ultimo = null, cerrada = 0;
+  // ---- El toque de «afuera» (dueño, 02-ene-2027: «le doy clic afuera y se desaparece») ----
+  // Las ventanas (artículos, IMEI, cliente, catálogo) se cierran y el toque siguiente cae en la venta: Cancelar queda justo debajo y la
+  // vaciaba. Si Cancelar es lo primero que se toca en los 6 segundos después de una ventana, el mismo botón pregunta «¿Cancelar?».
+  // El segundo toque de un doble toque no pasa de la ventana a la venta, y Guardar y Cobrar no responden en el primer 0.6 s.
+  var ultimo = null, cerrada = 0, pregunta = 0;
+  function ventana(t) {   // la ventana donde cayó el toque; nada si fue en la pantalla
+    if (!t || !t.closest) return null; if (t.closest('.bcrx-ppk, .bcrx-ppk-fondo')) return 'art';
+    var v = t.closest('.fx-velo, .modal-backdrop'); if (v || t.closest('#app')) return v;
+    while (t.parentNode && t.parentNode !== doc.body) t = t.parentNode; return t === doc.body || t === doc.documentElement || t === doc ? null : t;
+  }
   window.addEventListener('click', function (e) {
-    if (!(e.detail > 0)) return; var t = e.timeStamp;   // la hora del toque, no la de cuando la PC pudo atenderlo
-    var doble = ultimo && t - ultimo.t < 600 && Math.abs(e.clientX - ultimo.x) < 24 && Math.abs(e.clientY - ultimo.y) < 24;
-    var pie = t - cerrada < 600 && e.target.closest && e.target.closest('.bcpf-bar, .fx-btns');   // Guardar y Cobrar también quedan debajo
-    if (cerrada && (doble || pie)) { e.stopImmediatePropagation(); e.preventDefault(); return; }
-    ultimo = { x: e.clientX, y: e.clientY, t: t };
-    if (!(e.target.closest && e.target.closest('.bcan, .fx-can'))) cerrada = 0;
+    if (!(e.detail > 0)) return; var t = e.timeStamp, v = ventana(e.target), u = ultimo;   // la hora del toque, no la de cuando la PC pudo atenderlo
+    var doble = u && u.v && u.v !== v && t - u.t < 600 && Math.abs(e.clientX - u.x) < 24 && Math.abs(e.clientY - u.y) < 24;
+    var pie = !v && cerrada && t - cerrada < 600 && e.target.closest && e.target.closest('.bcpf-bar, .fx-btns');
+    if (doble || pie) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+    ultimo = { x: e.clientX, y: e.clientY, t: t, v: v };
+    if (v) cerro(); else if (!(e.target.closest && e.target.closest('.bcan, .fx-can'))) cerrada = pregunta = 0;
   }, true);
-  function conVentana() { return !!doc.querySelector('.bcrx-ppk, #modalBuscadorArt'); }
   function cerro() { cerrada = performance.now(); }
-  function recien(b) {   // el mismo botón pregunta: un aviso aparte lo tapaba en el teléfono
-    var si = !!cerrada && performance.now() - cerrada < 6000; cerrada = 0;
-    if (si && b) { b.textContent = '¿Cancelar?'; setTimeout(function () { if (b.textContent === '¿Cancelar?') b.textContent = 'Cancelar'; }, 4000); }
-    return si;
+  function preguntando() { return !!pregunta && performance.now() - pregunta < 4000; }
+  // true = todavía no cancelar. El mismo botón pregunta (un aviso aparte lo tapaba en el teléfono) y quien lo pinta mira preguntando().
+  function recien(b) {
+    var h = performance.now(); if (preguntando()) { if (h - pregunta < 600) return true; pregunta = 0; return false; }
+    var si = !!cerrada && h - cerrada < 6000; cerrada = 0; if (!si) return false;
+    pregunta = h; if (b) b.textContent = '¿Cancelar?';
+    setTimeout(function () { if (!preguntando()) doc.querySelectorAll('.bcan, .fx-can').forEach(function (x) { if (x.textContent === '¿Cancelar?') x.textContent = 'Cancelar'; }); }, 4050);
+    return true;
   }
 
-  window.bcMov = { abre: abre, conVentana: conVentana, cerro: cerro, recien: recien, copiado: copiado, envia: envia, fue: fue, calca: calca, vuelve: vuelve, cierra: cierra, falta: falta, quita: quita, sacude: sacude, sale: sale, pulso: pulso, mueve: mueve, imprime: imprime, papel: papel };
+  window.bcMov = { abre: abre, cerro: cerro, recien: recien, preguntando: preguntando, copiado: copiado, envia: envia, fue: fue, calca: calca, vuelve: vuelve, cierra: cierra, falta: falta, quita: quita, sacude: sacude, sale: sale, pulso: pulso, mueve: mueve, imprime: imprime, papel: papel };
 })();
